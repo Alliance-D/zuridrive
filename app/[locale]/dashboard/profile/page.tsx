@@ -21,6 +21,7 @@ import { formatMonth } from "@/lib/dates";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import ProfileForm from "@/components/dashboard/ProfileForm";
 import PasswordSection from "@/components/dashboard/PasswordSection";
+import DeleteAccountSection from "@/components/dashboard/DeleteAccountSection";
 import { canResetWithoutCurrent } from "@/lib/password-policy";
 import LanguageSection from "@/components/dashboard/LanguageSection";
 import { ProfileSkeleton } from "@/components/dashboard/DashboardSkeletons";
@@ -90,6 +91,9 @@ async function ProfileContent({
           resettingByCode={resettingByCode}
         />
         <LanguageSection saved={user.locale} />
+        <DeleteAccountSection
+          needsPassword={user.passwordHash !== null && !resettingByCode}
+        />
       </div>
     </DashboardLayout>
   );

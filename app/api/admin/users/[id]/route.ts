@@ -7,11 +7,8 @@
  *   verify / unverify    — identity verification flag
  *   delete               — anonymise the account (see below)
  *
- * "Delete" never removes the row. A user is attached to bookings, payments,
- * commissions and audit entries; deleting them would tear holes in the
- * financial record. Instead the account is suspended and its personal details
- * are overwritten, which is what data-deletion actually requires while keeping
- * the ledger intact.
+ * "Delete" never removes the row — see lib/account-erasure.ts, which this
+ * shares with people closing their own account.
  *
  * Admin accounts are managed at /admin/team, not here — this endpoint refuses
  * to touch them so User Manager can't be used to escalate.
@@ -24,7 +21,8 @@ import { prisma } from '@/lib/db'
 import { requireModuleAccess } from '@/lib/api-guard'
 import { logAdminAction } from '@/lib/admin-logger'
 import { sendSms } from '@/lib/sms'
-import { NotificationType, type BookingStatus } from '@prisma/client'
+import { NotificationType } from '@prisma/client'
+import { eraseAccount, openObligations } from '@/lib/account-erasure'
 import { z } from 'zod'
 
 const ActionSchema = z.discriminatedUnion('action', [
@@ -34,17 +32,6 @@ const ActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('unverify') }),
   z.object({ action: z.literal('delete'), reason: z.string().min(10).max(500) }),
 ])
-
-/** Bookings that must be settled before an account can be closed. */
-// Not `as const` — Prisma's `in` filter needs a mutable array.
-const OPEN_BOOKING_STATUSES: BookingStatus[] = [
-  'PENDING_PAYMENT',
-  'PAYMENT_CONFIRMED',
-  'AWAITING_OWNER_CONFIRMATION',
-  'CONFIRMED',
-  'ACTIVE',
-  'DISPUTED',
-]
 
 export async function POST(
   req: NextRequest,
@@ -84,13 +71,6 @@ export async function POST(
         phone: true,
         role: true,
         isSuspended: true,
-        _count: {
-          select: {
-            bookingsAsClient: {
-              where: { status: { in: OPEN_BOOKING_STATUSES } },
-            },
-          },
-        },
       },
     })
 
@@ -184,35 +164,25 @@ export async function POST(
     }
 
     // ── DELETE (anonymise) ─────────────────────────────────────────────────
-    if (user._count.bookingsAsClient > 0) {
+    const { openBookings, pendingPayouts } = await openObligations(user.id)
+    if (openBookings > 0) {
       return NextResponse.json(
         {
-          error: `This account has ${user._count.bookingsAsClient} unfinished booking${
-            user._count.bookingsAsClient === 1 ? '' : 's'
+          error: `This account has ${openBookings} unfinished booking${
+            openBookings === 1 ? '' : 's'
           }. Settle those first — closing the account now would strand money.`,
         },
         { status: 409 },
       )
     }
+    if (pendingPayouts > 0) {
+      return NextResponse.json(
+        { error: 'This owner has a payout still to be paid. Pay or reject it first.' },
+        { status: 409 },
+      )
+    }
 
-    // Overwrite personal data, keep the row so financial records stay intact.
-    // phone and email are unique, so they're replaced with scoped placeholders.
-    const stamp = Date.now()
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        name: 'Deleted user',
-        phone: `deleted-${stamp}-${user.id.slice(0, 6)}`,
-        email: null,
-        profilePhoto: null,
-        passwordHash: null,
-        otpCode: null,
-        otpExpiresAt: null,
-        isSuspended: true,
-        suspendedAt: new Date(),
-        suspendedById: session.user.id,
-      },
-    })
+    await eraseAccount(user.id, session.user.id)
 
     await logAdminAction({
       actorId: session.user.id,
