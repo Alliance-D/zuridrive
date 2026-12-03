@@ -1,28 +1,31 @@
 # ZuriDrive — Project Structure
 
-> **This document reflects what actually exists on disk.** Empty directories
-> under `app/api/` are scaffolding for routes that have not been written yet —
-> they are listed under "Not yet built", not here.
+> **This document reflects what exists on disk.** If you add a section of the
+> app, add it here; if this disagrees with the code, the code is right.
 
 ## Stack
 
 - **Framework**: Next.js 14 (App Router), React 18, TypeScript 5
 - **Database**: PostgreSQL via Prisma 5
-- **Auth**: NextAuth v4 — phone + OTP primary, email + password fallback
+- **Auth**: NextAuth v4 — phone + password primary; one-time SMS code for
+  recovery and for accounts that predate passwords
+- **Languages**: next-intl, locale in the URL (`/en/…`, `/rw/…`); messages in
+  `messages/*.json`
 - **Styling**: Tailwind CSS 3
 - **Storage**: Cloudinary
-- **Payments**: MTN MoMo + manual bank transfer
+- **Payments**: pluggable providers in `lib/payments/providers/` — `direct`
+  (renter pays the owner at handover; the Phase 1 default), MTN MoMo, and a
+  Flutterwave stub
 - **SMS**: Africa's Talking
-- **Hosting**: Vercel (cron jobs declared in `vercel.json`)
-
-Verified green: `tsc --noEmit` (0 errors), `next lint` (0 errors),
-`next build` (succeeds), `prisma validate` (valid).
+- **Monitoring**: Sentry
+- **Hosting**: Vercel. Scheduled jobs run from GitHub Actions
+  (`.github/workflows/scheduled-jobs.yml`) — see `DEPLOYMENT.md`.
 
 ---
 
 ## Database — `prisma/schema.prisma`
 
-31 models, 23 enums. All money is stored as **integer RWF** (no floats).
+37 models, 26 enums. All money is stored as **integer RWF** (no floats).
 Financial records are append-only: payments are voided rather than edited, and
 deposit changes are recorded as `DepositMovement` rows.
 
@@ -31,7 +34,7 @@ Key conventions worth knowing before writing queries:
 | Thing | Actual name |
 |---|---|
 | Rental period enum | `PER_DAY` / `PER_WEEK` / `PER_MONTH` |
-| Payment method enum | `MTN_MOMO` / `BANK_TRANSFER` |
+| Payment method enum | `MTN_MOMO` / `BANK_TRANSFER` / `DIRECT` |
 | Car → pricing relation | `car.pricing` (not `pricingMatrix`) |
 | Car → owner locations | `car.locations` |
 | Booking → location | `booking.location` |
@@ -42,50 +45,57 @@ Key conventions worth knowing before writing queries:
 | Booking has **no** `ownerId` | reach the owner via `booking.car.owner.userId` |
 | Booking totals | `subtotal` + `depositAmount` (no `totalChargedNow` column) |
 | `Car.ownerId` | references `CarOwnerProfile.id`, **not** `User.id` |
+| Terms accepted | `User.termsVersion` / `termsAcceptedAt`, `Booking.termsVersion` — see `lib/legal.ts` |
 
 ---
 
-## Routes that exist
+## Pages — `app/[locale]/`
 
-### Public
-- `/` — homepage
-- `/cars/[id]` — car detail
-- `/how-it-works`
-- `/become-an-owner`
-- `/login` — phone OTP + email fallback
+**Public** — `/`, `/cars`, `/cars/[id]`, `/how-it-works`, `/list-your-car`,
+`/about`, `/help`, `/contact`, `/terms`, `/privacy`, `/cookies`, `/login`,
+`/signup`, `/signup/owner`
 
-### Booking flow
-- `/book/[carId]` — 6-step wizard
-- `/book/[carId]/payment`
-- `/book/[carId]/confirmation`
+**Booking** — `/book/[carId]` (wizard), `/book/[carId]/payment`,
+`/book/[carId]/confirmation`
 
-### Client dashboard
-- `/dashboard` — overview, active trip, stats
-- `/dashboard/bookings` — filterable list
-- `/dashboard/bookings/[id]` — trip detail
-- `/dashboard/bookings/[id]/photos` — condition photo upload
-- `/dashboard/profile`
+**Renter dashboard** — `/dashboard`, `/dashboard/bookings`,
+`/dashboard/bookings/[id]` (+ `/photos`, `/review`), `/dashboard/notifications`,
+`/dashboard/profile`
 
-### Owner
-- `/owner/dashboard`, `/owner/fleet` — **placeholder markup only**
-- `/owner/bookings/[id]`, `/owner/bookings/[id]/photos` — real, working pages
+**Owner** — `/owner/onboarding`, `/owner/dashboard`, `/owner/fleet`
+(+ `/new`, `/[id]/edit`), `/owner/bookings` (+ `/[id]`, `/[id]/photos`),
+`/owner/earnings`, `/owner/payouts`, `/owner/subscription`, `/owner/analytics`,
+`/owner/locations`, `/owner/reviews`, `/owner/support`, `/owner/notifications`,
+`/owner/profile`
 
-### Admin
-- `/admin` — **placeholder markup only**
+**Admin** — `/admin`, `/admin/bookings`, `/admin/disputes`, `/admin/fleet`,
+`/admin/users`, `/admin/finance` (payments, payouts, deposits, commissions,
+subscriptions, extra charges, reports), `/admin/plans`, `/admin/locations`,
+`/admin/neighborhoods`, `/admin/reviews`, `/admin/support`,
+`/admin/notifications`, `/admin/analytics`, `/admin/team` (sub-admins and the
+audit log), `/admin/settings`
 
-### API
-**Auth** — `auth/[...nextauth]`, `auth/otp`, `auth/verify-otp`, `auth/signup/owner`
-**Cars** — `cars` (GET public / POST owner), `cars/[id]`, `cars/[id]/availability`
-**Bookings** — `bookings`, `bookings/[id]`, `bookings/[id]/confirm`,
-`bookings/[id]/payment`, `bookings/[id]/photos`, `bookings/[id]/return`
-**Deposits** — `deposits/[id]` (release / withhold partial / withhold full)
-**Payments** — `payments`, `payments/momo/callback`
-**Reviews** — `reviews`, `reviews/[id]/reply`
-**Profile** — `profile`
-**Upload** — `upload` (authenticated; anonymous allowed only for `licenses`, IP rate-limited)
-**Admin** — `admin/bookings/[id]/retention`
-**Cron** — `cron/auto-confirm`, `cron/activate-trips`, `cron/auto-complete`,
-`cron/delete-photos` (all require `Authorization: Bearer $CRON_SECRET`)
+Outside the locale tree: `app/not-found.tsx`, `app/global-error.tsx`,
+`app/sitemap.ts`, `app/robots.ts`.
+
+## API — `app/api/`
+
+**Auth** — `auth/[...nextauth]`, `auth/otp`, `auth/verify-otp`, `auth/signup`,
+`auth/signup/owner`; `me/password`, `me/locale`
+**Cars** — `cars`, `cars/[id]` (+ `availability`, `locations`, `photos`,
+`pricing`); owner side `owner/cars`, `owner/cars/draft`
+**Bookings** — `bookings`, `bookings/[id]` (+ `cancel`, `confirm`,
+`dispute-cancellation`, `id-check`, `note`, `payment`, `photos`, `return`)
+**Money** — `payments/momo/callback`, `deposits/[id]`, `owner/payouts`,
+`owner/subscription`
+**Other** — `profile`, `owner/profile`, `reviews`, `reviews/[id]/reply`,
+`notifications`, `support/tickets`, `upload`
+**Admin** — under `admin/`: bookings, cars, disputes, extra charges, finance
+export and reconciliation, locations, neighbourhoods, payments, payouts, plans,
+reviews, settings, sub-admins, subscriptions, support, users, broadcast
+**Cron** — `auto-confirm`, `activate-trips`, `auto-complete`, `delete-photos`,
+`reconcile`, `subscription-reminders`, `trip-reminders` (all require
+`Authorization: Bearer $CRON_SECRET`)
 
 ---
 
@@ -93,57 +103,39 @@ Key conventions worth knowing before writing queries:
 
 | File | Purpose |
 |---|---|
-| `prisma.ts` | Prisma singleton (named + default export) |
-| `db/index.ts` | Barrel — exports `db`, `prisma`, and query helpers |
-| `db/queries.ts` | Reusable query helpers |
+| `prisma.ts`, `db/` | Prisma singleton and query helpers |
 | `auth-options.ts` | **NextAuth config lives here**, not in the route file |
-| `auth.ts` | Session getters, role guards, error-message map |
-| `api-guard.ts` | `requireRole`, `requireModuleAccess`, `ownsCar`, `isBookingParticipant` |
+| `auth.ts`, `api-guard.ts` | Session getters, role and module guards |
+| `password-policy.ts` | Password rules; the code-sign-in reset window |
+| `legal.ts` | Current terms version |
+| `phone.ts` | Normalising phone numbers to E.164 |
+| `rate-limit.ts` | Database-backed rate limiting |
 | `admin-logger.ts` | Append-only `AdminAction` audit writes |
 | `notifications.ts` | In-app notifications + `notifyAdminsWithModule` fan-out |
-| `sms.ts` | Africa's Talking client, logs every send to `SmsLog` |
-| `sms-templates.ts` | Booking message templates (re-exported as `SMS_TEMPLATES`) |
-| `booking/pricing.ts` | Pure price calculator (commission = 20%, percent integer) |
-| `booking/availability.ts` | Conflict + minimum-duration checks |
-| `booking/status.ts` | Status transition helpers |
-| `photos/retention.ts` | Condition photo retention rules |
-| `photos/categories.ts` | Photo categories (kept out of the route file on purpose) |
-| `payments/momo.ts` | MTN MoMo API client |
-| `currency.ts`, `routes.ts`, `cloudinary.ts` | Formatting, typed routes, CDN helpers |
+| `sms.ts`, `sms-i18n.ts` | Africa's Talking client and translated SMS |
+| `booking/` | Pricing, availability, status transitions |
+| `payments/` | Provider interface, MoMo client, settlement |
+| `subscriptions/` | Plan limits, commission rate per owner |
+| `finance/`, `analytics/` | Reconciliation, reports, owner analytics |
+| `photos/` | Condition photo categories and retention |
+| `routes.ts`, `navigation.ts`, `site-url.ts` | Typed routes, locale paths, public origin |
 
-**Two App Router rules this codebase learned the hard way:**
-1. `route.ts` may only export HTTP method handlers — anything else fails the
-   build's route type check. That is why `authOptions` and `PHOTO_CATEGORIES`
-   live in `lib/`.
+**App Router rules this codebase learned the hard way:**
+1. `route.ts` may only export HTTP method handlers and Next's config symbols —
+   anything else fails the build's route type check. That is why
+   `authOptions` and `PHOTO_CATEGORIES` live in `lib/`.
 2. `page.tsx` may only export `default` plus Next's reserved config symbols.
 3. Server components cannot pass event handlers to the client — hover states
    belong in `globals.css`.
+4. In a message, an apostrophe directly before `{` or `<` is ICU quoting and
+   breaks the string. Write `''`. `npm run check:messages` catches it.
 
 ---
 
-## Components
+## Tests
 
-Built and working: `components/booking/` (9), `components/trip/` (7),
-`components/dashboard/` (8), `components/photos/` (3), `components/ui/` (11),
-plus navbar, footer, car grid/gallery, filter sidebar, reviews, hero search.
-
-`components/admin/` and `components/owner/` are **empty**.
-
----
-
-## Not yet built
-
-- **Owner section** — onboarding, fleet listing wizard, subscription, payouts,
-  profile, reviews, locations. `/owner/dashboard` and `/owner/fleet` are
-  hardcoded placeholder markup.
-- **Admin section** — finance, disputes, team/RBAC, fleet, users, bookings,
-  reviews moderation, notifications, analytics. `/admin` is a placeholder.
-- **`/cars` listing page** — `app/cars/cars-page.tsx` exists but is not a route
-  file, so the listing linked from the navbar 404s.
-- **`/signup` and `/signup/owner`** — linked from login/footer, not implemented.
-- **`/terms`, `/privacy`, `/cookies`** — linked from footer, not implemented.
-- **Subscription reminder cron** — removed from `vercel.json` until written.
-- Empty scaffolding directories remain under `app/api/` for planned endpoints.
+`tests/integration/` runs against a real Postgres (`zuridrive_test`). Set it
+up once with `npm run test:db:setup`, then `npm test`.
 
 ---
 
@@ -152,14 +144,23 @@ plus navbar, footer, car grid/gallery, filter sidebar, reviews, hero search.
 ```bash
 npm install
 cp .env.local.example .env.local     # then fill in real credentials
-npx prisma migrate dev --name init   # no migrations exist yet
+npx prisma migrate dev
+npm run prisma:seed                  # local demo data — never in production
 npm run dev
 ```
 
 Useful checks:
 
 ```bash
-npm run typecheck   # tsc --noEmit
+npm run typecheck
 npm run lint
+npm run check:messages
+npm test
 npm run build
+```
+
+Locked out of an account with no SMS available:
+
+```bash
+DATABASE_URL="<direct connection string>" npx tsx scripts/reset-password.ts <phone>
 ```

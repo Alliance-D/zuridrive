@@ -79,7 +79,6 @@ export const routes = {
   CARS: "/cars",
   CAR_DETAIL: (id: string) => `/cars/${id}`,
   HOW_IT_WORKS: "/how-it-works",
-  BECOME_OWNER: "/become-an-owner",
 
   DASHBOARD: "/dashboard",
   BOOKINGS: "/dashboard/bookings",

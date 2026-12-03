@@ -89,9 +89,9 @@ export default async function Footer() {
             © {year} ZuriDrive Ltd. All rights reserved. Kigali, Rwanda.
           </p>
           <div className="flex gap-5">
-            <a href="/privacy" className="text-fluid-xs text-white/65 no-underline">Privacy</a>
-            <a href="/terms" className="text-fluid-xs text-white/65 no-underline">Terms</a>
-            <a href="/cookies" className="text-fluid-xs text-white/65 no-underline">Cookies</a>
+            <Link href="/privacy" className="text-fluid-xs text-white/65 no-underline">{t("privacy")}</Link>
+            <Link href="/terms" className="text-fluid-xs text-white/65 no-underline">{t("terms")}</Link>
+            <Link href="/cookies" className="text-fluid-xs text-white/65 no-underline">{t("cookies")}</Link>
           </div>
         </div>
       </div>

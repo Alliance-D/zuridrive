@@ -347,6 +347,45 @@ if (missing.length) {
 
 console.log("\nAll static t() references resolve in en and rw.");
 
+// ── Messages that will not render ───────────────────────────────────────────
+//
+// In ICU syntax an apostrophe directly before { or < starts a quoted literal.
+// Kinyarwanda elides vowels with an apostrophe all the time — y'<b>…</b> —
+// so a translation can be perfectly correct prose and still either throw
+// INVALID_MESSAGE or print raw <b> tags on the page. That shipped once, on the
+// Kinyarwanda terms page. Write '' (two apostrophes) for a literal one there.
+const { parse } = await import("@formatjs/icu-messageformat-parser");
+const unrenderable = [];
+for (const locale of LOCALES) {
+  (function check(node, path) {
+    for (const [key, value] of Object.entries(node)) {
+      const at = path ? `${path}.${key}` : key;
+      if (key.startsWith("_")) continue; // notes for translators, not messages
+      if (value && typeof value === "object") {
+        check(value, at);
+        continue;
+      }
+      if (typeof value !== "string") continue;
+      if (/(^|[^'])'[<{]/.test(value)) {
+        unrenderable.push({ locale, at, why: "apostrophe before { or < — write '' instead" });
+        continue;
+      }
+      try {
+        parse(value);
+      } catch (e) {
+        unrenderable.push({ locale, at, why: e.message });
+      }
+    }
+  })(messages[locale], "");
+}
+
+if (unrenderable.length) {
+  console.error(`\n${unrenderable.length} message(s) that will not render:`);
+  for (const u of unrenderable) console.error(`  ${u.locale}  ${u.at}  (${u.why})`);
+  process.exit(1);
+}
+console.log("Every message parses.");
+
 /** Leaf strings in a nested message object. */
 function countKeys(obj) {
   let n = 0;
