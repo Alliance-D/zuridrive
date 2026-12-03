@@ -4,16 +4,32 @@
  * GET /api/cron/activate-trips
  * Runs every hour via Vercel Cron.
  *
- * Moves CONFIRMED bookings to ACTIVE when the start date arrives.
- * Sends trip-starting-today SMS to both parties.
+ * Moves CONFIRMED bookings to ACTIVE when the start date arrives and both
+ * parties have taken their pre-trip photos (spec §8.1). Sends trip-starting
+ * SMS to both parties.
  * Also sends "trip starts tomorrow" reminder the day before.
+ *
+ * ── Why the photo gate has a limit ───────────────────────────────────────────
+ *
+ * The photos are the evidence a deposit dispute is decided on, so a trip waits
+ * for them and whoever has not uploaded is reminded in-app. It does not wait
+ * forever: returning the car, completing the trip and paying the owner all
+ * hang off ACTIVE, and a handover that happened without the app must not
+ * strand the booking. After PHOTO_GRACE_HOURS the trip starts regardless —
+ * without the photos, which is the renter's and owner's loss of evidence, not
+ * a reason to hold the owner's money.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { sendSms } from '@/lib/sms'
+import { createNotification } from '@/lib/notifications'
+import { NotificationType } from '@prisma/client'
 
 const CRON_SECRET = process.env.CRON_SECRET!
+
+/** How long after the start time a trip waits for pre-trip photos. */
+const PHOTO_GRACE_HOURS = 6
 
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')
@@ -30,6 +46,8 @@ export async function GET(req: NextRequest) {
 
   let activated = 0
   let remindersSent = 0
+  let waitingForPhotos = 0
+  const graceCutoff = new Date(now.getTime() - PHOTO_GRACE_HOURS * 60 * 60 * 1000)
 
   // ── 1. Activate trips whose start date has arrived ───────────────────────
   const toActivate = await db.booking.findMany({
@@ -38,16 +56,56 @@ export async function GET(req: NextRequest) {
       startDate: { lte: now },
     },
     include: {
-      client: { select: { phone: true, name: true } },
+      client: { select: { id: true, phone: true, name: true } },
       car: {
         include: {
-          owner: { include: { user: { select: { phone: true } } } },
+          owner: { include: { user: { select: { id: true, phone: true } } } },
         },
+      },
+      conditionPhotos: {
+        where: { isPreTrip: true, isDeleted: false },
+        select: { uploadedById: true },
       },
     },
   })
 
   for (const booking of toActivate) {
+    const ownerUserId = booking.car.owner.user.id
+    const uploaders = new Set(booking.conditionPhotos.map((p) => p.uploadedById))
+    const missing = [booking.client.id, ownerUserId].filter((id) => !uploaders.has(id))
+
+    if (missing.length > 0 && booking.startDate > graceCutoff) {
+      // One reminder per person per trip — the cron runs hourly.
+      for (const userId of missing) {
+        const alreadyReminded = await db.notification.findFirst({
+          where: {
+            userId,
+            type: NotificationType.PRE_TRIP_PHOTO_REMINDER,
+            metadata: { path: ['bookingId'], equals: booking.id },
+          },
+          select: { id: true },
+        })
+        if (alreadyReminded) continue
+
+        await createNotification({
+          userId,
+          type: NotificationType.PRE_TRIP_PHOTO_REMINDER,
+          title: 'Take your pre-trip photos',
+          body: `${booking.reference}: the trip starts once both of you have photographed the car.`,
+          titleKey: 'preTripPhotosTitle',
+          bodyKey: 'preTripPhotosBody',
+          params: { reference: booking.reference },
+          actionUrl:
+            userId === ownerUserId
+              ? `/owner/bookings/${booking.id}`
+              : `/dashboard/bookings/${booking.id}`,
+          metadata: { bookingId: booking.id },
+        })
+      }
+      waitingForPhotos++
+      continue
+    }
+
     await db.booking.update({
       where: { id: booking.id },
       data: { status: 'ACTIVE', tripStartedAt: now },
@@ -130,11 +188,14 @@ export async function GET(req: NextRequest) {
     remindersSent++
   }
 
-  console.log(`[cron/activate-trips] Activated: ${activated}, Reminders: ${remindersSent}`)
+  console.log(
+    `[cron/activate-trips] Activated: ${activated}, Waiting for photos: ${waitingForPhotos}, Reminders: ${remindersSent}`,
+  )
 
   return NextResponse.json({
     ok: true,
     activated,
+    waitingForPhotos,
     remindersSent,
     timestamp: now.toISOString(),
   })

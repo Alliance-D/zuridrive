@@ -2507,6 +2507,8 @@
     "reconciliationMismatchTitle": "Amafaranga ntabwo ahwanye",
     "reconciliationMismatchBody": "Igenzura ryo muri iri joro ryabonye itandukaniro rya {amount}. Fungura raporo z'imari urebe birambuye.",
     "tripStartingTomorrowTitle": "Urugendo rwawe rutangira ejo",
+    "preTripPhotosTitle": "Fata amafoto mbere y'urugendo",
+    "preTripPhotosBody": "{reference}: urugendo rutangira mwembi mumaze gufotora imodoka.",
     "tripStartingTomorrowBody": "{car} — {reference}. Fata amafoto y'uko imodoka imeze mu gihe uyifata.",
     "tripCompletedTitle": "Urugendo rwarangiye",
     "tripCompletedBody": "{car} — {reference}."

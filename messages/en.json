@@ -2507,6 +2507,8 @@
     "reconciliationMismatchTitle": "The books do not balance",
     "reconciliationMismatchBody": "Tonight's check found a discrepancy of {amount}. Open the finance reports for the breakdown.",
     "tripStartingTomorrowTitle": "Your trip starts tomorrow",
+    "preTripPhotosTitle": "Take your pre-trip photos",
+    "preTripPhotosBody": "{reference}: the trip starts once both of you have photographed the car.",
     "tripStartingTomorrowBody": "{car} — {reference}. Take condition photos at pickup.",
     "tripCompletedTitle": "Trip completed",
     "tripCompletedBody": "{car} — {reference}."
