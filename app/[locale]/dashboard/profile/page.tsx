@@ -21,6 +21,7 @@ import { formatMonth } from "@/lib/dates";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import ProfileForm from "@/components/dashboard/ProfileForm";
 import PasswordSection from "@/components/dashboard/PasswordSection";
+import { canResetWithoutCurrent } from "@/lib/password-policy";
 import LanguageSection from "@/components/dashboard/LanguageSection";
 import { ProfileSkeleton } from "@/components/dashboard/DashboardSkeletons";
 
@@ -49,9 +50,11 @@ async function getProfile(userId: string) {
 async function ProfileContent({
   userId,
   locale,
+  resettingByCode,
 }: {
   userId: string;
   locale: string;
+  resettingByCode: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "dashboard" });
   const [user, unreadCount] = await Promise.all([
@@ -82,7 +85,10 @@ async function ProfileContent({
       />
 
       <div className="mt-5 grid gap-5">
-        <PasswordSection hasPassword={user.passwordHash !== null} />
+        <PasswordSection
+          hasPassword={user.passwordHash !== null}
+          resettingByCode={resettingByCode}
+        />
         <LanguageSection saved={user.locale} />
       </div>
     </DashboardLayout>
@@ -108,7 +114,11 @@ export default async function ProfilePage({
         </DashboardLayout>
       }
     >
-      <ProfileContent userId={session.user.id} locale={params.locale} />
+      <ProfileContent
+        userId={session.user.id}
+        locale={params.locale}
+        resettingByCode={canResetWithoutCurrent(session.user.codeSignInAt)}
+      />
     </Suspense>
   );
 }

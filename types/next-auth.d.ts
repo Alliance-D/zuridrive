@@ -22,6 +22,9 @@ declare module "next-auth" {
       roleModules?: AdminRoleModule[];
       // Owner only — onboarding state
       isOnboardingComplete?: boolean;
+      // When this session began with a one-time code (ms) — see
+      // lib/password-policy.ts canResetWithoutCurrent()
+      codeSignInAt?: number;
     };
   }
 
@@ -35,6 +38,7 @@ declare module "next-auth" {
     isVerified: boolean;
     roleModules?: AdminRoleModule[];
     isOnboardingComplete?: boolean;
+    signedInByCode?: boolean;
   }
 }
 
@@ -47,5 +51,6 @@ declare module "next-auth/jwt" {
     isVerified: boolean;
     roleModules?: AdminRoleModule[];
     isOnboardingComplete?: boolean;
+    codeSignInAt?: number;
   }
 }

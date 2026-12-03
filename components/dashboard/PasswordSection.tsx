@@ -8,7 +8,8 @@
  * by a guest booking — has none, so there is nothing for them to confirm and
  * the form says "set" rather than "change". Everyone else has to prove the
  * current one first, otherwise an unattended signed-in phone is a permanent
- * takeover.
+ * takeover — unless they signed in with a one-time code in the last few
+ * minutes, which is how a forgotten password gets replaced.
  */
 
 import { useState } from "react";
@@ -17,9 +18,13 @@ import { Lock, Loader2, Check, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function PasswordSection({
   hasPassword,
+  resettingByCode = false,
 }: {
   hasPassword: boolean;
+  /** Signed in by one-time code moments ago: no current password needed. */
+  resettingByCode?: boolean;
 }) {
+  const needsCurrent = hasPassword && !resettingByCode;
   const t = useTranslations("dashboard");
   const ta = useTranslations("auth");
 
@@ -52,7 +57,7 @@ export default function PasswordSection({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           newPassword: next,
-          ...(hasPassword ? { currentPassword: current } : {}),
+          ...(needsCurrent ? { currentPassword: current } : {}),
         }),
       });
       const body = await res.json();
@@ -81,11 +86,15 @@ export default function PasswordSection({
         {hasPassword ? t("changePassword") : t("setPassword")}
       </h3>
       <p className="mb-4 text-xs text-ink-soft">
-        {hasPassword ? t("changePasswordHint") : t("setPasswordHint")}
+        {!hasPassword
+          ? t("setPasswordHint")
+          : needsCurrent
+            ? t("changePasswordHint")
+            : t("resetPasswordHint")}
       </p>
 
       <div className="grid gap-3 sm:max-w-sm">
-        {hasPassword && (
+        {needsCurrent && (
           <div>
             <label
               htmlFor="current-password"

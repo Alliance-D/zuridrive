@@ -494,6 +494,7 @@
     "setPasswordHint": "Konti yawe ntiragira ijambo ry'ibanga. Rishyireho ubone kwinjira utategereje kode.",
     "changePassword": "Hindura ijambo ry'ibanga",
     "changePasswordHint": "Uzakenera ijambo ry'ibanga usanzwe ufite kugira ngo urihindure.",
+    "resetPasswordHint": "Winjiye ukoresheje kode, bityo ushobora gushyiraho ijambo ry'ibanga rishya udakeneye irya kera.",
     "currentPassword": "Ijambo ry'ibanga usanzwe ufite",
     "newPassword": "Ijambo ry'ibanga rishya",
     "passwordUpdated": "Ijambo ry'ibanga ryahinduwe",

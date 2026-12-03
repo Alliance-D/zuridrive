@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db";
 import { requireOwnerProfile } from "@/lib/owner";
 import OwnerProfileForm from "@/components/owner/OwnerProfileForm";
 import PasswordSection from "@/components/dashboard/PasswordSection";
+import { canResetWithoutCurrent } from "@/lib/password-policy";
 import LanguageSection from "@/components/dashboard/LanguageSection";
 import { CalendarDays, Clock, Car } from "lucide-react";
 
@@ -90,7 +91,10 @@ export default async function OwnerProfilePage({
         }}
       />
 
-      <PasswordSection hasPassword={user.passwordHash !== null} />
+      <PasswordSection
+        hasPassword={user.passwordHash !== null}
+        resettingByCode={canResetWithoutCurrent(session.user.codeSignInAt)}
+      />
       <LanguageSection saved={user.locale} />
     </div>
   );

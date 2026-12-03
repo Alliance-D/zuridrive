@@ -223,6 +223,9 @@ export const authOptions: NextAuthOptions = {
           roleModules: user.subAdminProfile?.roleModules ?? [],
           isOnboardingComplete:
             user.carOwnerProfile?.isOnboardingComplete ?? undefined,
+          // Lets someone who forgot their password set a new one — see
+          // app/api/me/password/route.ts.
+          signedInByCode: true,
         };
       },
     }),
@@ -301,6 +304,7 @@ export const authOptions: NextAuthOptions = {
         token.isVerified = user.isVerified;
         token.roleModules = user.roleModules;
         token.isOnboardingComplete = user.isOnboardingComplete;
+        token.codeSignInAt = user.signedInByCode ? Date.now() : undefined;
       }
 
       // ── Has this session been revoked? ────────────────────────────────────
@@ -376,6 +380,7 @@ export const authOptions: NextAuthOptions = {
         session.user.isVerified = token.isVerified;
         session.user.roleModules = token.roleModules;
         session.user.isOnboardingComplete = token.isOnboardingComplete;
+        session.user.codeSignInAt = token.codeSignInAt;
       }
       return session;
     },

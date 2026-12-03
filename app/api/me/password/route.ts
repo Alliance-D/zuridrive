@@ -8,6 +8,10 @@
  *   • Changing an existing password requires the current one. Without that,
  *     anyone who finds an unattended logged-in phone owns the account for good.
  *
+ *   • Within fifteen minutes of signing in with a one-time code, the current
+ *     password is not asked for. That code is how a forgotten password is
+ *     recovered; demanding the forgotten password next would be a dead end.
+ *
  *   • Setting a first password requires nothing extra, because there is nothing
  *     to prove. Accounts created by a guest booking, and every account created
  *     before signup asked for a password, have none — and being signed in is
@@ -24,7 +28,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
-import { passwordSchema } from "@/lib/password-policy";
+import { canResetWithoutCurrent, passwordSchema } from "@/lib/password-policy";
 import { z } from "zod";
 
 const Schema = z.object({
@@ -61,7 +65,10 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Please sign in." }, { status: 401 });
     }
 
-    if (user.passwordHash) {
+    // Someone who signed in with a one-time code moments ago has just proved
+    // they hold the phone — usually because they forgot the password, so
+    // asking for it would leave them stuck.
+    if (user.passwordHash && !canResetWithoutCurrent(session.user.codeSignInAt)) {
       const current = parsed.data.currentPassword ?? "";
       if (!current) {
         return NextResponse.json(

@@ -62,3 +62,27 @@ export const passwordSchema = z
   .refine((v) => v.trim().length >= PASSWORD_MIN, {
     message: "Password cannot be mostly spaces.",
   });
+
+/**
+ * How long after signing in with a one-time code someone may set a new
+ * password without typing the old one.
+ *
+ * The code is the recovery route for a forgotten password, so it has to end
+ * somewhere useful: having just proved they hold the phone, the person is
+ * asked for the one thing they came because they could not remember. The
+ * window is short so a phone left signed in does not stay a way to take the
+ * account over.
+ */
+export const CODE_SIGN_IN_RESET_WINDOW_MS = 15 * 60 * 1000;
+
+/** Whether a session started by a one-time code is still inside that window. */
+export function canResetWithoutCurrent(
+  codeSignInAt: number | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  return (
+    typeof codeSignInAt === "number" &&
+    now - codeSignInAt >= 0 &&
+    now - codeSignInAt < CODE_SIGN_IN_RESET_WINDOW_MS
+  );
+}

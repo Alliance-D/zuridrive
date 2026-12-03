@@ -494,6 +494,7 @@
     "setPasswordHint": "Your account has no password yet. Set one and you can sign in with it instead of waiting for a code.",
     "changePassword": "Change password",
     "changePasswordHint": "You will need your current password to change it.",
+    "resetPasswordHint": "You just signed in with a code, so you can set a new password without the old one.",
     "currentPassword": "Current password",
     "newPassword": "New password",
     "passwordUpdated": "Password updated",
