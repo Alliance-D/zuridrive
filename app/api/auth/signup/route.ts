@@ -24,12 +24,16 @@ import { generateOtp, sendOtpSms } from '@/lib/sms'
 import { passwordSchema } from '@/lib/password-policy'
 import { rateLimit, clientIp, rateLimitHeaders } from '@/lib/rate-limit'
 import { z } from 'zod'
+import { TERMS_VERSION } from '@/lib/legal'
 
 const SignupSchema = z.object({
   phone: z.string().min(9).max(20),
   name: z.string().min(2).max(100),
   password: passwordSchema,
   email: z.string().email().optional(),
+  acceptTerms: z.literal(true, {
+    errorMap: () => ({ message: 'Please agree to the terms and privacy policy.' }),
+  }),
 })
 
 export async function POST(req: NextRequest) {
@@ -95,6 +99,8 @@ export async function POST(req: NextRequest) {
         email: parsed.data.email?.toLowerCase().trim() ?? null,
         passwordHash: await hashPassword(parsed.data.password),
         role: 'CLIENT',
+        termsVersion: TERMS_VERSION,
+        termsAcceptedAt: new Date(),
         locale: localeFromRequest(req),
         // Unverified until they prove the number. Not a barrier to signing in.
         phoneVerifiedAt: null,

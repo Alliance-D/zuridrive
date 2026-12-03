@@ -15,6 +15,7 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import { prisma, resetDatabase, disconnect } from "../helpers/db";
 import { makeClient, makeOwner, makeCar, makeSettings } from "../helpers/factories";
+import { TERMS_VERSION } from "@/lib/legal";
 
 let currentUser: { id: string; role?: string } | null = null;
 
@@ -53,6 +54,7 @@ async function bookingPayload(carId: string, overrides: Record<string, unknown> 
     clientName: "Renter",
     clientPhone: "+250788000111",
     licenceAttested: true,
+    acceptTerms: true,
     paymentMethod: "DIRECT",
     ...overrides,
   };
@@ -182,6 +184,46 @@ describe("the licence attestation", () => {
 
     const res = await createBooking(req(payload));
     expect(res.status).toBe(400);
+  });
+});
+
+describe("agreeing to the terms", () => {
+  it("records the version in force on the booking and the renter", async () => {
+    const owner = await makeOwner();
+    const car = await makeCar(owner.profile.id);
+    const client = await makeClient();
+    currentUser = { id: client.id, role: "CLIENT" };
+
+    await createBooking(req(await bookingPayload(car.id)));
+
+    const booking = await prisma.booking.findFirst({ where: { clientId: client.id } });
+    expect(booking!.termsVersion).toBe(TERMS_VERSION);
+    const renter = await prisma.user.findUniqueOrThrow({ where: { id: client.id } });
+    expect(renter.termsVersion).toBe(TERMS_VERSION);
+    expect(renter.termsAcceptedAt).toBeInstanceOf(Date);
+  });
+
+  it("records it on an account created by a guest booking", async () => {
+    const owner = await makeOwner();
+    const car = await makeCar(owner.profile.id);
+
+    await createBooking(req(await bookingPayload(car.id)));
+
+    const guest = await prisma.user.findUniqueOrThrow({ where: { phone: "+250788000111" } });
+    expect(guest.termsVersion).toBe(TERMS_VERSION);
+  });
+
+  it("is REQUIRED — a booking without it is rejected", async () => {
+    const owner = await makeOwner();
+    const car = await makeCar(owner.profile.id);
+    const client = await makeClient();
+    currentUser = { id: client.id, role: "CLIENT" };
+
+    const payload = await bookingPayload(car.id);
+    delete (payload as Record<string, unknown>).acceptTerms;
+
+    expect((await createBooking(req(payload))).status).toBe(400);
+    expect(await prisma.booking.count()).toBe(0);
   });
 });
 

@@ -114,6 +114,7 @@ export interface BookingFormState {
   clientEmail: string
   /** Renter confirms they hold a licence and will show it at handover. */
   licenceAttested: boolean
+  termsAccepted: boolean
   /** Anything the renter wants the owner to know before handover. */
   renterNote: string
 
@@ -173,6 +174,7 @@ export function BookingWizard({
     clientPhone: clientProfile?.phone ?? '',
     clientEmail: clientProfile?.email ?? '',
     licenceAttested: false,
+    termsAccepted: false,
     renterNote: '',
     paymentMethod: 'MTN_MOMO',
     momoPhone: clientProfile?.phone ?? '',
@@ -265,6 +267,8 @@ export function BookingWizard({
       if (!form.licenceAttested)
         errs.licenceAttested =
           'Please confirm you hold a valid licence and will show it at handover.'
+      if (!form.termsAccepted)
+        errs.termsAccepted = 'Please agree to the terms and privacy policy.'
     }
 
     if (step === 3) {
@@ -318,6 +322,7 @@ export function BookingWizard({
           clientPhone: form.clientPhone,
           clientEmail: form.clientEmail || undefined,
           licenceAttested: form.licenceAttested,
+          acceptTerms: form.termsAccepted,
           renterNote: form.renterNote.trim() || undefined,
           paymentMethod: form.paymentMethod,
         }),

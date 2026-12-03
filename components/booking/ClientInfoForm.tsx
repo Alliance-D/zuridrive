@@ -12,6 +12,7 @@
 
 import type { BookingFormUpdater } from './BookingWizard'
 import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import { useState } from 'react'
 import { Upload, Check, User, Phone, Mail, FileText, CreditCard } from 'lucide-react'
 import { hasContactDetails } from '@/lib/contact-detection'
@@ -22,6 +23,7 @@ interface ClientInfoFormProps {
     clientPhone: string
     clientEmail: string
     licenceAttested: boolean
+    termsAccepted: boolean
     renterNote: string
   }
   errors: Record<string, string>
@@ -109,6 +111,41 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
 
         {errors.licenceAttested && (
           <p className="text-xs text-danger">{errors.licenceAttested}</p>
+        )}
+
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+            form.termsAccepted
+              ? "border-brand bg-brand-wash"
+              : errors.termsAccepted
+                ? "border-danger-soft bg-danger-tint"
+                : "border-stone-200 hover:border-brand/50"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={form.termsAccepted}
+            onChange={(e) => onChange("termsAccepted", e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]"
+          />
+          <span className="text-sm text-stone-700">
+            {t.rich("termsAttest", {
+              terms: (chunks) => (
+                <Link href="/terms" target="_blank" className="font-semibold text-brand underline">
+                  {chunks}
+                </Link>
+              ),
+              privacy: (chunks) => (
+                <Link href="/privacy" target="_blank" className="font-semibold text-brand underline">
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </span>
+        </label>
+
+        {errors.termsAccepted && (
+          <p className="text-xs text-danger">{errors.termsAccepted}</p>
         )}
       </div>
 

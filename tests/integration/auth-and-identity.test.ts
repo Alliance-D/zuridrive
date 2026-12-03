@@ -17,6 +17,7 @@ import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import { prisma, resetDatabase, disconnect } from "../helpers/db";
 import { makeClient, makeOwner, makeCar, makeSettings } from "../helpers/factories";
 import { hashPassword } from "@/lib/auth";
+import { TERMS_VERSION } from "@/lib/legal";
 
 let currentUser: { id: string; role?: string } | null = null;
 
@@ -60,7 +61,22 @@ describe("sign-up", () => {
     phone: "0788123456",
     name: "Mutesi",
     password: "a-good-password",
+    acceptTerms: true,
   };
+
+  it("refuses an account whose holder has not agreed to the terms", async () => {
+    const { acceptTerms: _, ...withoutTerms } = valid;
+    const res = await signup(post("http://test/api/auth/signup", withoutTerms));
+    expect(res.status).toBe(400);
+    expect(await prisma.user.count({ where: { phone: "+250788123456" } })).toBe(0);
+  });
+
+  it("records which terms were agreed to", async () => {
+    await signup(post("http://test/api/auth/signup", valid));
+    const user = await prisma.user.findUniqueOrThrow({ where: { phone: "+250788123456" } });
+    expect(user.termsVersion).toBe(TERMS_VERSION);
+    expect(user.termsAcceptedAt).toBeInstanceOf(Date);
+  });
 
   it("creates an account without sending any SMS", async () => {
     const res = await signup(post("http://test/api/auth/signup", valid));

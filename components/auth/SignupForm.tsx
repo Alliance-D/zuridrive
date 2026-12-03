@@ -34,6 +34,7 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
   // the business name rather than the founder's personal name.
   const [ownerType, setOwnerType] = useState<"INDIVIDUAL" | "COMPANY">("INDIVIDUAL");
   const [businessName, setBusinessName] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,8 +68,15 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
             password,
             ownerType,
             businessName: ownerType === "COMPANY" ? businessName.trim() : undefined,
+            acceptTerms: agreed,
           }
-        : { phone: phone.trim(), name: name.trim(), password, email: email.trim() || undefined };
+        : {
+            phone: phone.trim(),
+            name: name.trim(),
+            password,
+            email: email.trim() || undefined,
+            acceptTerms: agreed,
+          };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -109,7 +117,7 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
 
 
   const canRequest =
-    name.trim().length >= 2 && phone.trim().length >= 10 && !busy;
+    name.trim().length >= 2 && phone.trim().length >= 10 && agreed && !busy;
 
   return (
     <div className="w-full max-w-md">
@@ -236,6 +244,29 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
               />
             </Field>
 
+            <label className="flex cursor-pointer items-start gap-2 text-xs text-ink-soft">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]"
+              />
+              <span>
+                {t.rich("agreeToTerms", {
+                  terms: (chunks) => (
+                    <Link href="/terms" target="_blank" className="font-semibold text-brand underline">
+                      {chunks}
+                    </Link>
+                  ),
+                  privacy: (chunks) => (
+                    <Link href="/privacy" target="_blank" className="font-semibold text-brand underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </span>
+            </label>
+
             {error && <ErrorBox>{error}</ErrorBox>}
 
             <button
@@ -246,10 +277,6 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {busy ? t("creatingAccount") : t("createAccount")}
             </button>
-
-            <p className="text-center text-[11px] text-ink-faint">
-              {t("agreeToTerms")}
-            </p>
           </div>
       </div>
 

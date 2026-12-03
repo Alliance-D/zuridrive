@@ -314,6 +314,11 @@ model User {
   /// password" actually end the other sessions.
   sessionsValidFrom DateTime?
 
+  /// Which terms they last agreed to, and when — see lib/legal.ts. Null for
+  /// accounts that predate recording it.
+  termsVersion    String?
+  termsAcceptedAt DateTime?
+
   /// Preferred language, written when someone picks one in the switcher or the
   /// prompt bar. Pages get their locale from the URL, so this exists for the
   /// messages sent when there is no request to read it from — SMS, and cron
@@ -711,6 +716,9 @@ model Booking {
   // ---------------------------------------------------------------------
   /// Renter confirmed at checkout that they hold a valid licence and ID.
   licenceAttestedAt   DateTime?
+  /// The terms in force when this booking was made (lib/legal.ts). A dispute
+  /// is judged by the rules as they stood that day, not as they are now.
+  termsVersion        String?
   /// Owner confirmed at handover that they saw the renter's licence and ID.
   idCheckedByOwnerAt  DateTime?
   /// Owner recorded that the documents did NOT match, and why.

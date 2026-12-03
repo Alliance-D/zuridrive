@@ -12,6 +12,7 @@ import { hashPassword } from "@/lib/auth";
 import { passwordSchema } from "@/lib/password-policy";
 import { localeFromRequest } from "@/lib/locale-cookie";
 import { z } from "zod";
+import { TERMS_VERSION } from "@/lib/legal";
 
 const ownerSignupSchema = z.object({
   phone: z
@@ -29,6 +30,9 @@ const ownerSignupSchema = z.object({
   // later in the profile — signup stays short.
   ownerType: z.enum(['INDIVIDUAL', 'COMPANY']).optional(),
   businessName: z.string().max(150).optional(),
+  acceptTerms: z.literal(true, {
+    errorMap: () => ({ message: 'Please agree to the terms and privacy policy.' }),
+  }),
 }).refine(
   (d) => d.ownerType !== 'COMPANY' || (d.businessName ?? '').trim().length >= 2,
   { message: 'Enter the business name renters will see.', path: ['businessName'] },
@@ -105,6 +109,8 @@ export async function POST(req: NextRequest) {
           email: email?.toLowerCase() ?? null,
           passwordHash: await hashPassword(parsed.data.password),
           role: "OWNER",
+          termsVersion: TERMS_VERSION,
+          termsAcceptedAt: new Date(),
           // The OTP below is the first thing this account receives.
           locale: localeFromRequest(req),
         },

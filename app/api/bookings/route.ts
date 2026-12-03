@@ -30,6 +30,7 @@ import { sendSms } from '@/lib/sms'
 import { localeFromRequest } from '@/lib/locale-cookie'
 import { formatMoney } from '@/lib/currency'
 import { hasContactDetails } from '@/lib/contact-detection'
+import { TERMS_VERSION } from '@/lib/legal'
 import { NotificationType } from '@prisma/client'
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
@@ -64,6 +65,14 @@ const CreateBookingSchema = z.object({
       message:
         'Please confirm you hold a valid driving licence and will present it at handover.',
     }),
+  }),
+
+  /**
+   * Agreement to the terms in force today. Recorded on the booking itself, so
+   * a later dispute is judged by the rules the renter actually saw.
+   */
+  acceptTerms: z.literal(true, {
+    errorMap: () => ({ message: 'Please agree to the terms and privacy policy.' }),
   }),
 
   paymentMethod: z.enum(['MTN_MOMO', 'BANK_TRANSFER', 'DIRECT']),
@@ -205,6 +214,11 @@ export async function POST(req: NextRequest) {
     if (session?.user?.id) {
       // Logged-in user
       userId = session.user.id
+      // Booking is agreeing again, to whatever the terms are now.
+      await db.user.update({
+        where: { id: userId },
+        data: { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
+      })
     } else {
       // Guest — find by phone or create account
       isGuestBooking = true
@@ -228,6 +242,8 @@ export async function POST(req: NextRequest) {
             name: data.clientName,
             role: 'CLIENT',
             passwordHash: tempPasswordHash,
+            termsVersion: TERMS_VERSION,
+            termsAcceptedAt: new Date(),
             // A guest booking still gets SMS - in the language they booked in.
             locale: localeFromRequest(req),
           },
@@ -310,6 +326,7 @@ export async function POST(req: NextRequest) {
           // will present it at handover. We record that they said so, not the
           // document itself - see the identity-check note on the Booking model.
           licenceAttestedAt: data.licenceAttested ? new Date() : null,
+          termsVersion: TERMS_VERSION,
         },
       })
 
