@@ -52,3 +52,6 @@ turbo.json
 *.tsbuildinfo
 shots/
 translation-review.html
+
+# Playwright end-to-end output (screenshots, traces, test-account sessions)
+.e2e-output/

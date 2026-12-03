@@ -24,6 +24,9 @@
     "test:watch": "cross-env TEST_DATABASE_URL=postgresql://zuridrive:zuridrive@localhost:5432/zuridrive_test vitest",
     "test:coverage": "cross-env TEST_DATABASE_URL=postgresql://zuridrive:zuridrive@localhost:5432/zuridrive_test vitest run --coverage",
     "test:db:setup": "cross-env DATABASE_URL=postgresql://zuridrive:zuridrive@localhost:5432/zuridrive_test prisma migrate deploy",
+    "e2e": "playwright test",
+    "e2e:pages": "playwright test --project=desktop --project=mobile",
+    "e2e:journeys": "playwright test --project=journeys",
     "load:smoke": "k6 run tests/load/smoke.js",
     "load:stress": "k6 run tests/load/stress.js"
   },
@@ -42,6 +45,8 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.62.1",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/typography": "^0.5.20",
     "@types/bcryptjs": "^2.4.6",
