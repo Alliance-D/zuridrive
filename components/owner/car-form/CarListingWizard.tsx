@@ -94,8 +94,11 @@ const INITIAL: FormState = {
 
 export default function CarListingWizard({
   neighborhoods,
+  commissionRatePercent,
 }: {
   neighborhoods: Neighborhood[];
+  /** This owner's rate today — their plan's, or the platform default. */
+  commissionRatePercent: number;
 }) {
   const t = useTranslations("carForm");
   const tc = useTranslations("common");
@@ -645,24 +648,24 @@ export default function CarListingWizard({
               </Field>
             )}
 
-            {Number(form.perDayInCity) > 0 && (
-              <div className="rounded-xl bg-bone p-3 text-xs">
-                <p className="font-semibold text-ink">
-                  On a 3-day in-city booking you&apos;d receive
-                </p>
-                <p className="mt-1 text-ink-soft">
-                  {formatMoney(Number(form.perDayInCity) * 3)} rental −{" "}
-                  {formatMoney(Math.round(Number(form.perDayInCity) * 3 * 0.2))}{" "}
-                  commission ={" "}
-                  <strong className="text-brand">
-                    {formatMoney(
-                      Number(form.perDayInCity) * 3 -
-                        Math.round(Number(form.perDayInCity) * 3 * 0.2),
-                    )}
-                  </strong>
-                </p>
-              </div>
-            )}
+            {Number(form.perDayInCity) > 0 && (() => {
+              const rental = Number(form.perDayInCity) * 3;
+              const commission = Math.round((rental * commissionRatePercent) / 100);
+              return (
+                <div className="rounded-xl bg-bone p-3 text-xs">
+                  <p className="font-semibold text-ink">{t("earningsPreviewTitle")}</p>
+                  <p className="mt-1 text-ink-soft">
+                    {t.rich("earningsPreviewLine", {
+                      rental: formatMoney(rental),
+                      commission: formatMoney(commission),
+                      rate: commissionRatePercent,
+                      earnings: formatMoney(rental - commission),
+                      strong: (chunks) => <strong className="text-brand">{chunks}</strong>,
+                    })}
+                  </p>
+                </div>
+              );
+            })()}
           </div>
         )}
 

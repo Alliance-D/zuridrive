@@ -21,7 +21,7 @@ import {
 } from "@/components/admin/ui";
 import PayoutActions from "@/components/admin/PayoutActions";
 import type { PayoutStatus } from "@prisma/client";
-import { Download, ShieldAlert } from "lucide-react";
+import { Clock, Download, ShieldAlert } from "lucide-react";
 
 export async function generateMetadata({
   params,
@@ -79,6 +79,9 @@ export default async function AdminPayoutsPage({
   const queue = payouts.filter(
     (p) => p.status === "PENDING_REQUEST" || p.status === "APPROVED",
   );
+  // Owners are promised payment within a day of asking (spec §9.3). Anything
+  // older is flagged so it is not lost below newer, smaller requests.
+  const slaCutoff = Date.now() - 24 * 60 * 60 * 1000;
   const history = payouts.filter(
     (p) => p.status === "PAID" || p.status === "FAILED",
   );
@@ -144,6 +147,14 @@ export default async function AdminPayoutsPage({
                           <span className="inline-flex items-center gap-1">
                             <ShieldAlert className="h-2.5 w-2.5" />
                             {t("largePayout")}
+                          </span>
+                        </Badge>
+                      )}
+                      {p.requestedAt.getTime() < slaCutoff && (
+                        <Badge tone="danger">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-2.5 w-2.5" />
+                            {t("overdue24h")}
                           </span>
                         </Badge>
                       )}

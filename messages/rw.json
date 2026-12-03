@@ -1332,6 +1332,7 @@
     "colDiscrepancy": "Itandukaniro",
     "requestCount": "{count, plural, =1 {ubusabe #} other {ubusabe #}}",
     "largePayout": "amafaranga menshi",
+    "overdue24h": "imaze amasaha arenga 24",
     "tripCount": "{count, plural, =1 {urugendo #} other {ingendo #}}",
     "grossMinusCommission": "byose {gross} − icy'urubuga {commission}",
     "refSuffix": "nimero {ref}",
@@ -1984,6 +1985,8 @@
     "conditionPhoto": "Ifoto y'uko imodoka imeze"
   },
   "carForm": {
+    "earningsPreviewTitle": "Ku ikodeshwa ry'iminsi 3 mu mujyi wakira",
+    "earningsPreviewLine": "{rental} y'ubukode − {commission} ya komisiyo ({rate}%) = <strong>{earnings}</strong>",
     "stepBasics": "Ibanze",
     "stepPhotos": "Amafoto",
     "stepPricing": "Ibiciro",

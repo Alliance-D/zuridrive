@@ -1332,6 +1332,7 @@
     "colDiscrepancy": "Discrepancy",
     "requestCount": "{count, plural, =1 {# request} other {# requests}}",
     "largePayout": "large payout",
+    "overdue24h": "waiting over 24h",
     "tripCount": "{count, plural, =1 {# trip} other {# trips}}",
     "grossMinusCommission": "gross {gross} − commission {commission}",
     "refSuffix": "ref {ref}",
@@ -1984,6 +1985,8 @@
     "conditionPhoto": "Condition photo"
   },
   "carForm": {
+    "earningsPreviewTitle": "On a 3-day in-city booking you'd receive",
+    "earningsPreviewLine": "{rental} rental − {commission} commission ({rate}%) = <strong>{earnings}</strong>",
     "stepBasics": "Basics",
     "stepPhotos": "Photos",
     "stepPricing": "Pricing",

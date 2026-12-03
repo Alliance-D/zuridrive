@@ -12,7 +12,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import CarListingWizard from "@/components/owner/car-form/CarListingWizard";
-import { getOwnerAllowance } from "@/lib/subscriptions/limits";
+import { getCommissionRateForOwner, getOwnerAllowance } from "@/lib/subscriptions/limits";
 import { Link } from "@/i18n/navigation";
 import { routes } from "@/lib/routes";
 
@@ -92,7 +92,10 @@ export default async function NewCarPage({
         <h1 className="text-xl font-bold text-ink">{t("listACar")}</h1>
         <p className="text-sm text-ink-soft">{t("listACarSub")}</p>
       </div>
-      <CarListingWizard neighborhoods={neighborhoods} />
+      <CarListingWizard
+        neighborhoods={neighborhoods}
+        commissionRatePercent={await getCommissionRateForOwner(profile.id)}
+      />
     </div>
   );
 }
