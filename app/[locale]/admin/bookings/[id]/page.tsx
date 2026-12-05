@@ -299,7 +299,8 @@ export default async function AdminBookingDetailPage({
       <Card title={t("adminIntervention")}>
         <InterveneActions
           bookingId={booking.id}
-          canCancel={CANCELLABLE.includes(booking.status)}
+          canCancel={CANCELLABLE.includes(booking.status) || booking.status === "ACTIVE"}
+          activeOnly={booking.status === "ACTIVE"}
           canForceComplete={
             booking.status === "ACTIVE" || booking.status === "DISPUTED"
           }

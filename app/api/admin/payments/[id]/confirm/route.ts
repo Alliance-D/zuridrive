@@ -77,6 +77,7 @@ export async function POST(
             startDate: true,
             endDate: true,
             subtotal: true,
+            commissionAmount: true,
           },
         },
       },
@@ -168,7 +169,8 @@ export async function POST(
             car: carName,
             start: payment.booking.startDate,
             end: payment.booking.endDate,
-            amount: formatMoney(payment.booking.subtotal),
+            // What the owner is paid at pickup, deposit aside.
+            amount: formatMoney(payment.booking.subtotal - payment.booking.commissionAmount),
             reference: payment.booking.reference,
           },
         })

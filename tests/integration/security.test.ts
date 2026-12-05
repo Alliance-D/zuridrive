@@ -44,9 +44,6 @@ vi.mock("@/lib/payments/momo", () => ({
 }));
 
 const { POST: cancel } = await import("@/app/api/bookings/[id]/cancel/route");
-const { POST: disputeFee } = await import(
-  "@/app/api/bookings/[id]/dispute-cancellation/route"
-);
 const { PATCH: updateSettings } = await import("@/app/api/admin/settings/route");
 const { PATCH: updateSubscription } = await import(
   "@/app/api/admin/subscriptions/[id]/route"
@@ -75,8 +72,8 @@ const VALID_SETTINGS = {
   largePayoutThreshold: 1_000_000,
   autoPublishListings: false,
   freeTierMaxListings: 1,
-  lateCancellationWindowHours: 24,
-  lateCancellationFeePercent: 50,
+  creditExpiryDays: 30,
+  ownerStrikeLimit: 3,
   photoRetentionDays: 3,
   ownerConfirmWindowHours: 2,
   autoCompleteHours: 48,
@@ -214,20 +211,6 @@ describe("bookings belong to their parties", () => {
       where: { id: booking.id },
     });
     expect(after.status).toBe("CONFIRMED");
-  });
-
-  it("a stranger cannot dispute someone else's cancellation fee", async () => {
-    const { victim, attacker, booking } = await twoBookings();
-
-    currentUser = { id: victim.id, role: "CLIENT" };
-    await cancel(req({ reason: "emergency" }), { params: { id: booking.id } });
-
-    currentUser = { id: attacker.id, role: "CLIENT" };
-    const res = await disputeFee(
-      req({ reason: "I would like this money returned to me instead." }),
-      { params: { id: booking.id } },
-    );
-    expect(res.status).toBe(403);
   });
 });
 
@@ -461,30 +444,6 @@ describe("input validation", () => {
         planId: plans.basic.id,
         proofUrl: "javascript:alert(1)",
       }),
-    );
-    expect(res.status).toBe(400);
-  });
-
-  it("caps the number of dispute attachments", async () => {
-    const client = await makeClient();
-    const { profile } = await makeOwner();
-    const car = await makeCar(profile.id);
-    const booking = await paidBooking(car.id, client.id, {
-      startDate: new Date(Date.now() + 6 * 36e5),
-    });
-
-    currentUser = { id: client.id, role: "CLIENT" };
-    await cancel(req({ reason: "emergency" }), { params: { id: booking.id } });
-
-    const res = await disputeFee(
-      req({
-        reason: "Here is a great deal of evidence for you to look through.",
-        proofUrls: Array.from(
-          { length: 50 },
-          (_, i) => `https://res.cloudinary.com/demo/image/upload/v1/p${i}.jpg`,
-        ),
-      }),
-      { params: { id: booking.id } },
     );
     expect(res.status).toBe(400);
   });

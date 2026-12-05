@@ -32,7 +32,7 @@ export async function generateMetadata({
   params: { locale: string };
 }) {
   const t = await getTranslations({ locale: params.locale, namespace: "finance" });
-  return { title: `${t("navCommission")} — ZuriDrive Admin` };
+  return { title: `${t("navBookingFees")} — ZuriDrive Admin` };
 }
 
 export default async function AdminCommissionsPage({
@@ -102,8 +102,8 @@ export default async function AdminCommissionsPage({
   return (
     <div>
       <PageHeader
-        title={t("navCommission")}
-        subtitle={t("commissionSub")}
+        title={t("navBookingFees")}
+        subtitle={t("bookingFeesSub")}
         action={
           <a
             href="/api/admin/finance/export?type=commissions"

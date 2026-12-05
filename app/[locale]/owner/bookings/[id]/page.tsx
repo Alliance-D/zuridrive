@@ -14,6 +14,8 @@ import { getTranslations } from 'next-intl/server'
 import { db } from '@/lib/db'
 import { BookingDetailView } from '@/components/trip/BookingDetailView'
 import { OwnerConfirmBanner } from '@/components/trip/OwnerConfirmBanner'
+import { cancelConsequence } from '@/lib/booking/cancel-consequence'
+import { rentalDueAtPickup } from '@/lib/booking/fee'
 import CancelBookingButton from '@/components/trip/CancelBookingButton'
 
 export default async function OwnerBookingDetailPage({
@@ -60,6 +62,7 @@ export default async function OwnerBookingDetailPage({
       },
       conditionPhotos: { where: { isDeleted: false }, orderBy: { createdAt: 'asc' } },
       dispute: true,
+      creditIssued: { select: { amount: true } },
       // One review per booking, always written by the client.
       review: true,
     },
@@ -83,6 +86,10 @@ export default async function OwnerBookingDetailPage({
     .filter((d): d is Date => d !== null)
     .sort((a, b) => a.getTime() - b.getTime())[0] ?? null
 
+  // A booking made while online payments were off has only a DIRECT row: its
+  // fee was never charged.
+  const feeCollected = booking.payments.some((p) => p.method !== 'DIRECT')
+
   const data = {
     id: booking.id,
     reference: booking.reference,
@@ -96,7 +103,12 @@ export default async function OwnerBookingDetailPage({
     driverSurchargeTotal: booking.driverTotal,
     deliveryFee: booking.deliveryFee,
     subtotal: booking.subtotal,
-    totalChargedNow: booking.subtotal + booking.depositAmount,
+    bookingFee: booking.commissionAmount,
+    feeCreditApplied: booking.feeCreditApplied,
+    feeCollected,
+    rentalDueAtPickup: rentalDueAtPickup(booking),
+    depositAmount: booking.depositAmount,
+    creditIssued: booking.creditIssued?.amount ?? 0,
     clientConfirmedReturn: booking.clientConfirmedReturn,
     ownerConfirmedReturn: booking.ownerConfirmedReturn,
     conditionPhotosDeleteAt: photoDeleteAt?.toISOString() ?? null,
@@ -178,7 +190,7 @@ export default async function OwnerBookingDetailPage({
           clientName={booking.client.name ?? 'Client'}
           startDate={booking.startDate.toISOString()}
           endDate={booking.endDate.toISOString()}
-          totalAmount={data.totalChargedNow}
+          totalAmount={data.rentalDueAtPickup + data.depositAmount}
         />
       )}
       {/* What the renter asked the owner to know. Shown above the booking
@@ -202,12 +214,9 @@ export default async function OwnerBookingDetailPage({
         <div className="mx-auto max-w-3xl px-4 pb-8">
           <CancelBookingButton
             bookingId={booking.id}
-            refundableDeposit={
-              booking.deposit && booking.deposit.status === 'HELD'
-                ? booking.deposit.amount
-                : 0
-            }
             viewerRole="OWNER"
+            consequence={cancelConsequence(booking.status, 'OWNER', feeCollected)}
+            fee={booking.commissionAmount}
           />
         </div>
       )}

@@ -215,6 +215,73 @@ export async function paidBooking(
   });
 }
 
+/**
+ * A booking under the booking-fee model: the renter paid ZuriDrive only the
+ * fee (the commission, less any credit), and pays the owner the rest at
+ * pickup. No deposit row: the owner holds the deposit.
+ *
+ * `direct: true` is a booking made while online payments were off: a DIRECT
+ * row at zero, and no fee collected.
+ */
+export async function feeBooking(
+  carId: string,
+  clientId: string,
+  options: {
+    status?: BookingStatus;
+    rental?: number;
+    deposit?: number;
+    commissionRate?: number;
+    creditApplied?: number;
+    feePaid?: boolean;
+    direct?: boolean;
+  } = {},
+) {
+  const {
+    status = "CONFIRMED",
+    rental = 100_000,
+    deposit = 50_000,
+    commissionRate = 20,
+    creditApplied = 0,
+    feePaid = status !== "PENDING_PAYMENT",
+    direct = false,
+  } = options;
+  const commissionAmount = Math.round((rental * commissionRate) / 100);
+  const due = direct ? 0 : commissionAmount - creditApplied;
+
+  return prisma.booking.create({
+    data: {
+      reference: `ZD-T-${next()}`,
+      carId,
+      clientId,
+      rentalType: "PER_DAY",
+      startDate: new Date(Date.now() + 7 * 864e5),
+      endDate: new Date(Date.now() + 9 * 864e5),
+      totalDays: 2,
+      baseRatePerDay: Math.round(rental / 2),
+      baseAmount: rental,
+      subtotal: rental,
+      commissionRate,
+      commissionAmount,
+      ownerEarnings: rental - commissionAmount,
+      depositAmount: deposit,
+      feeCreditApplied: creditApplied,
+      status,
+      paymentConfirmedAt: feePaid ? new Date() : null,
+      ownerConfirmedAt: status === "CONFIRMED" ? new Date() : null,
+      payments: {
+        create: {
+          method: direct ? "DIRECT" : "MTN_MOMO",
+          status: feePaid || direct ? "CONFIRMED" : "PENDING",
+          rentalAmount: due,
+          depositAmount: 0,
+          totalAmount: due,
+          confirmedAt: feePaid || direct ? new Date() : null,
+        },
+      },
+    },
+  });
+}
+
 /** The three plans, matching the real seed. */
 export async function makePlans() {
   const specs: {
@@ -289,8 +356,8 @@ export async function makeSettings(
       largePayoutThreshold: 1_000_000,
       autoPublishListings: false,
       freeTierMaxListings: 1,
-      lateCancellationWindowHours: 24,
-      lateCancellationFeePercent: 50,
+      creditExpiryDays: 30,
+      ownerStrikeLimit: 3,
       photoRetentionDays: 3,
       ownerConfirmWindowHours: 2,
       autoCompleteHours: 48,

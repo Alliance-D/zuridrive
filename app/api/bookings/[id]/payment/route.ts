@@ -22,6 +22,7 @@ import { settleBookingPayment } from '@/lib/payments/settle'
 import { notifyAdminsWithModule } from '@/lib/notifications'
 import { formatMoney } from '@/lib/currency'
 import { uploadedFileUrl } from '@/lib/validation/urls'
+import { feeDueOnline } from '@/lib/booking/fee'
 import { z } from 'zod'
 
 const InitiateMoMoSchema = z.object({
@@ -119,8 +120,9 @@ export async function POST(
       )
     }
 
-    // Booking has no single "total charged" column — it is rental + deposit.
-    const totalChargedNow = booking.subtotal + booking.depositAmount
+    // Only the booking fee is paid online, less any credit already applied.
+    // The rest of the rental and the deposit go to the owner at pickup.
+    const totalChargedNow = feeDueOnline(booking)
 
     if (booking.status !== 'PENDING_PAYMENT') {
       return NextResponse.json(
@@ -196,7 +198,7 @@ export async function POST(
           amount: totalChargedNow,
           phoneNumber: formattedPhone,
           externalId: booking.reference,
-          description: `ZuriDrive booking ${booking.reference} — ${booking.car.make} ${booking.car.model}`,
+          description: `ZuriDrive booking fee ${booking.reference} — ${booking.car.make} ${booking.car.model}`,
         })
       } catch (chargeError) {
         // The reference is already saved, so this is recoverable: the next

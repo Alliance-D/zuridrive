@@ -13,7 +13,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { formatMoney } from "@/lib/currency";
 import { Loader2, Check, AlertCircle, AlertTriangle } from "lucide-react";
 
 export interface SettingsValues {
@@ -21,8 +20,8 @@ export interface SettingsValues {
   largePayoutThreshold: number;
   autoPublishListings: boolean;
   freeTierMaxListings: number;
-  lateCancellationWindowHours: number;
-  lateCancellationFeePercent: number;
+  creditExpiryDays: number;
+  ownerStrikeLimit: number;
   photoRetentionDays: number;
   ownerConfirmWindowHours: number;
   autoCompleteHours: number;
@@ -43,8 +42,8 @@ export default function SettingsForm({
     largePayoutThreshold: String(initial.largePayoutThreshold),
     autoPublishListings: initial.autoPublishListings,
     freeTierMaxListings: String(initial.freeTierMaxListings),
-    lateCancellationWindowHours: String(initial.lateCancellationWindowHours),
-    lateCancellationFeePercent: String(initial.lateCancellationFeePercent),
+    creditExpiryDays: String(initial.creditExpiryDays),
+    ownerStrikeLimit: String(initial.ownerStrikeLimit),
     photoRetentionDays: String(initial.photoRetentionDays),
     ownerConfirmWindowHours: String(initial.ownerConfirmWindowHours),
     autoCompleteHours: String(initial.autoCompleteHours),
@@ -73,8 +72,8 @@ export default function SettingsForm({
           largePayoutThreshold: Number(form.largePayoutThreshold),
           autoPublishListings: form.autoPublishListings,
           freeTierMaxListings: Number(form.freeTierMaxListings),
-          lateCancellationWindowHours: Number(form.lateCancellationWindowHours),
-          lateCancellationFeePercent: Number(form.lateCancellationFeePercent),
+          creditExpiryDays: Number(form.creditExpiryDays),
+          ownerStrikeLimit: Number(form.ownerStrikeLimit),
           photoRetentionDays: Number(form.photoRetentionDays),
           ownerConfirmWindowHours: Number(form.ownerConfirmWindowHours),
           autoCompleteHours: Number(form.autoCompleteHours),
@@ -100,8 +99,7 @@ export default function SettingsForm({
       <section className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-1 text-sm font-semibold text-ink">{t("finance")}</h2>
         <p className="mb-3 text-xs text-ink-soft">
-          These affect how much the platform earns and when a payout needs
-          extra sign-off.
+          {t("financeFeeNote")}
         </p>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -119,23 +117,6 @@ export default function SettingsForm({
             />
           </Field>
 
-          <Field
-            label={t("largePayoutThreshold")}
-            hint={
-              Number(form.largePayoutThreshold) > 0
-                ? `${formatMoney(Number(form.largePayoutThreshold))} and above needs Super Admin approval`
-                : "Every payout will need Super Admin approval"
-            }
-          >
-            <input
-              className={input}
-              value={form.largePayoutThreshold}
-              onChange={(e) =>
-                set("largePayoutThreshold", e.target.value.replace(/[^\d]/g, ""))
-              }
-              inputMode="numeric"
-            />
-          </Field>
         </div>
 
         {rateChanged && (
@@ -209,88 +190,47 @@ export default function SettingsForm({
         </div>
       </section>
 
-      {/* Cancellation policy */}
+      {/* Booking fee credit and owner strikes */}
       <section className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-1 text-sm font-semibold text-ink">
-          {t("cancellationPolicy")}
+          {t("creditAndStrikes")}
         </h2>
-        <p className="mb-3 text-xs text-ink-soft">
-          {t.rich("cancellationNote", {
-            b: (chunks) => <strong>{chunks}</strong>,
-          })}
-        </p>
+        <p className="mb-3 text-xs text-ink-soft">{t("creditAndStrikesNote")}</p>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
-            label={t("feeWindow")}
-            hint={
-              Number(form.lateCancellationWindowHours) === 0
-                ? "Zero — no cancellation is ever treated as late."
-                : `Cancelling within ${form.lateCancellationWindowHours}h of the start time is late.`
-            }
+            label={t("creditExpiry")}
+            hint={t("creditExpiryHint", {
+              min: limits.creditExpiryDays.min,
+              max: limits.creditExpiryDays.max,
+            })}
           >
             <input
               className={input}
-              value={form.lateCancellationWindowHours}
+              value={form.creditExpiryDays}
               onChange={(e) =>
-                set(
-                  "lateCancellationWindowHours",
-                  e.target.value.replace(/[^\d]/g, ""),
-                )
+                set("creditExpiryDays", e.target.value.replace(/[^\d]/g, ""))
               }
               inputMode="numeric"
             />
           </Field>
 
           <Field
-            label={t("feePercent")}
-            hint={`Between ${limits.lateCancellationFeePercent.min}% and ${limits.lateCancellationFeePercent.max}%`}
+            label={t("strikeLimit")}
+            hint={t("strikeLimitHint", {
+              next: (Number(form.ownerStrikeLimit) || 0) + 1,
+            })}
           >
             <input
               className={input}
-              value={form.lateCancellationFeePercent}
+              value={form.ownerStrikeLimit}
               onChange={(e) =>
-                set(
-                  "lateCancellationFeePercent",
-                  e.target.value.replace(/[^\d]/g, ""),
-                )
+                set("ownerStrikeLimit", e.target.value.replace(/[^\d]/g, ""))
               }
               inputMode="numeric"
             />
           </Field>
         </div>
-
-        {/* A percentage is hard to judge in the abstract — show the money. */}
-        <p className="mt-3 rounded-xl bg-bone p-3 text-xs text-ink-muted">
-          On a {formatMoney(100_000)} deposit, a client cancelling{" "}
-          {Number(form.lateCancellationWindowHours) > 0
-            ? `less than ${form.lateCancellationWindowHours}h`
-            : "at any point"}{" "}
-          before pickup keeps{" "}
-          <strong>
-            {formatMoney(
-              100_000 -
-                Math.round(
-                  (100_000 * Number(form.lateCancellationFeePercent || 0)) / 100,
-                ),
-            )}
-          </strong>
-          , and{" "}
-          <strong>
-            {formatMoney(
-              Math.round(
-                (100_000 * Number(form.lateCancellationFeePercent || 0)) / 100,
-              ),
-            )}
-          </strong>{" "}
-          goes to the owner. Their rental payment is always returned in full.
-        </p>
-
-        {Number(form.lateCancellationFeePercent) === 100 && (
-          <p className="mt-2 text-xs text-warning-strong">
-            At 100% the client gets none of their deposit back. Expect disputes.
-          </p>
-        )}
       </section>
 
       {/* Timers */}

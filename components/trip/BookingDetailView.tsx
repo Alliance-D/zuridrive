@@ -49,7 +49,17 @@ interface BookingDetailViewProps {
     driverSurchargeTotal: number
     deliveryFee: number
     subtotal: number
-    totalChargedNow: number
+    /** ZuriDrive's booking fee on this trip. */
+    bookingFee: number
+    /** Part of the fee paid with earlier credit. */
+    feeCreditApplied: number
+    /** False while online payments are off: the fee is not charged. */
+    feeCollected: boolean
+    /** Rental the renter pays the owner at pickup, deposit aside. */
+    rentalDueAtPickup: number
+    depositAmount: number
+    /** Credit the renter got back from this booking's fee, if it fell through. */
+    creditIssued: number
     clientConfirmedReturn: boolean
     ownerConfirmedReturn: boolean
     conditionPhotosDeleteAt: string | null
@@ -227,17 +237,54 @@ export function BookingDetailView({ booking }: BookingDetailViewProps) {
                     {booking.deliveryFee > 0 && (
                       <PriceRow label={t('delivery')} value={formatMoney(booking.deliveryFee)} />
                     )}
-                    <PriceRow label={t('subtotal')} value={formatMoney(booking.subtotal)} bold />
-                    {booking.deposit && (
+                    <PriceRow label={t('tripPrice')} value={formatMoney(booking.subtotal)} bold />
+                    <PriceRow
+                      label={
+                        booking.feeCollected
+                          ? booking.feeCreditApplied > 0
+                            ? t('bookingFeePaidWithCredit', {
+                                credit: formatMoney(booking.feeCreditApplied),
+                              })
+                            : t('bookingFeePaidOnline')
+                          : t('bookingFeeNotCharged')
+                      }
+                      value={`−${formatMoney(booking.bookingFee)}`}
+                      muted
+                    />
+                    <PriceRow
+                      label={
+                        booking.viewerRole === 'OWNER'
+                          ? t('rentalYouReceive')
+                          : t('rentalToOwner')
+                      }
+                      value={formatMoney(booking.rentalDueAtPickup)}
+                    />
+                    {booking.depositAmount > 0 && (
                       <PriceRow
-                        label={t('depositRefundable')}
-                        value={formatMoney(booking.deposit.amount)}
+                        label={t('depositToOwner')}
+                        value={formatMoney(booking.depositAmount)}
                         muted
                       />
                     )}
                     <div className="border-t border-stone-100 pt-1.5">
-                      <PriceRow label={t('totalCharged')} value={formatMoney(booking.totalChargedNow)} bold large />
+                      <PriceRow
+                        label={
+                          booking.viewerRole === 'OWNER'
+                            ? t('totalYouReceive')
+                            : t('totalAtPickup')
+                        }
+                        value={formatMoney(booking.rentalDueAtPickup + booking.depositAmount)}
+                        bold
+                        large
+                      />
                     </div>
+                    {booking.creditIssued > 0 && (
+                      <p className="pt-2 text-xs text-brand">
+                        {booking.viewerRole === 'OWNER'
+                          ? t('feeBecameCreditOwner', { amount: formatMoney(booking.creditIssued) })
+                          : t('feeBecameCredit', { amount: formatMoney(booking.creditIssued) })}
+                      </p>
+                    )}
                   </div>
                 </motion.div>
               )}

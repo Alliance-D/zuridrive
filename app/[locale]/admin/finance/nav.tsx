@@ -13,10 +13,9 @@ import { getTranslations } from "next-intl/server";
 import { SubNav } from "@/components/admin/ui";
 
 export const FINANCE_SECTIONS = [
+  { labelKey: "navBookingFees", href: "/admin/finance/commissions" },
   { labelKey: "navPayments", href: "/admin/finance/payments" },
-  { labelKey: "navPayouts", href: "/admin/finance/payouts" },
-  { labelKey: "navDeposits", href: "/admin/finance/deposits" },
-  { labelKey: "navCommission", href: "/admin/finance/commissions" },
+  { labelKey: "navCredits", href: "/admin/finance/credits" },
   { labelKey: "navSubscriptions", href: "/admin/finance/subscriptions" },
   { labelKey: "navExtraCharges", href: "/admin/finance/extra-charges" },
   { labelKey: "navReconciliation", href: "/admin/finance/reports" },

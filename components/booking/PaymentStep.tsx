@@ -3,12 +3,15 @@
 /**
  * components/booking/PaymentStep.tsx
  *
- * Step 3: Payment method selection and details.
- * - MTN Mobile Money: enter number, confirm details
- * - Bank Transfer: show account details, upload proof
+ * Step 3: what is paid now and what is paid at pickup.
+ *
+ * Only ZuriDrive's booking fee is paid online, less any credit the renter
+ * has. The rest of the rental and the deposit are paid to the owner at
+ * pickup. While online payments are off the fee is not charged at all and the
+ * renter just pays the owner. See lib/booking/fee.ts.
  *
  * Payment is NOT processed here — only collected.
- * Actual charge happens when "Confirm & Pay" is clicked in BookingWizard.
+ * The charge happens when the button in BookingWizard is clicked.
  */
 
 import type { BookingFormUpdater } from './BookingWizard'
@@ -28,6 +31,8 @@ interface PaymentStepProps {
   errors: Record<string, string>
   onChange: BookingFormUpdater
   isLoggedIn: boolean
+  /** ZuriDrive credit the renter can put toward the fee. */
+  credit?: number
 }
 
 // Bank account details — loaded from env in production
@@ -39,11 +44,15 @@ const BANK_DETAILS = {
   reference: 'Your booking reference (shown after this step)',
 }
 
-export function PaymentStep({ form, pricing, errors, onChange, isLoggedIn }: PaymentStepProps) {
+export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: PaymentStepProps) {
   // Client component, so read the browser-side mirror.
   const depositCopy = getDepositCopy({ client: true });
   const t = useTranslations('booking')
   const td = useTranslations('deposit')
+  const live = depositCopy.heldBy === 'platform'
+  const creditUsed = pricing ? Math.min(credit, pricing.commissionAmount) : 0
+  const payNow = pricing ? pricing.commissionAmount - creditUsed : 0
+  const rentalAtPickup = pricing ? pricing.subtotalBeforeDeposit - pricing.commissionAmount : 0
   const [copied, setCopied] = useState<string | null>(null)
 
   function copyToClipboard(text: string, key: string) {
@@ -68,18 +77,37 @@ export function PaymentStep({ form, pricing, errors, onChange, isLoggedIn }: Pay
               <SummaryLine label={t("delivery")} value={formatMoney(pricing.deliveryFee)} />
             )}
             <div className="border-t border-stone-100 pt-2 mt-2">
-              <SummaryLine label={t("rentalSubtotal")} value={formatMoney(pricing.subtotalBeforeDeposit)} bold />
+              <SummaryLine label={t("tripPrice")} value={formatMoney(pricing.subtotalBeforeDeposit)} bold />
             </div>
-            {pricing.depositEnabled && pricing.depositAmount > 0 && (
-              <div className="flex justify-between items-center text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mt-2">
-                <span className="text-xs font-medium">{td(depositCopy.labelKey)}</span>
-                <span className="text-xs font-bold">{formatMoney(pricing.depositAmount)}</span>
+
+            {/* Paid now */}
+            <div className="rounded-xl bg-brand/5 border border-brand/15 px-3 py-2.5 mt-3 space-y-1.5">
+              <SummaryLine
+                label={t("bookingFeeLine", { rate: pricing.commissionRate })}
+                value={formatMoney(pricing.commissionAmount)}
+              />
+              {live && creditUsed > 0 && (
+                <SummaryLine label={t("yourCredit")} value={`−${formatMoney(creditUsed)}`} />
+              )}
+              <div className="flex justify-between items-center pt-1">
+                <span className="font-bold text-stone-900 text-sm">{t("payNow")}</span>
+                <span className="text-lg font-bold text-brand">
+                  {live ? formatMoney(payNow) : t("notChargedYet")}
+                </span>
               </div>
-            )}
-            <div className="border-t border-stone-200 pt-3 mt-2">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-stone-900">{depositCopy.heldBy === 'owner' ? t('totalPayableToOwner') : t('totalChargedNow')}</span>
-                <span className="text-xl font-bold text-brand">{formatMoney(pricing.totalChargedNow)}</span>
+            </div>
+
+            {/* Paid at pickup */}
+            <div className="rounded-xl bg-stone-50 border border-stone-100 px-3 py-2.5 mt-2 space-y-1.5">
+              <SummaryLine label={t("rentalToOwner")} value={formatMoney(rentalAtPickup)} />
+              {pricing.depositEnabled && pricing.depositAmount > 0 && (
+                <SummaryLine label={t("depositToOwner")} value={formatMoney(pricing.depositAmount)} />
+              )}
+              <div className="flex justify-between items-center pt-1">
+                <span className="font-bold text-stone-900 text-sm">{t("payOwnerAtPickup")}</span>
+                <span className="text-lg font-bold text-stone-900">
+                  {formatMoney(rentalAtPickup + (pricing.depositEnabled ? pricing.depositAmount : 0))}
+                </span>
               </div>
             </div>
           </div>
@@ -106,7 +134,7 @@ export function PaymentStep({ form, pricing, errors, onChange, isLoggedIn }: Pay
             <div className="mt-4 rounded-xl bg-stone-50 border border-stone-100 p-3">
               <p className="text-xs text-stone-500">{t("agreeAtHandover")}</p>
               <p className="text-sm font-semibold text-stone-900 mt-0.5">
-                {formatMoney(pricing.subtotalBeforeDeposit)} {t("rentalSuffix")}
+                {formatMoney(rentalAtPickup)} {t("rentalSuffix")}
                 {pricing.depositAmount > 0 && (
                   <>{" "}{t("plusRefundable", { amount: formatMoney(pricing.depositAmount) })}</>
                 )}
@@ -114,9 +142,14 @@ export function PaymentStep({ form, pricing, errors, onChange, isLoggedIn }: Pay
             </div>
           )}
         </div>
+      ) : payNow === 0 ? (
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
+          <p className="text-sm text-stone-600 leading-relaxed">{t("creditCoversFee")}</p>
+        </div>
       ) : (
       <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
-        <h2 className="text-lg font-semibold text-stone-900 mb-4">{t("paymentMethod")}</h2>
+        <h2 className="text-lg font-semibold text-stone-900 mb-1">{t("payFeeWith")}</h2>
+        <p className="text-xs text-stone-500 mb-4">{t("feeNeverRefundedCash")}</p>
 
         <div className="grid grid-cols-2 gap-3 mb-5">
           {(
@@ -238,13 +271,10 @@ export function PaymentStep({ form, pricing, errors, onChange, isLoggedIn }: Pay
       <div className="flex items-start gap-2.5 px-4 py-3 bg-stone-50 rounded-xl border border-stone-100">
         <Shield size={15} className="text-brand mt-0.5 flex-shrink-0" />
         <p className="text-xs text-stone-500 leading-relaxed">
-          {depositCopy.heldBy === 'platform'
-            ? t('bookingConfirmedAfterPayment')
-            : t('ownerConfirmsThenSettle')}{' '}
-          {pricing
-            ? `${t('depositPrefix', { amount: formatMoney(pricing.depositAmount) })} `
+          {live ? t('feeCreditRule') : t('ownerConfirmsThenSettle')}{' '}
+          {pricing && pricing.depositAmount > 0
+            ? `${t('depositPrefix', { amount: formatMoney(pricing.depositAmount) })} ${td('explainOwner')}`
             : ''}
-          {td(depositCopy.explanationKey)}
         </p>
       </div>
     </div>

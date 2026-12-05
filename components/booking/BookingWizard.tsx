@@ -67,6 +67,8 @@ interface CarData {
   ownerSince: string
   deliverAnywhere: boolean
   deliveryFee: number
+  /** The owner's plan rate, which sets the booking fee. */
+  commissionRatePercent: number
 }
 
 interface LocationsData {
@@ -85,6 +87,8 @@ interface BookingWizardProps {
   locations: LocationsData
   clientProfile: ClientProfile | null
   isLoggedIn: boolean
+  /** ZuriDrive credit the signed-in renter can put toward the fee. */
+  availableCredit?: number
   prefill?: {
     startDate?: string
     endDate?: string
@@ -146,6 +150,7 @@ export function BookingWizard({
   locations,
   clientProfile,
   isLoggedIn,
+  availableCredit,
   prefill,
 }: BookingWizardProps) {
   const t = useTranslations('booking')
@@ -215,6 +220,7 @@ export function BookingWizard({
     if (!form.startDate || !form.endDate || !car.pricing) return null
     try {
       return calculateBookingPrice({
+        commissionRatePercent: car.commissionRatePercent,
         rentalType: form.rentalType,
         tripScope: form.tripScope,
         startDate: form.startDate,
@@ -227,6 +233,12 @@ export function BookingWizard({
       return null
     }
   })()
+
+  // What is charged now: the booking fee less credit. Nothing while online
+  // payments are off.
+  const credit = availableCredit ?? 0
+  const feeDueNow =
+    PAYMENTS_LIVE && pricing ? Math.max(0, pricing.commissionAmount - credit) : 0
 
   // ─── Field updater ──────────────────────────────────────────────────────────
   const update = useCallback(<K extends keyof BookingFormState>(
@@ -272,7 +284,7 @@ export function BookingWizard({
     }
 
     if (step === 3) {
-      if (PAYMENTS_LIVE && form.paymentMethod === 'MTN_MOMO' && !form.momoPhone.trim()) {
+      if (PAYMENTS_LIVE && feeDueNow > 0 && form.paymentMethod === 'MTN_MOMO' && !form.momoPhone.trim()) {
         errs.momoPhone = 'Please enter your MTN MoMo phone number.'
       }
     }
@@ -344,7 +356,8 @@ export function BookingWizard({
       // processed" and left the renter on step 3 with a booking they could
       // not see. Go straight to the confirmation, which explains direct
       // settlement.
-      if (!PAYMENTS_LIVE) {
+      // Credit can also cover the whole fee, which leaves nothing to charge.
+      if (!PAYMENTS_LIVE || bookingData.status === 'AWAITING_OWNER_CONFIRMATION') {
         router.push(`/book/${car.id}/confirmation?bookingId=${bookingData.bookingId}`)
         return
       }
@@ -419,8 +432,8 @@ export function BookingWizard({
           </div>
           {pricing && (
             <div className="text-right">
-              <p className="font-bold text-brand">{formatMoney(pricing.totalChargedNow)}</p>
-              <p className="text-xs text-stone-500">{t("total")}</p>
+              <p className="font-bold text-brand">{formatMoney(pricing.subtotalBeforeDeposit)}</p>
+              <p className="text-xs text-stone-500">{t("tripPrice")}</p>
             </div>
           )}
         </div>
@@ -597,6 +610,7 @@ export function BookingWizard({
                     errors={errors}
                     onChange={update}
                     isLoggedIn={isLoggedIn}
+                    credit={credit}
                   />
                 </motion.div>
               )}
@@ -639,7 +653,7 @@ export function BookingWizard({
                   disabled={isSubmitting}
                   className="flex items-center gap-2 px-6 py-3 rounded-xl bg-accent text-white font-semibold hover:bg-accent-deep transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? t('processing') : PAYMENTS_LIVE ? t('confirmAndPay') : t('sendRequest')}
+                  {isSubmitting ? t('processing') : PAYMENTS_LIVE && feeDueNow > 0 ? t('payFeeAndSend') : t('sendRequest')}
                   {!isSubmitting && <ChevronRight size={18} />}
                 </button>
               )}

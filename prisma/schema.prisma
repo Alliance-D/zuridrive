@@ -216,6 +216,7 @@ enum AdminActionType {
   // User management
   USER_SUSPENDED
   USER_UNSUSPENDED
+  OWNER_STRIKE_EXCUSED
   USER_DELETED
   USER_ROLE_CHANGED
   // Car management
@@ -357,14 +358,15 @@ model User {
   supportTickets   SupportTicket[]  @relation("UserTickets")
   assignedTickets  SupportTicket[]  @relation("AssignedTickets")
   supportMessages  SupportMessage[] @relation("SupportMessages")
-
-  @@map("users")
+  credits          RenterCredit[]
 
   /// Home market. Used to default a phone prefix and a starting country in
   /// search — never to restrict what someone can see or book, because hiring
   /// a car in another country is the ordinary case, not an edge one.
   countryCode String?
   country     Country? @relation(fields: [countryCode], references: [code])
+
+  @@map("users")
 }
 
 // Extended profile for car owners — created during onboarding
@@ -391,9 +393,9 @@ model CarOwnerProfile {
 
   // Business identity. Null for individuals.
   ownerType          OwnerType @default(INDIVIDUAL)
-  businessName       String?   // Shown instead of the person's name on listings
-  registrationNumber String?   // RDB company registration
-  tin                String?   // Tax ID, needed on invoices the company files
+  businessName       String? // Shown instead of the person's name on listings
+  registrationNumber String? // RDB company registration
+  tin                String? // Tax ID, needed on invoices the company files
 
   // Payout details — required before listing cars
   momoNumber        String? // MTN MoMo phone number
@@ -422,11 +424,11 @@ model CarOwnerProfile {
   cars          Car[]
   subscriptions OwnerSubscription[]
   payouts       Payout[]
+  strikes       OwnerStrike[]
+  /// Unfinished listing held while the owner works through the wizard.
+  listingDraft  CarListingDraft?
 
   @@map("car_owner_profiles")
-  /// Unfinished listing held while the owner works through the wizard.
-  listingDraft CarListingDraft?
-
 }
 
 // Extended profile for sub-admins — created by Super Admin
@@ -496,23 +498,21 @@ model Car {
   bookings     Booking[]
   reviews      Review[]
 
-  @@map("cars")
-
   /// Postgres does not index a foreign key just because it is one, and Prisma
   /// does not add them either, so every one of these was a full scan. Harmless
   /// on a few dozen cars and not harmless later, and an index is far cheaper to
   /// add now than to diagnose under load.
 
-  /// The browse and search pages: every visitor, every time.
-  @@index([status, isActive])
-  /// An owner opening their fleet.
-  @@index([ownerId])
-
-
   /// The market this car operates in. Decides the currency it is priced in and
   /// which country's listings a renter sees.
   countryCode String  @default("RW")
   country     Country @relation(fields: [countryCode], references: [code])
+
+  /// The browse and search pages: every visitor, every time.
+  @@index([status, isActive])
+  /// An owner opening their fleet.
+  @@index([ownerId])
+  @@map("cars")
 }
 
 // Car photos — uploaded via Cloudinary
@@ -627,12 +627,11 @@ model Neighborhood {
   // Relations
   ownerLocations OwnerLocation[]
 
-  @@unique([name, city, countryCode])
-
-  @@map("neighborhoods")
-
   countryCode String  @default("RW")
   country     Country @relation(fields: [countryCode], references: [code])
+
+  @@unique([name, city, countryCode])
+  @@map("neighborhoods")
 }
 
 // Tier 2 — Owner Custom Locations (owner-created, Content Moderator approved)
@@ -689,6 +688,10 @@ model Booking {
   commissionAmount Int // Calculated: (baseAmount + driverTotal) × commissionRate%
   ownerEarnings    Int // subtotal - commissionAmount (excl. delivery)
   depositAmount    Int @default(0) // Separate — never commissionable
+  /// ZuriDrive credit put toward this booking's fee (commissionAmount). The
+  /// renter pays commissionAmount - feeCreditApplied online; everything else
+  /// goes to the owner at pickup. See lib/booking/fee.ts.
+  feeCreditApplied Int @default(0)
 
   // Status
   status BookingStatus @default(PENDING_PAYMENT)
@@ -745,11 +748,11 @@ model Booking {
 
   // Cron de-duplication. Without these the scheduled jobs re-send the same
   // SMS on every run (every 15 minutes / hourly).
-  reminderSmsSentAt     DateTime? // "Trip starts tomorrow" reminder
+  reminderSmsSentAt        DateTime? // "Trip starts tomorrow" reminder
   /// Stamped when the day-before reminder goes out, so a re-run or a retry
   /// cannot send — and bill for — the same reminder twice.
   bookingReminderSmsSentAt DateTime?
-  photoWarningSmsSentAt DateTime? // "Condition photos are about to be deleted"
+  photoWarningSmsSentAt    DateTime? // "Condition photos are about to be deleted"
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -765,19 +768,9 @@ model Booking {
   extraCharges    ExtraCharge[]
   payoutItems     PayoutItem[]
   supportTickets  SupportTicket[]
-
-  @@map("bookings")
-
-  /// Availability checks and a car's calendar. carId leads because it is
-  /// always an equality match, with the dates narrowing from there.
-  @@index([carId, startDate, endDate])
-  /// "My bookings", and every owner or admin list filtered by state.
-  @@index([clientId])
-  @@index([status])
-  /// The cron jobs sweep by date: trips to activate, trips to auto-complete.
-  @@index([startDate])
-  @@index([endDate])
-
+  creditIssued    RenterCredit?           @relation("CreditSource")
+  creditUses      CreditUse[]
+  ownerStrike     OwnerStrike?
 
   /// Currency this record is denominated in, captured when it was created.
   ///
@@ -802,6 +795,17 @@ model Booking {
   /// getting cancelled shortly after the owner reads the note, somebody can
   /// see the pattern rather than guess at it.
   renterNoteHasContact Boolean @default(false)
+
+  /// Availability checks and a car's calendar. carId leads because it is
+  /// always an equality match, with the dates narrowing from there.
+  @@index([carId, startDate, endDate])
+  /// "My bookings", and every owner or admin list filtered by state.
+  @@index([clientId])
+  @@index([status])
+  /// The cron jobs sweep by date: trips to activate, trips to auto-complete.
+  @@index([startDate])
+  @@index([endDate])
+  @@map("bookings")
 }
 
 // Pickup/dropoff location for a booking — snapshot of the chosen tier
@@ -936,8 +940,6 @@ model Payment {
 
   createdAt DateTime @default(now())
 
-  @@map("payments")
-
   /// Currency this record is denominated in, captured when it was created.
   ///
   /// Snapshotted rather than looked up, for the same reason commissionRate is:
@@ -945,6 +947,8 @@ model Payment {
   /// market ever redenominated, or a car moved between markets, looking the
   /// currency up later would silently restate history.
   currency String @default("RWF")
+
+  @@map("payments")
 }
 
 // Deposit record — completely separate from rental payment
@@ -966,8 +970,6 @@ model Deposit {
   // Relations
   movements DepositMovement[]
 
-  @@map("deposits")
-
   /// Currency this record is denominated in, captured when it was created.
   ///
   /// Snapshotted rather than looked up, for the same reason commissionRate is:
@@ -975,6 +977,8 @@ model Deposit {
   /// market ever redenominated, or a car moved between markets, looking the
   /// currency up later would silently restate history.
   currency String @default("RWF")
+
+  @@map("deposits")
 }
 
 // Immutable log of every deposit state change
@@ -1006,8 +1010,6 @@ model Commission {
   netOwnerAmount   Int // baseAmount - commissionAmount
   createdAt        DateTime @default(now())
 
-  @@map("commissions")
-
   /// Currency this record is denominated in, captured when it was created.
   ///
   /// Snapshotted rather than looked up, for the same reason commissionRate is:
@@ -1015,6 +1017,8 @@ model Commission {
   /// market ever redenominated, or a car moved between markets, looking the
   /// currency up later would silently restate history.
   currency String @default("RWF")
+
+  @@map("commissions")
 }
 
 // Payout request — owner requests payout for completed bookings
@@ -1053,8 +1057,6 @@ model Payout {
   // Relations
   items PayoutItem[]
 
-  @@map("payouts")
-
   /// Currency this record is denominated in, captured when it was created.
   ///
   /// Snapshotted rather than looked up, for the same reason commissionRate is:
@@ -1062,6 +1064,8 @@ model Payout {
   /// market ever redenominated, or a car moved between markets, looking the
   /// currency up later would silently restate history.
   currency String @default("RWF")
+
+  @@map("payouts")
 }
 
 // Individual booking items included in a payout
@@ -1093,8 +1097,6 @@ model ExtraCharge {
   waivedReason String? // Required if status = WAIVED
   createdAt    DateTime          @default(now())
 
-  @@map("extra_charges")
-
   /// Currency this record is denominated in, captured when it was created.
   ///
   /// Snapshotted rather than looked up, for the same reason commissionRate is:
@@ -1102,6 +1104,8 @@ model ExtraCharge {
   /// market ever redenominated, or a car moved between markets, looking the
   /// currency up later would silently restate history.
   currency String @default("RWF")
+
+  @@map("extra_charges")
 }
 
 // =============================================================================
@@ -1110,27 +1114,27 @@ model ExtraCharge {
 
 // Plan definitions — managed by Super Admin (prices in RWF)
 model SubscriptionPlan {
-  id                 String           @id @default(cuid())
-  tier               SubscriptionTier @unique
-  name               String // Display name
-  priceMonthly       Int // RWF
+  id                    String           @id @default(cuid())
+  tier                  SubscriptionTier @unique
+  name                  String // Display name
+  priceMonthly          Int // RWF
   /// Null = unlimited. A tier with no ceiling means the largest operator pays
   /// the same as a mid-sized one, so every paid tier should normally carry a
   /// number and anything beyond the top one is a conversation.
-  maxListings        Int?
+  maxListings           Int?
   /// Commission on this plan's bookings. Null falls back to the platform-wide
   /// rate in PlatformSetting, so a plan that has never been given its own rate
   /// behaves exactly as it did before this column existed.
   commissionRatePercent Int?
-  isFeatured         Boolean          @default(false) // Appears in search results
-  featuredPriority   Int? // 1 = top of search (PREMIUM), 2 = standard (PRO)
-  hasVerifiedBadge   Boolean          @default(false)
-  analyticsLevel     String           @default("BASIC") // BASIC | ADVANCED | FULL
-  hasHomepageBanner  Boolean          @default(false)
-  hasPrioritySupport Boolean          @default(false)
-  isActive           Boolean          @default(true)
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  isFeatured            Boolean          @default(false) // Appears in search results
+  featuredPriority      Int? // 1 = top of search (PREMIUM), 2 = standard (PRO)
+  hasVerifiedBadge      Boolean          @default(false)
+  analyticsLevel        String           @default("BASIC") // BASIC | ADVANCED | FULL
+  hasHomepageBanner     Boolean          @default(false)
+  hasPrioritySupport    Boolean          @default(false)
+  isActive              Boolean          @default(true)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   // Relations
   subscriptions OwnerSubscription[]
@@ -1372,6 +1376,11 @@ model PlatformSetting {
   lateCancellationWindowHours Int @default(24)
   lateCancellationFeePercent  Int @default(50) // % of the deposit
 
+  /// How long ZuriDrive credit stays usable after it is issued.
+  creditExpiryDays Int @default(30)
+  /// Owner strikes allowed. One more than this suspends the owner.
+  ownerStrikeLimit Int @default(3)
+
   // Photo retention & timers
   photoRetentionDays      Int @default(3)
   ownerConfirmWindowHours Int @default(2)
@@ -1503,7 +1512,7 @@ model CarListingDraft {
   /// not validate, and the real checks run on publish.
   form Json
   /// Which step to resume on.
-  step Int @default(1)
+  step Int  @default(1)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1569,4 +1578,80 @@ model Country {
   neighborhoods Neighborhood[]
 
   @@map("countries")
+}
+
+// =============================================================================
+// BOOKING FEE: CREDIT AND OWNER STRIKES
+//
+// The renter pays ZuriDrive the booking fee online when they send a request,
+// and pays the owner everything else at pickup. ZuriDrive never refunds the
+// fee in cash: when the trip falls through on the owner's side, or the renter
+// withdraws before the owner accepts, it becomes credit toward a future fee.
+// =============================================================================
+
+enum CreditReason {
+  OWNER_DECLINED // Owner turned the request down
+  OWNER_CANCELLED // Owner cancelled after accepting
+  OWNER_NO_SHOW // Owner did not hand the car over (set by an admin)
+  RENTER_CANCELLED_EARLY // Renter withdrew before the owner accepted
+  ADMIN // Given by an admin
+}
+
+/// Credit a renter can put toward future booking fees. Belongs to this account
+/// only: it cannot be moved to someone else or paid out.
+model RenterCredit {
+  id              String       @id @default(cuid())
+  userId          String
+  user            User         @relation(fields: [userId], references: [id])
+  amount          Int // As issued
+  remaining       Int // Not yet spent
+  currency        String       @default("RWF")
+  reason          CreditReason
+  /// The booking whose fee became this credit. Unique, so a retried request
+  /// can never issue the same credit twice.
+  sourceBookingId String?      @unique
+  sourceBooking   Booking?     @relation("CreditSource", fields: [sourceBookingId], references: [id])
+  note            String?
+  issuedById      String? // Admin, when given by hand
+  expiresAt       DateTime
+  createdAt       DateTime     @default(now())
+  uses            CreditUse[]
+
+  @@index([userId, expiresAt])
+  @@map("renter_credits")
+}
+
+/// Credit spent on a booking fee. Reversed (not deleted) if that booking is
+/// cancelled before its fee was ever paid.
+model CreditUse {
+  id         String       @id @default(cuid())
+  creditId   String
+  credit     RenterCredit @relation(fields: [creditId], references: [id])
+  bookingId  String
+  booking    Booking      @relation(fields: [bookingId], references: [id])
+  amount     Int
+  reversedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@index([bookingId])
+  @@map("credit_uses")
+}
+
+/// An owner cancelled a trip they had accepted. More than
+/// PlatformSetting.ownerStrikeLimit active strikes suspends the owner. An
+/// admin can excuse a strike when the reason was valid.
+model OwnerStrike {
+  id          String          @id @default(cuid())
+  ownerId     String
+  owner       CarOwnerProfile @relation(fields: [ownerId], references: [id])
+  bookingId   String          @unique
+  booking     Booking         @relation(fields: [bookingId], references: [id])
+  reason      String
+  excusedAt   DateTime?
+  excusedById String?
+  excuseNote  String?
+  createdAt   DateTime        @default(now())
+
+  @@index([ownerId])
+  @@map("owner_strikes")
 }

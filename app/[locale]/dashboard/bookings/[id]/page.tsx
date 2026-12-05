@@ -9,7 +9,7 @@
  * - Status timeline
  * - Return confirmation / dispute buttons (when ACTIVE)
  * - Condition photo upload prompt (when CONFIRMED or ACTIVE)
- * - Deposit status card
+ * - What was paid online, and what is paid to the owner at pickup
  * - Review prompt (when COMPLETED)
  */
 
@@ -20,7 +20,8 @@ import { loginPath } from '@/lib/navigation'
 import { db } from '@/lib/db'
 import { BookingDetailView } from '@/components/trip/BookingDetailView'
 import CancelBookingButton from '@/components/trip/CancelBookingButton'
-import DisputeCancellationFee from '@/components/trip/DisputeCancellationFee'
+import { cancelConsequence } from '@/lib/booking/cancel-consequence'
+import { rentalDueAtPickup } from '@/lib/booking/fee'
 
 export default async function BookingDetailPage({
   params,
@@ -76,6 +77,7 @@ export default async function BookingDetailPage({
         orderBy: { createdAt: 'asc' },
       },
       dispute: true,
+      creditIssued: { select: { amount: true } },
       // Review is a one-to-one on Booking — it always belongs to the client.
       review: true,
     },
@@ -101,6 +103,10 @@ export default async function BookingDetailPage({
     .filter((d): d is Date => d !== null)
     .sort((a, b) => a.getTime() - b.getTime())[0] ?? null
 
+  // A booking made while online payments were off has only a DIRECT row: its
+  // fee was never charged.
+  const feeCollected = booking.payments.some((p) => p.method !== 'DIRECT')
+
   // Serialize for client component
   const data = {
     id: booking.id,
@@ -115,7 +121,12 @@ export default async function BookingDetailPage({
     driverSurchargeTotal: booking.driverTotal,
     deliveryFee: booking.deliveryFee,
     subtotal: booking.subtotal,
-    totalChargedNow: booking.subtotal + booking.depositAmount,
+    bookingFee: booking.commissionAmount,
+    feeCreditApplied: booking.feeCreditApplied,
+    feeCollected,
+    rentalDueAtPickup: rentalDueAtPickup(booking),
+    depositAmount: booking.depositAmount,
+    creditIssued: booking.creditIssued?.amount ?? 0,
     clientConfirmedReturn: booking.clientConfirmedReturn,
     ownerConfirmedReturn: booking.ownerConfirmedReturn,
     conditionPhotosDeleteAt: photoDeleteAt?.toISOString() ?? null,
@@ -188,32 +199,17 @@ export default async function BookingDetailPage({
 
   // A booking can still be called off until the car is handed over.
   const canCancel = ['PENDING_PAYMENT','PAYMENT_CONFIRMED','AWAITING_OWNER_CONFIRMATION','CONFIRMED'].includes(booking.status)
-  const refundableDeposit =
-    booking.deposit && booking.deposit.status === 'HELD' ? booking.deposit.amount : 0
-
-  // A fee was kept on a cancelled booking — offer the client a way to
-  // challenge it with proof.
-  const cancellationFee =
-    booking.status === 'CANCELLED' ? (booking.deposit?.ownerAwardAmount ?? 0) : 0
 
   return (
     <div>
       <BookingDetailView booking={data} />
-      {isClient && cancellationFee > 0 && (
-        <div className="mx-auto max-w-3xl px-4 pb-4">
-          <DisputeCancellationFee
-            bookingId={booking.id}
-            feeCharged={cancellationFee}
-            alreadyDisputed={booking.dispute !== null}
-          />
-        </div>
-      )}
       {canCancel && (
         <div className="mx-auto max-w-3xl px-4 pb-8">
           <CancelBookingButton
             bookingId={booking.id}
-            refundableDeposit={refundableDeposit}
             viewerRole={isClient ? 'CLIENT' : 'OWNER'}
+            consequence={cancelConsequence(booking.status, isClient ? 'CLIENT' : 'OWNER', feeCollected)}
+            fee={booking.commissionAmount}
           />
         </div>
       )}

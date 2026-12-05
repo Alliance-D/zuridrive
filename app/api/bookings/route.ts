@@ -9,11 +9,11 @@
  * 3. Check availability (no conflicts)
  * 4. Calculate price server-side (never trust client-side totals)
  * 5. Create or find User (guest auto-account creation)
- * 6. Create Booking + Payment + Deposit records atomically
- * 7. Return booking reference + payment instructions
+ * 6. Create the Booking, apply any credit, and record the booking-fee payment
+ * 7. Return the booking reference and what is due now and at pickup
  *
  * Financial integrity rules:
- * - Payment and Deposit are always separate records
+ * - ZuriDrive collects only the booking fee; the deposit goes to the owner
  * - Commission calculated but stored — never recalculated later
  * - All records immutable after creation
  */
@@ -26,6 +26,7 @@ import { checkCarAvailability } from '@/lib/booking/availability'
 import { calculateBookingPrice } from '@/lib/booking/pricing'
 import { getCommissionRateForOwner } from '@/lib/subscriptions/limits'
 import { paymentsEnabled } from '@/lib/payments'
+import { applyCredit } from '@/lib/booking/fee'
 import { sendSms } from '@/lib/sms'
 import { localeFromRequest } from '@/lib/locale-cookie'
 import { formatMoney } from '@/lib/currency'
@@ -271,9 +272,11 @@ export async function POST(req: NextRequest) {
       ? data.pickupLocationId.replace('owner_', '')
       : null
 
-    // --- Atomic transaction: Booking + Location + Payment + Deposit + Commission ---
-    // Phase 1: ZuriDrive takes no payments, so the renter and owner settle
-    // between themselves at handover. See lib/payments/providers/direct.ts.
+    // --- Atomic transaction: Booking + Location + fee Payment + Commission ---
+    //
+    // The renter pays ZuriDrive the booking fee (the commission) now, and the
+    // owner everything else at pickup; see lib/booking/fee.ts. Before a
+    // payment provider is connected the fee is not collected at all.
     const settlesDirectly = !paymentsEnabled()
 
     const result = await db.$transaction(async (tx) => {
@@ -289,10 +292,9 @@ export async function POST(req: NextRequest) {
           endDate,
           driverRequested: data.withDriver,
           totalDays: pricing.durationDays,
-          // With direct settlement there is no payment for the platform to
-          // wait on, so the booking goes straight to the owner. Under a
-          // payment provider it waits at PENDING_PAYMENT until money clears.
-          status: settlesDirectly ? 'AWAITING_OWNER_CONFIRMATION' : 'PENDING_PAYMENT',
+          // Waits at PENDING_PAYMENT for the fee; set below once we know
+          // whether anything is left to pay.
+          status: 'PENDING_PAYMENT',
 
           // Pricing snapshot — immutable once written
           baseRatePerDay,
@@ -342,52 +344,51 @@ export async function POST(req: NextRequest) {
         },
       })
 
-      // 3. Create payment record. Rental and deposit are tracked as separate
-      //    columns on the same payment so reconciliation can split them.
-      //
-      //    A DIRECT booking still gets a row, with amounts of ZERO. It records
-      //    that a booking happened and what was agreed, without claiming the
-      //    platform collected anything — writing the real amounts here would
-      //    put money through the ledger that ZuriDrive never received, and
-      //    reconciliation would rightly refuse to balance.
+      // 3. Credit from an earlier booking goes toward the fee first. Only when
+      //    the fee is actually collected: with nothing to pay, spending credit
+      //    would just make it disappear.
+      const creditApplied = settlesDirectly
+        ? 0
+        : await applyCredit(tx, {
+            userId,
+            bookingId: booking.id,
+            fee: pricing.commissionAmount,
+            currency: car.country.currency,
+          })
+      const feeDue = settlesDirectly ? 0 : pricing.commissionAmount - creditApplied
+
+      // Nothing left to pay (fee not collected yet, or credit covered it):
+      // the request goes straight to the owner.
+      const goesToOwner = feeDue === 0
+      const now = new Date()
+      const updated = await tx.booking.update({
+        where: { id: booking.id },
+        data: {
+          feeCreditApplied: creditApplied,
+          status: goesToOwner ? 'AWAITING_OWNER_CONFIRMATION' : 'PENDING_PAYMENT',
+          paymentConfirmedAt: goesToOwner && !settlesDirectly ? now : null,
+        },
+      })
+
+      // 4. The fee payment. Only the fee: the rest of the rental and the
+      //    deposit go to the owner at pickup, so they never pass through the
+      //    platform's ledger. A booking where nothing is collected still gets
+      //    a row, at zero, as the record that it happened.
       const payment = await tx.payment.create({
         data: {
           bookingId: booking.id,
           currency: car.country.currency,
           method: settlesDirectly ? 'DIRECT' : data.paymentMethod,
-          status: settlesDirectly ? 'CONFIRMED' : 'PENDING',
-          confirmedAt: settlesDirectly ? new Date() : null,
-          rentalAmount: settlesDirectly ? 0 : pricing.subtotalBeforeDeposit,
-          depositAmount: settlesDirectly ? 0 : pricing.depositAmount,
-          totalAmount: settlesDirectly ? 0 : pricing.totalChargedNow,
+          status: goesToOwner ? 'CONFIRMED' : 'PENDING',
+          confirmedAt: goesToOwner ? now : null,
+          rentalAmount: feeDue,
+          depositAmount: 0,
+          totalAmount: feeDue,
         },
       })
 
-      // 4. Create deposit record (completely separate, never mixed with rental
-      //    payment). Starts PENDING: no money has been collected yet, so
-      //    marking it HELD here would overstate what the platform is holding.
-      //    It moves to HELD when the payment is confirmed.
-      //    Under direct settlement no deposit record is written at all. The
-      //    owner collects and returns the deposit themselves, in person, so a
-      //    row here would imply ZuriDrive is holding money it has never seen.
-      let deposit = null
-      if (!settlesDirectly && pricing.depositEnabled && pricing.depositAmount > 0) {
-        deposit = await tx.deposit.create({
-          data: {
-            bookingId: booking.id,
-            currency: car.country.currency,
-            amount: pricing.depositAmount,
-            status: 'PENDING',
-          },
-        })
-      }
-
-      // 5. Pre-create commission record (locked to booking totals at this moment)
-      //
-      //    Skipped under direct settlement: ZuriDrive earns from owner
-      //    subscriptions in Phase 1, not from a cut of each trip. Writing a
-      //    commission row for money nobody will ever collect would show up as
-      //    revenue in reconciliation and in the finance reports.
+      // 5. The commission row is ZuriDrive's revenue on this booking: the
+      //    fee. Not written when the fee is not collected.
       if (!settlesDirectly) {
         await tx.commission.create({
           data: {
@@ -401,11 +402,14 @@ export async function POST(req: NextRequest) {
         })
       }
 
-      return { booking, payment, deposit }
+      return { booking: updated, payment, feeDue, creditApplied }
     })
 
-    // --- Send confirmation SMS to owner ---
-    if (car.owner.user.phone) {
+    // --- Tell the owner ---
+    // Only once the request is really theirs to answer. A request still
+    // waiting for its fee is told to them when the payment clears
+    // (lib/payments/settle.ts), so they never chase one that is never paid.
+    if (car.owner.user.phone && result.booking.status === 'AWAITING_OWNER_CONFIRMATION') {
       await sendSms({
         to: car.owner.user.phone,
         type: NotificationType.BOOKING_REQUEST,
@@ -416,7 +420,8 @@ export async function POST(req: NextRequest) {
           car: `${car.make} ${car.model}`,
           start: startDate,
           end: endDate,
-          amount: formatMoney(pricing.subtotalBeforeDeposit),
+          // What the owner is paid at pickup, deposit aside.
+          amount: formatMoney(pricing.subtotalBeforeDeposit - pricing.commissionAmount),
           reference: bookingReference,
         },
       })
@@ -427,8 +432,10 @@ export async function POST(req: NextRequest) {
       bookingId: result.booking.id,
       bookingReference,
       paymentId: result.payment.id,
-      depositId: result.deposit?.id ?? null,
-      totalChargedNow: pricing.totalChargedNow,
+      status: result.booking.status,
+      feeDue: result.feeDue,
+      creditApplied: result.creditApplied,
+      dueAtPickup: pricing.subtotalBeforeDeposit - pricing.commissionAmount + pricing.depositAmount,
       subtotal: pricing.subtotalBeforeDeposit,
       depositAmount: pricing.depositAmount,
       paymentMethod: data.paymentMethod,

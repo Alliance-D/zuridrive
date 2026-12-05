@@ -3,8 +3,8 @@
 /**
  * CancelBookingButton — client or owner cancels a booking.
  *
- * States what happens to the money before asking for confirmation, so nobody
- * cancels a paid booking without knowing what comes back.
+ * States what happens to the booking fee before asking for confirmation, so
+ * nobody cancels without knowing: credit, a kept fee, or an owner strike.
  */
 
 import { useState } from "react";
@@ -12,16 +12,19 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { formatMoney } from "@/lib/currency";
 import { Loader2, AlertCircle, XCircle } from "lucide-react";
+import type { CancelConsequence } from "@/lib/booking/cancel-consequence";
 
 export default function CancelBookingButton({
   bookingId,
-  /** Deposit that would be returned. 0 when nothing was collected. */
-  refundableDeposit,
   viewerRole,
+  consequence,
+  fee,
 }: {
   bookingId: string;
-  refundableDeposit: number;
   viewerRole: "CLIENT" | "OWNER";
+  consequence: CancelConsequence;
+  /** The booking fee, for the sentences that name it. */
+  fee: number;
 }) {
   const t = useTranslations("trip");
   const tc = useTranslations("common");
@@ -72,9 +75,13 @@ export default function CancelBookingButton({
         {t("cancelThisBooking")}
       </p>
       <p className="mt-0.5 text-xs text-danger">
-        {refundableDeposit > 0
-          ? t("cancelRefundLine", { amount: formatMoney(refundableDeposit) })
-          : t("cancelNoRefund")}{" "}
+        {consequence === "feeToCredit"
+          ? t("cancelFeeToCredit", { amount: formatMoney(fee) })
+          : consequence === "feeKept"
+            ? t("cancelFeeKept", { amount: formatMoney(fee) })
+            : consequence === "strike"
+              ? t("cancelOwnerStrike")
+              : t("cancelNothingCharged")}{" "}
         {viewerRole === "OWNER"
           ? t("clientWillBeTold")
           : t("ownerWillBeTold")}{" "}

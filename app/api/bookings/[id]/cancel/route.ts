@@ -10,20 +10,19 @@
  *   Neither once the trip is ACTIVE — at that point the car has been handed
  *   over, so it's a return or a dispute, not a cancellation.
  *
- * Money - two paths, because the accounting differs:
+ * The booking fee (lib/booking/fee.ts) is never refunded in cash:
  *
- *   EARLY (outside the fee window, or nothing collected)
- *     The whole payment is voided. That one reversal returns both the rental
- *     and the deposit, so the deposit ledger records a ZERO refund.
+ *   Fee not paid yet        → any credit set aside for it is given back.
+ *   Renter, before the
+ *   owner accepted          → the fee becomes credit.
+ *   Renter, after the owner
+ *   accepted                → the fee is kept. Both sides have each other's
+ *                             numbers by then.
+ *   Owner                   → the fee becomes credit, and an owner who had
+ *                             accepted gets a strike.
  *
- *   LATE (client cancels inside the window on a collected deposit)
- *     A share of the deposit is kept for the owner, so the payment CANNOT be
- *     voided - that would remove the deposit from collected while the ledger
- *     still shows it withheld. The original payment stands, the deposit moves
- *     to PARTIALLY_WITHHELD, and the rental returns as a separate refund row.
- *
- *   A client who thinks the fee is unfair can dispute it with a reason and
- *   proof - see /api/bookings/[id]/dispute-cancellation.
+ * Nothing else was ever collected: the rest of the rental and the deposit are
+ * paid to the owner at pickup.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -32,9 +31,15 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { sendSms } from '@/lib/sms'
 import { createNotification } from '@/lib/notifications'
-import { formatMoney } from '@/lib/currency'
 import { getPlatformSettings } from '@/lib/platform-settings'
 import { NotificationType, type BookingStatus } from '@prisma/client'
+import {
+  feeToCredit,
+  notifyCreditIssued,
+  notifyOwnerStrike,
+  recordOwnerStrike,
+  returnUnusedCredit,
+} from '@/lib/booking/fee'
 import { z } from 'zod'
 
 const CancelSchema = z.object({
@@ -81,10 +86,9 @@ export async function POST(
       where: { id: params.id },
       include: {
         client: { select: { id: true, name: true, phone: true } },
-        deposit: true,
-        payments: { where: { isVoided: false } },
         car: {
           select: {
+            ownerId: true,
             make: true,
             model: true,
             owner: {
@@ -120,54 +124,16 @@ export async function POST(
 
     const carName = `${booking.car.make} ${booking.car.model}`
     const now = new Date()
-    const cancelledByLabel = isClient ? 'the client' : 'the owner'
+    const wasAccepted = booking.status === 'CONFIRMED'
+    const { creditExpiryDays } = await getPlatformSettings()
 
-    const depositCollected =
-      booking.deposit != null && booking.deposit.status === 'HELD'
-    const depositAmount = depositCollected ? booking.deposit!.amount : 0
-
-    const confirmedPayments = booking.payments.filter(
-      (p) => p.status === 'CONFIRMED' && !p.isRefund,
-    )
-    const rentalCollected = confirmedPayments.reduce(
-      (sum, p) => sum + p.rentalAmount,
-      0,
-    )
-
-    // ── Does a late-cancellation fee apply? ───────────────────────────────
-    const { lateCancellationWindowHours, lateCancellationFeePercent } =
-      await getPlatformSettings()
-
-    const hoursUntilStart =
-      (booking.startDate.getTime() - now.getTime()) / (1000 * 60 * 60)
-
-    // Only a CLIENT cancelling late on a collected deposit pays a fee. An
-    // owner who pulls out must never profit from doing so.
-    const isLate =
-      isClient &&
-      depositCollected &&
-      hoursUntilStart <= lateCancellationWindowHours
-
-    const cancellationFee = isLate
-      ? Math.round((depositAmount * lateCancellationFeePercent) / 100)
-      : 0
-
-    const depositToClient = depositAmount - cancellationFee
-
-    const refundAmount =
-      cancellationFee > 0
-        ? rentalCollected + depositToClient
-        : confirmedPayments.reduce((sum, p) => sum + p.totalAmount, 0)
-
-    await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
       // Claim the cancellation rather than assume it. The status check above
       // runs before this transaction opens, so two requests arriving together
-      // — a double-tap, a retried request — would both pass it and both write
-      // a refund row. Matching on the status as well as the id means only one
-      // can win; the other matches nothing and throws out of the transaction,
-      // leaving no half-cancelled booking behind.
+      // — a double-tap, a retried request — would both pass it. Matching on
+      // the status as well as the id means only one can win.
       const claimed = await tx.booking.updateMany({
-        where: { id: booking.id, status: { in: CANCELLABLE } },
+        where: { id: booking.id, status: booking.status },
         data: {
           status: 'CANCELLED',
           cancelledAt: now,
@@ -180,92 +146,53 @@ export async function POST(
         throw new AlreadyCancelledError()
       }
 
-      if (cancellationFee > 0) {
-        // LATE — the original payment must STAND, so the deposit stays
-        // counted as collected. Voiding it would remove the deposit from
-        // "collected" while the ledger still shows part of it withheld, and
-        // reconciliation would break. The rental goes back as its own row.
-        if (rentalCollected > 0) {
-          await tx.payment.create({
-            data: {
-              bookingId: booking.id,
-              method: confirmedPayments[0].method,
-              status: 'CONFIRMED',
-              isRefund: true,
-              originalPaymentId: confirmedPayments[0].id,
-              rentalAmount: rentalCollected,
-              depositAmount: 0,
-              totalAmount: rentalCollected,
-            },
-          })
-        }
-
-        const toStatus = depositToClient > 0 ? 'PARTIALLY_WITHHELD' : 'FULLY_WITHHELD'
-
-        await tx.deposit.update({
-          where: { id: booking.deposit!.id },
+      // A fee that was never paid: void the waiting payment so it can never
+      // be confirmed later, and give back any credit set aside for it.
+      if (booking.status === 'PENDING_PAYMENT') {
+        await tx.payment.updateMany({
+          where: { bookingId: booking.id, status: 'PENDING', isVoided: false },
           data: {
-            status: toStatus,
-            releasedAt: now,
-            releaseTriggeredBy: 'ADMIN_MANUAL',
-            releasedById: session.user.id,
-            clientRefundAmount: depositToClient,
-            ownerAwardAmount: cancellationFee,
+            isVoided: true,
+            voidedAt: now,
+            voidedById: session.user.id,
+            voidReason: `Cancelled before the booking fee was paid: ${parsed.data.reason}`,
           },
         })
+        const creditReturned = await returnUnusedCredit(tx, booking.id, now)
+        return { creditIssued: 0, creditExpiresAt: null, creditReturned, feeKept: 0, strike: null }
+      }
 
-        await tx.depositMovement.create({
-          data: {
-            depositId: booking.deposit!.id,
-            fromStatus: booking.deposit!.status,
-            toStatus,
-            amount: cancellationFee,
-            reason: `Late cancellation fee (${lateCancellationFeePercent}% of the deposit, cancelled ${Math.max(0, Math.round(hoursUntilStart))}h before pickup): ${parsed.data.reason}`,
-            actorId: session.user.id,
-          },
-        })
-      } else {
-        // EARLY — void the payment. One reversal covers rental and deposit,
-        // so the deposit ledger records a zero refund.
-        for (const payment of booking.payments) {
-          await tx.payment.update({
-            where: { id: payment.id },
-            data: {
-              isVoided: true,
-              voidedAt: now,
-              voidedById: session.user.id,
-              voidReason: `Booking cancelled by ${cancelledByLabel}: ${parsed.data.reason}`,
-            },
-          })
-        }
-
-        if (booking.deposit && booking.deposit.status !== 'RELEASED') {
-          await tx.deposit.update({
-            where: { id: booking.deposit.id },
-            data: {
-              status: 'RELEASED',
-              releasedAt: now,
-              releaseTriggeredBy: 'ADMIN_MANUAL',
-              releasedById: session.user.id,
-              clientRefundAmount: 0,
-              ownerAwardAmount: 0,
-            },
-          })
-
-          await tx.depositMovement.create({
-            data: {
-              depositId: booking.deposit.id,
-              fromStatus: booking.deposit.status,
-              toStatus: 'RELEASED',
-              amount: 0,
-              reason: depositCollected
-                ? `Cancelled by ${cancelledByLabel} — refunded via the voided payment: ${parsed.data.reason}`
-                : `Cancelled by ${cancelledByLabel} — no deposit was collected: ${parsed.data.reason}`,
-              actorId: session.user.id,
-            },
-          })
+      // The renter withdrew after the owner accepted: the fee stands.
+      if (isClient && wasAccepted) {
+        return {
+          creditIssued: 0,
+          creditExpiresAt: null,
+          creditReturned: 0,
+          feeKept: booking.commissionAmount,
+          strike: null,
         }
       }
+
+      const outcome = await feeToCredit(
+        tx,
+        booking,
+        isClient ? 'RENTER_CANCELLED_EARLY' : 'OWNER_CANCELLED',
+        { creditExpiryDays },
+        now,
+      )
+
+      // An owner who goes back on a trip they accepted gets a strike. An
+      // admin can excuse it if the reason was genuine.
+      const strike =
+        isOwner && wasAccepted
+          ? await recordOwnerStrike(
+              tx,
+              { ownerId: booking.car.ownerId, bookingId: booking.id, reason: parsed.data.reason },
+              now,
+            )
+          : null
+
+      return { ...outcome, feeKept: 0, strike }
     })
 
     // ── Tell the other party ──────────────────────────────────────────────
@@ -304,14 +231,11 @@ export async function POST(
           to: booking.client.phone,
           type: NotificationType.BOOKING_CANCELLED,
           userId: booking.client.id,
-          messageKey: refundAmount > 0
-            ? 'cancelledByOwnerToClientRefund'
-            : 'cancelledByOwnerToClient',
+          messageKey: 'cancelledByOwnerToClient',
           params: {
             reference: booking.reference,
             car: carName,
             reason: parsed.data.reason,
-            amount: formatMoney(refundAmount),
           },
         })
       }
@@ -330,12 +254,20 @@ export async function POST(
       })
     }
 
+    await notifyCreditIssued(booking.client, result, booking.reference)
+    if (result.strike) {
+      await notifyOwnerStrike(ownerUser.id, result.strike, booking.reference)
+    }
+
     return NextResponse.json({
       success: true,
       status: 'CANCELLED',
-      refundAmount,
-      cancellationFee,
-      canDisputeFee: cancellationFee > 0,
+      creditIssued: result.creditIssued,
+      creditExpiresAt: result.creditExpiresAt,
+      creditReturned: result.creditReturned,
+      feeKept: result.feeKept,
+      ownerStrikes: result.strike?.strikes ?? null,
+      ownerSuspended: result.strike?.suspended ?? false,
     })
   } catch (error) {
     if (error instanceof AlreadyCancelledError) {

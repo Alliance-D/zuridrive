@@ -21,6 +21,8 @@ import { getPhoneVerification } from '@/lib/phone-verification'
 import { logAdminAction } from '@/lib/admin-logger'
 import { sendSms } from '@/lib/sms'
 import { formatMoney } from '@/lib/currency'
+import { feeToCredit, notifyCreditIssued } from '@/lib/booking/fee'
+import { getPlatformSettings } from '@/lib/platform-settings'
 import { z } from 'zod'
 
 const ConfirmSchema = z.object({
@@ -126,56 +128,32 @@ export async function POST(
     }
 
     if (action === 'reject') {
-      // Reject: cancel booking, trigger refund
-      await db.$transaction(async (tx) => {
-        await tx.booking.update({
-          where: { id: booking.id },
+      // The fee was paid for a trip the owner will not give, so it becomes
+      // credit for the renter. Never a cash refund — see lib/booking/fee.ts.
+      const { creditExpiryDays } = await getPlatformSettings()
+      const outcome = await db.$transaction(async (tx) => {
+        const claimed = await tx.booking.updateMany({
+          where: { id: booking.id, status: 'AWAITING_OWNER_CONFIRMATION' },
           data: {
             status: 'CANCELLED',
+            ownerRejectedAt: new Date(),
+            ownerRejectionReason: rejectReason ?? null,
             cancellationReason: rejectReason ?? 'Owner declined the booking.',
             cancelledAt: new Date(),
             cancelledById: session.user.id,
           },
         })
+        if (claimed.count === 0) return null
 
-        // Void the payment so Finance picks it up for refund. The original
-        // record is never edited away — voiding keeps the audit trail intact.
-        for (const payment of booking.payments) {
-          await tx.payment.update({
-            where: { id: payment.id },
-            data: {
-              isVoided: true,
-              voidedAt: new Date(),
-              voidedById: session.user.id,
-              voidReason: rejectReason ?? 'Owner declined booking.',
-            },
-          })
-        }
-
-        // Release deposit immediately on owner rejection
-        if (booking.deposit) {
-          await tx.deposit.update({
-            where: { id: booking.deposit.id },
-            data: {
-              status: 'RELEASED',
-              releasedAt: new Date(),
-              releaseTriggeredBy: 'ADMIN_MANUAL',
-              clientRefundAmount: booking.deposit.amount,
-            },
-          })
-
-          await tx.depositMovement.create({
-            data: {
-              depositId: booking.deposit.id,
-              fromStatus: booking.deposit.status,
-              toStatus: 'RELEASED',
-              amount: booking.deposit.amount,
-              reason: 'Owner rejected booking — full deposit released.',
-              actorId: session.user.id,
-            },
-          })
-        }
+        return feeToCredit(tx, booking, 'OWNER_DECLINED', { creditExpiryDays })
       })
+
+      if (!outcome) {
+        return NextResponse.json(
+          { error: 'This booking is no longer waiting for your confirmation.' },
+          { status: 400 },
+        )
+      }
 
       // SMS to client
       if (booking.client.phone) {
@@ -195,6 +173,8 @@ export async function POST(
           },
         })
       }
+
+      await notifyCreditIssued(booking.client, outcome, booking.reference)
 
       return NextResponse.json({ success: true, status: 'CANCELLED' })
     }

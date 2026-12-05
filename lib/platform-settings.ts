@@ -25,18 +25,18 @@ export const DEFAULT_OWNER_CONFIRM_WINDOW_HOURS = 2;
 export const DEFAULT_AUTO_COMPLETE_HOURS = 48;
 /** Cars an owner may list without an active subscription. */
 export const DEFAULT_FREE_TIER_MAX_LISTINGS = 1;
-/** Cancel inside this window and a fee applies. */
-export const DEFAULT_LATE_CANCELLATION_WINDOW_HOURS = 24;
-/** Share of the deposit kept when a late cancellation happens. */
-export const DEFAULT_LATE_CANCELLATION_FEE_PERCENT = 50;
+/** How long credit from a booking fee stays usable. */
+export const DEFAULT_CREDIT_EXPIRY_DAYS = 30;
+/** Strikes an owner may have; one more suspends them. */
+export const DEFAULT_OWNER_STRIKE_LIMIT = 3;
 
 export interface PlatformSettings {
   commissionRatePercent: number;
   largePayoutThreshold: number;
   autoPublishListings: boolean;
   freeTierMaxListings: number;
-  lateCancellationWindowHours: number;
-  lateCancellationFeePercent: number;
+  creditExpiryDays: number;
+  ownerStrikeLimit: number;
   photoRetentionDays: number;
   ownerConfirmWindowHours: number;
   autoCompleteHours: number;
@@ -47,8 +47,8 @@ const DEFAULTS: PlatformSettings = {
   largePayoutThreshold: DEFAULT_LARGE_PAYOUT_THRESHOLD,
   autoPublishListings: false,
   freeTierMaxListings: DEFAULT_FREE_TIER_MAX_LISTINGS,
-  lateCancellationWindowHours: DEFAULT_LATE_CANCELLATION_WINDOW_HOURS,
-  lateCancellationFeePercent: DEFAULT_LATE_CANCELLATION_FEE_PERCENT,
+  creditExpiryDays: DEFAULT_CREDIT_EXPIRY_DAYS,
+  ownerStrikeLimit: DEFAULT_OWNER_STRIKE_LIMIT,
   photoRetentionDays: DEFAULT_PHOTO_RETENTION_DAYS,
   ownerConfirmWindowHours: DEFAULT_OWNER_CONFIRM_WINDOW_HOURS,
   autoCompleteHours: DEFAULT_AUTO_COMPLETE_HOURS,
@@ -73,8 +73,8 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       largePayoutThreshold: row.largePayoutThreshold,
       autoPublishListings: row.autoPublishListings,
       freeTierMaxListings: row.freeTierMaxListings,
-      lateCancellationWindowHours: row.lateCancellationWindowHours,
-      lateCancellationFeePercent: row.lateCancellationFeePercent,
+      creditExpiryDays: row.creditExpiryDays,
+      ownerStrikeLimit: row.ownerStrikeLimit,
       photoRetentionDays: row.photoRetentionDays,
       ownerConfirmWindowHours: row.ownerConfirmWindowHours,
       autoCompleteHours: row.autoCompleteHours,
@@ -106,8 +106,8 @@ export async function ensurePlatformSettings() {
 export const SETTING_LIMITS = {
   commissionRatePercent: { min: 0, max: 50 },
   freeTierMaxListings: { min: 0, max: 20 },
-  lateCancellationWindowHours: { min: 0, max: 168 },
-  lateCancellationFeePercent: { min: 0, max: 100 },
+  creditExpiryDays: { min: 7, max: 365 },
+  ownerStrikeLimit: { min: 1, max: 10 },
   largePayoutThreshold: { min: 0, max: 100_000_000 },
   photoRetentionDays: { min: 1, max: 90 },
   ownerConfirmWindowHours: { min: 1, max: 72 },

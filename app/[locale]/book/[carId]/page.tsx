@@ -11,6 +11,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { BookingWizard } from '@/components/booking/BookingWizard'
+import { getCommissionRateForOwner } from '@/lib/subscriptions/limits'
+import { availableCredit } from '@/lib/booking/fee'
 import type { Metadata } from 'next'
 
 interface Props {
@@ -42,6 +44,7 @@ export default async function BookCarPage({ params, searchParams }: Props) {
       photos: { orderBy: { order: 'asc' }, take: 1 },
       pricing: true,
       fuelPolicy: true,
+      country: { select: { currency: true } },
       owner: {
         include: {
           user: {
@@ -136,9 +139,21 @@ export default async function BookCarPage({ params, searchParams }: Props) {
     })),
   }
 
+  // The fee is the owner's plan rate, so the preview must use it rather than
+  // the platform default. Credit is shown only to a signed-in renter.
+  const commissionRatePercent = await getCommissionRateForOwner(
+    car.ownerId,
+    undefined,
+    car.countryCode,
+  )
+  const credit = session?.user?.id
+    ? await availableCredit(session.user.id, car.country.currency)
+    : 0
+
   return (
     <BookingWizard
-      car={carData}
+      car={{ ...carData, commissionRatePercent }}
+      availableCredit={credit}
       locations={locationsData}
       clientProfile={clientProfile}
       isLoggedIn={!!session}

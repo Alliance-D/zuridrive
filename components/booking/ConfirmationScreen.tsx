@@ -35,7 +35,10 @@ interface ConfirmationScreenProps {
     deliveryFee: number
     subtotal: number
     depositAmount: number
-    totalChargedNow: number
+    bookingFee: number
+    feeCreditApplied: number
+    feeCollected: boolean
+    rentalDueAtPickup: number
     paymentMethod: string
     car: {
       make: string
@@ -225,17 +228,33 @@ export function ConfirmationScreen({ booking }: ConfirmationScreenProps) {
             {booking.deliveryFee > 0 && (
               <PriceLine label={t("deliveryFee")} value={formatMoney(booking.deliveryFee)} />
             )}
-            <PriceLine label={t("rentalSubtotal")} value={formatMoney(booking.subtotal)} bold />
+            <PriceLine label={t("tripPrice")} value={formatMoney(booking.subtotal)} bold />
+            <PriceLine
+              label={
+                booking.feeCollected
+                  ? booking.feeCreditApplied > 0
+                    ? t("bookingFeePaidWithCredit", { credit: formatMoney(booking.feeCreditApplied) })
+                    : t("bookingFeePaidOnline")
+                  : t("bookingFeeNotCharged")
+              }
+              value={`−${formatMoney(booking.bookingFee)}`}
+            />
+            <PriceLine label={t("rentalToOwner")} value={formatMoney(booking.rentalDueAtPickup)} />
 
             {booking.depositAmount > 0 && (
               <div className="flex justify-between items-center py-1.5 bg-amber-50 rounded-lg px-3 mt-2 border border-amber-100">
-                <span className="text-xs text-amber-700 font-medium">{t("depositRefundable")}</span>
+                <span className="text-xs text-amber-700 font-medium">{t("depositToOwner")}</span>
                 <span className="text-xs font-bold text-amber-700">{formatMoney(booking.depositAmount)}</span>
               </div>
             )}
 
             <div className="border-t border-stone-100 pt-2 mt-2">
-              <PriceLine label={t("totalCharged")} value={formatMoney(booking.totalChargedNow)} bold large />
+              <PriceLine
+                label={t("totalAtPickup")}
+                value={formatMoney(booking.rentalDueAtPickup + booking.depositAmount)}
+                bold
+                large
+              />
             </div>
           </div>
         </motion.div>

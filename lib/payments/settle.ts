@@ -179,7 +179,9 @@ export async function settleBookingPayment(
       },
     });
 
-    // The money has arrived, so the deposit is now genuinely held.
+    // Only the booking fee is collected now; the deposit goes to the owner
+    // at pickup. This is a no-op for every booking made under that model and
+    // is kept for bookings from before it.
     await activateDeposit(tx, booking.id);
   });
 
@@ -325,6 +327,8 @@ async function notifyBookingPaid(
     reference: string;
     startDate: Date;
     endDate: Date;
+    subtotal: number;
+    commissionAmount: number;
     client: { id: string; name: string | null; phone: string | null };
     car: {
       make: string;
@@ -359,7 +363,8 @@ async function notifyBookingPaid(
           car: carName,
           start: booking.startDate,
           end: booking.endDate,
-          amount: formatMoney(totalPaid),
+          // The owner hears what they are paid at pickup, not the fee.
+          amount: formatMoney(booking.subtotal - booking.commissionAmount),
           reference: booking.reference,
         },
       });

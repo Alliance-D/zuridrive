@@ -21,6 +21,7 @@ import {
   X,
   Car,
   ChevronDown,
+  Wallet,
 } from "lucide-react";
 
 // ─── Tab definitions ───────────────────────────────────────────────────────────
@@ -35,6 +36,7 @@ import {
 const TABS = [
   { labelKey: "overview",  href: "/dashboard",           icon: LayoutDashboard },
   { labelKey: "bookings",  href: "/dashboard/bookings",  icon: CalendarDays    },
+  { labelKey: "credit",    href: "/dashboard/credit",    icon: Wallet          },
 ];
 
 interface DashboardLayoutProps {

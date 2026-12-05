@@ -8,21 +8,33 @@ import { Loader2, AlertCircle, Ban, CheckCircle2 } from "lucide-react";
 /**
  * Admin intervention on a booking. Both actions require a written reason —
  * they override what the client and owner agreed, so the record matters.
+ *
+ * Cancelling also asks whose doing it was, because that decides the booking
+ * fee: credit for the renter, or kept, and whether the owner gets a strike.
+ * A trip already marked ACTIVE can only be cancelled as an owner no-show,
+ * since trips start by the clock whether or not the car was handed over.
  */
+
+type Fault = "NONE" | "OWNER" | "OWNER_NO_SHOW" | "RENTER";
+const FAULTS: Fault[] = ["NONE", "OWNER", "OWNER_NO_SHOW", "RENTER"];
 export default function InterveneActions({
   bookingId,
   canCancel,
   canForceComplete,
+  activeOnly = false,
 }: {
   bookingId: string;
   canCancel: boolean;
   canForceComplete: boolean;
+  /** The trip is ACTIVE: only an owner no-show can be cancelled. */
+  activeOnly?: boolean;
 }) {
   const t = useTranslations("adminActions");
   const tc = useTranslations("common");
   const router = useRouter();
   const [mode, setMode] = useState<null | "cancel" | "force_complete">(null);
   const [reason, setReason] = useState("");
+  const [fault, setFault] = useState<Fault>(activeOnly ? "OWNER_NO_SHOW" : "NONE");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,7 +46,11 @@ export default function InterveneActions({
       const res = await fetch(`/api/admin/bookings/${bookingId}/intervene`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: mode, reason: reason.trim() }),
+        body: JSON.stringify(
+          mode === "cancel"
+            ? { action: mode, reason: reason.trim(), fault }
+            : { action: mode, reason: reason.trim() },
+        ),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -76,10 +92,25 @@ export default function InterveneActions({
           className="w-full rounded-lg border border-sand-dark px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20"
         />
         {mode === "cancel" && (
-          <p className="text-[11px] text-warning-dark">
-            Cancelling voids the payment and returns any collected deposit to the
-            client.
-          </p>
+          <fieldset className="space-y-1.5">
+            <legend className="mb-1 text-xs font-medium text-ink-muted">{t("whoseFault")}</legend>
+            {FAULTS.filter((f) => !activeOnly || f === "OWNER_NO_SHOW").map((f) => (
+              <label key={f} className="flex items-start gap-2 text-xs text-ink">
+                <input
+                  type="radio"
+                  name="fault"
+                  value={f}
+                  checked={fault === f}
+                  onChange={() => setFault(f)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="font-medium">{t(`fault${f}`)}</span>
+                  <span className="block text-ink-soft">{t(`fault${f}Effect`)}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
         )}
         {error && (
           <div className="flex items-start gap-1.5 rounded-lg bg-danger-bg p-2">

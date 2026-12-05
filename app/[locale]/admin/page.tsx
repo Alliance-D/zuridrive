@@ -2,7 +2,7 @@
  * /admin — console overview
  *
  * Every figure is a live count. The queues at the top are the things that
- * actually block someone: an owner waiting on a payout, a client waiting on a
+ * actually block someone: a renter waiting on a payment check, a client waiting on a
  * bank confirmation, a car waiting for approval.
  */
 
@@ -38,9 +38,8 @@ export default async function AdminOverviewPage({
     pendingCars,
     activeBookings,
     openDisputes,
-    pendingPayouts,
     pendingBankPayments,
-    depositsHeld,
+    creditOutstanding,
     monthRevenue,
   ] = await Promise.all([
     prisma.user.count(),
@@ -53,7 +52,6 @@ export default async function AdminOverviewPage({
     prisma.car.count({ where: { status: "PENDING_APPROVAL" } }),
     prisma.booking.count({ where: { status: "ACTIVE" } }),
     prisma.dispute.count({ where: { status: { in: ["OPEN", "UNDER_REVIEW"] } } }),
-    prisma.payout.count({ where: { status: "PENDING_REQUEST" } }),
     prisma.payment.count({
       where: {
         method: "BANK_TRANSFER",
@@ -62,9 +60,10 @@ export default async function AdminOverviewPage({
         isVoided: false,
       },
     }),
-    prisma.deposit.aggregate({
-      _sum: { amount: true },
-      where: { status: "HELD" },
+    // Credit renters can still spend: what ZuriDrive owes in future fees.
+    prisma.renterCredit.aggregate({
+      _sum: { remaining: true },
+      where: { remaining: { gt: 0 }, expiresAt: { gt: now } },
     }),
     // Platform revenue = commission on completed trips this month
     prisma.commission.aggregate({
@@ -81,11 +80,6 @@ export default async function AdminOverviewPage({
       labelKey: "queueBankTransfers",
       count: pendingBankPayments,
       href: "/admin/finance/payments",
-    },
-    {
-      labelKey: "queuePayouts",
-      count: pendingPayouts,
-      href: "/admin/finance/payouts",
     },
     { labelKey: "queueCarsApproval", count: pendingCars, href: "/admin/fleet" },
     { labelKey: "queueDisputes", count: openDisputes, href: "/admin/disputes" },
@@ -107,9 +101,9 @@ export default async function AdminOverviewPage({
           tone="dark"
         />
         <StatCard
-          label={t("depositsHeld")}
-          value={formatMoney(depositsHeld._sum.amount ?? 0)}
-          hint={t("depositsHeldHint")}
+          label={t("creditOutstanding")}
+          value={formatMoney(creditOutstanding._sum.remaining ?? 0)}
+          hint={t("creditOutstandingHint")}
         />
         <StatCard
           label={t("usersStat")}

@@ -29,6 +29,8 @@ import { formatPhone } from "@/lib/phone";
 import { PageHeader, Card, Badge } from "@/components/admin/ui";
 import { getAdminActionLog } from "@/lib/admin-logger";
 import ModerationActions from "@/components/admin/ModerationActions";
+import ExcuseStrikeButton from "@/components/admin/ExcuseStrikeButton";
+import { getPlatformSettings } from "@/lib/platform-settings";
 
 export async function generateMetadata({
   params,
@@ -84,6 +86,10 @@ export default async function AdminUserDetailPage({
         select: {
           id: true,
           isOnboardingComplete: true,
+          strikes: {
+            include: { booking: { select: { id: true, reference: true } } },
+            orderBy: { createdAt: "desc" },
+          },
           hasVerifiedBadge: true,
           cars: {
             select: {
@@ -115,6 +121,9 @@ export default async function AdminUserDetailPage({
   if (!user) notFound();
 
   const owner = user.carOwnerProfile;
+  const { ownerStrikeLimit: strikeLimit } = await getPlatformSettings();
+  // The page already requires USER_MANAGER, which is what excusing needs.
+  const canExcuse = true;
   const subscription = owner?.subscriptions[0];
 
   // What an admin has already done to this account. Support's first question
@@ -209,6 +218,42 @@ export default async function AdminUserDetailPage({
           </Card>
         )}
       </div>
+
+      {owner && owner.strikes.length > 0 && (
+        <Card
+          title={t("strikesTitle", {
+            active: owner.strikes.filter((s) => !s.excusedAt).length,
+            limit: strikeLimit,
+          })}
+        >
+          <ul className="divide-y divide-sand text-xs">
+            {owner.strikes.map((s) => (
+              <li key={s.id} className="flex items-start justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <Link
+                    href={`/admin/bookings/${s.booking.id}`}
+                    className="text-ink no-underline hover:text-brand"
+                  >
+                    {s.booking.reference}
+                  </Link>
+                  <p className="text-ink-soft">{s.reason}</p>
+                  {s.excuseNote && (
+                    <p className="text-brand">{t("strikeExcusedNote", { note: s.excuseNote })}</p>
+                  )}
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-ink-faint">{formatDate(s.createdAt, params.locale)}</p>
+                  {s.excusedAt ? (
+                    <Badge tone="success">{t("strikeExcused")}</Badge>
+                  ) : canExcuse ? (
+                    <ExcuseStrikeButton strikeId={s.id} />
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {owner && owner.cars.length > 0 && (
         <Card title={t("theirCars")}>

@@ -51,7 +51,6 @@ interface NavItem {
 const NAV: NavItem[] = [
   { labelKey: "overview",      href: "/admin",               icon: LayoutDashboard, module: null },
   { labelKey: "finance",       href: "/admin/finance",       icon: Wallet,          module: "FINANCE_MANAGER" },
-  { labelKey: "deposits",      href: "/admin/finance/deposits", icon: ShieldCheck,  module: "DEPOSIT_MANAGER" },
   { labelKey: "disputes",      href: "/admin/disputes",      icon: Scale,           module: "BOOKING_MANAGER" },
   { labelKey: "bookings",      href: "/admin/bookings",      icon: CalendarDays,    module: "BOOKING_MANAGER" },
   { labelKey: "fleet",         href: "/admin/fleet",         icon: Car,             module: "FLEET_MANAGER" },
@@ -90,7 +89,7 @@ export default function AdminLayout({
     return roleModules.includes(item.module);
   });
 
-  // Longest matching href wins so /admin/finance/payouts highlights Finance.
+  // Longest matching href wins so /admin/finance/payments highlights Finance.
   const active =
     [...visible]
       .sort((a, b) => b.href.length - a.href.length)

@@ -41,7 +41,8 @@ export type EnumKind =
   | "disputeTypeLong"
   | "resolutionOutcome"
   | "fuelPolicyLong"
-  | "depositMovement";
+  | "depositMovement"
+  | "creditReason";
 
 /**
  * Server-side label lookup.

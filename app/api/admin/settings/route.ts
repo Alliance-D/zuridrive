@@ -43,16 +43,16 @@ const UpdateSchema = z.object({
     .int()
     .min(L.freeTierMaxListings.min)
     .max(L.freeTierMaxListings.max),
-  lateCancellationWindowHours: z
+  creditExpiryDays: z
     .number()
     .int()
-    .min(L.lateCancellationWindowHours.min)
-    .max(L.lateCancellationWindowHours.max),
-  lateCancellationFeePercent: z
+    .min(L.creditExpiryDays.min)
+    .max(L.creditExpiryDays.max),
+  ownerStrikeLimit: z
     .number()
     .int()
-    .min(L.lateCancellationFeePercent.min)
-    .max(L.lateCancellationFeePercent.max),
+    .min(L.ownerStrikeLimit.min)
+    .max(L.ownerStrikeLimit.max),
   photoRetentionDays: z
     .number()
     .int()
@@ -75,8 +75,8 @@ const LABELS: Record<string, string> = {
   largePayoutThreshold: 'Large payout threshold',
   autoPublishListings: 'Auto-publish listings',
   freeTierMaxListings: 'Free-tier listing allowance',
-  lateCancellationWindowHours: 'Late-cancellation window',
-  lateCancellationFeePercent: 'Late-cancellation fee',
+  creditExpiryDays: 'Credit expiry',
+  ownerStrikeLimit: 'Owner strike limit',
   photoRetentionDays: 'Photo retention',
   ownerConfirmWindowHours: 'Owner confirmation window',
   autoCompleteHours: 'Auto-complete window',
