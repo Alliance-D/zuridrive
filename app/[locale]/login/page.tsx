@@ -265,10 +265,10 @@ export default function LoginPage() {
             <>
               {phoneStep === "enterPhone" ? (
                 <div>
-                  <label className="input-label">{t("phoneNumber")}</label>
+                  <label htmlFor="login-phone" className="input-label">{t("phoneNumber")}</label>
                   <div className="relative">
                     <Phone size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
-                    <input
+                    <input id="login-phone"
                       type="tel"
                       className="input pl-11"
                       placeholder={t("phonePlaceholder")}
@@ -283,10 +283,10 @@ export default function LoginPage() {
                   </p>
 
                   <div className="mt-4">
-                    <label className="input-label">{t("password")}</label>
+                    <label htmlFor="login-password" className="input-label">{t("password")}</label>
                     <div className="relative">
                       <Lock size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
-                      <input
+                      <input id="login-password"
                         type={showPassword ? "text" : "password"}
                         className="input px-11"
                         placeholder={t("passwordPlaceholder")}
@@ -331,8 +331,8 @@ export default function LoginPage() {
                     <ArrowLeft size={14} /> {t("changeNumber")}
                   </button>
 
-                  <label className="input-label">{t("sixDigitCode")}</label>
-                  <input
+                  <label htmlFor="login-code" className="input-label">{t("sixDigitCode")}</label>
+                  <input id="login-code"
                     type="text"
                     inputMode="numeric"
                     className="input text-fluid-xl text-center font-mono tracking-[0.3em]"
@@ -377,10 +377,10 @@ export default function LoginPage() {
           {mode === "email" && (
             <div>
               <div className="mb-4">
-                <label className="input-label">{t("emailAddress")}</label>
+                <label htmlFor="login-email" className="input-label">{t("emailAddress")}</label>
                 <div className="relative">
                   <Mail size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
-                  <input
+                  <input id="login-email"
                     type="email"
                     className="input pl-11"
                     placeholder={t("emailPlaceholder")}
@@ -392,9 +392,9 @@ export default function LoginPage() {
               </div>
 
               <div className="mb-5">
-                <label className="input-label">{t("password")}</label>
+                <label htmlFor="login-email-password" className="input-label">{t("password")}</label>
                 <div className="relative">
-                  <input
+                  <input id="login-email-password"
                     type={showPassword ? "text" : "password"}
                     className="input pr-12"
                     placeholder={t("passwordPlaceholder")}

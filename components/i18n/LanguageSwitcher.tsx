@@ -15,7 +15,7 @@
 
 import { useState, useTransition } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Globe, Check, ChevronDown } from "lucide-react";
 import {
   routing,
@@ -27,6 +27,7 @@ import { LOCALE_COOKIE, LANG_ASKED_COOKIE } from "@/lib/locale-cookie";
 
 export default function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
   const locale = useLocale() as Locale;
+  const tl = useTranslations("language");
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -61,13 +62,17 @@ export default function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
       <button
         onClick={() => setOpen((o) => !o)}
         disabled={pending}
-        aria-label={`Change language. Current: ${LOCALE_LABELS[locale]}`}
+        // No aria-label: it replaced the visible "EN" with a different name,
+        // which fails WCAG 2.5.3 (a voice user says what they see). The
+        // visible code plus hidden text gives "EN, change language".
+        aria-expanded={open}
         className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-60 ${
           dark ? "text-white/85 hover:bg-white/10" : "text-ink-muted hover:bg-sand"
         }`}
       >
-        <Globe className="h-4 w-4" />
+        <Globe className="h-4 w-4" aria-hidden />
         <span className="uppercase">{locale}</span>
+        <span className="sr-only">, {tl("change")}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
         />

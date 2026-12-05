@@ -101,7 +101,14 @@
     "fuelFullToFullFee": "Pick up with a full tank. Return with a full tank. A refueling fee of {amount} applies if returned below full.",
     "fuelSameLevel": "Return the car at the same fuel level you picked it up at.",
     "fuelFreeTank": "Owner provides a full tank. Return at any fuel level, no charges.",
-    "fuelOwnerHandles": "Fuel is managed separately between you and the owner. Ask for details."
+    "fuelOwnerHandles": "Fuel is managed separately between you and the owner. Ask for details.",
+    "quickPaymentDirect": "You pay the owner at pickup, by MoMo or cash",
+    "quickDepositDirect": "Any deposit is paid to the owner at pickup and returned by them after the trip",
+    "galleryCount": "{count, plural, one {# photo} other {# photos}}",
+    "galleryShowPhoto": "Show photo {n} of {total}",
+    "galleryClose": "Close photos",
+    "galleryPrevious": "Previous photo",
+    "galleryNext": "Next photo"
   },
   "booking": {
     "configure": "Configure",
@@ -231,7 +238,7 @@
     "reference": "Reference: {digest}"
   },
   "footer": {
-    "tagline": "Rwanda's premier car rental marketplace. Verified cars, transparent pricing, seamless booking.",
+    "tagline": "A car rental marketplace for Rwanda. Verified cars, clear prices, simple booking.",
     "contact": "Contact",
     "renters": "Renters",
     "carOwners": "Car Owners",
@@ -506,7 +513,9 @@
     "couldntSave": "We couldn't save that. Please try again.",
     "languageTitle": "Language",
     "languageHint": "The language we write to you in, including text messages.",
-    "languageSaved": "Language saved"
+    "languageSaved": "Language saved",
+    "photoReminderPre": "Take your pre-trip photos before the trip starts",
+    "photoReminderPost": "Take your return photos when you hand the car back"
   },
   "owner": {
     "overview": "Overview",
@@ -781,7 +790,7 @@
     "carsCount": "Cars ({count})",
     "noListingsWaiting": "No listings waiting for review.",
     "noCarsInState": "No cars in this state.",
-    "featured": "featured",
+    "featured": "Featured",
     "seatCount": "{count, plural, =1 {# seat} other {# seats}}",
     "perDay": "{amount}/day",
     "noPricing": "no pricing",
@@ -1090,7 +1099,11 @@
     "uploadFailed": "Upload failed.",
     "submitError": "We couldn't submit that.",
     "payAmount": "Pay {amount}",
-    "forThirtyDays": "{amount} for 30 days"
+    "forThirtyDays": "{amount} for 30 days",
+    "freeForThirtyDays": "Free for 30 days. No payment needed.",
+    "activateFree": "Start this plan",
+    "active": "{plan} is active.",
+    "activeRelisted": "{plan} is active. {count, plural, one {# of your cars is} other {# of your cars are}} back online."
   },
   "ownerProfile": {
     "yourDetails": "Your details",
@@ -1186,7 +1199,7 @@
     "step3Body": "Meet your owner, do a quick walk-around, upload condition photos, and you're off.",
     "fullGuide": "Full guide",
     "whyZuriDrive": "Why ZuriDrive",
-    "builtForRwanda": "Built for Rwanda. Trusted by thousands.",
+    "builtForRwanda": "Built for Rwanda.",
     "prop1Title": "Verified Cars & Owners",
     "prop1Body": "Every car and owner is reviewed before going live. You rent with confidence, every time.",
     "prop2Title": "Confirmed in Minutes",
@@ -1201,7 +1214,7 @@
     "prop6Body": "Condition photos, fuel policies, and dispute resolution. Every trip is fully documented.",
     "forCarOwners": "For car owners",
     "earnsWhileYouSleep": "Your car earns while you sleep.",
-    "ownerPitch": "List your car on ZuriDrive and connect with renters across Rwanda. You control availability, pricing, and pickup locations. We collect the payment, hold the damage deposit, and keep a photo record of every trip. You keep 80% of every booking.",
+    "ownerPitch": "List your car on ZuriDrive and connect with renters across Rwanda. You control availability, pricing and pickup locations. Renters pay you at pickup, any deposit goes to you, and every trip has a photo record of the car's condition.",
     "youKeep": "You keep of every booking",
     "startEarning": "Start earning today",
     "learnMore": "Learn more",
@@ -1986,7 +1999,21 @@
     "requiredProgress": "{done} of {total} required photos",
     "uploadHint": "or drag & drop · JPG, PNG, WebP · max 10MB",
     "notUploaded": "{label}: Not uploaded",
-    "conditionPhoto": "Condition photo"
+    "conditionPhoto": "Condition photo",
+    "optional": "Optional",
+    "preTripTitle": "Pre-trip photos",
+    "postTripTitle": "Post-trip photos",
+    "refuelFeeBelowLevel": "A refuelling fee of {amount} applies if the car is returned below this level.",
+    "includeGaugePhoto": "Please include a clear photo of the fuel gauge.",
+    "fuelGaugeGuide": "Take a clear, well-lit photo of the fuel gauge on the dashboard. It is the evidence if there is a disagreement about fuel at return.",
+    "refuelFeeIfChanged": "A refuelling fee of {amount} applies if the level changes.",
+    "enlargePhoto": "Enlarge photo",
+    "removePhoto": "Remove photo",
+    "notesPlaceholderFuel": "e.g. Half tank, needle on ½",
+    "notesPlaceholder": "e.g. Scratch on the left door, already there",
+    "submitPhotos": "Submit photos",
+    "requiredRemaining": "{count, plural, one {# required photo left} other {# required photos left}}",
+    "uploadFailed": "Upload failed. Please try again."
   },
   "carForm": {
     "earningsPreviewTitle": "On a 3-day in-city booking you'd receive",
@@ -2083,7 +2110,8 @@
     "noPhotosYet": "No photos yet. A listing without photos will not get booked.",
     "addAPhoto": "Add a photo",
     "photosUnder5mb": "Photos must be under 5 MB.",
-    "draftSaved": "Draft saved at {time}. You can close this and come back."
+    "draftSaved": "Draft saved at {time}. You can close this and come back.",
+    "photosSubtitle": "At least {count}. The first one becomes your cover image."
   },
   "about": {
     "metaTitle": "About",

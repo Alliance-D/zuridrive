@@ -138,13 +138,13 @@ export default function ReviewForm({
       </div>
 
       <div className="rounded-2xl bg-white p-5 shadow-sm">
-        <label className="mb-1 block text-sm font-medium text-ink">
+        <label htmlFor="reviewform-field-1" className="mb-1 block text-sm font-medium text-ink">
           {t("anythingElse")}
         </label>
         <p className="mb-2 text-[11px] text-ink-faint">
           What would you tell a friend about this car and owner?
         </p>
-        <textarea
+        <textarea id="reviewform-field-1"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           rows={4}

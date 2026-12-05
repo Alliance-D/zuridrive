@@ -20,6 +20,10 @@ import {
   SubNav,
 } from "@/components/admin/ui";
 import ModerationActions from "@/components/admin/ModerationActions";
+import {
+  carModerationActions as actionsFor,
+  carModerationEndpoint,
+} from "@/lib/admin/car-moderation";
 import type { CarStatus, Prisma } from "@prisma/client";
 import { Car, Star, Search } from "lucide-react";
 
@@ -215,7 +219,7 @@ export default async function AdminFleetPage({
 
                   <div className="w-full lg:w-auto">
                     <ModerationActions
-                      endpoint={`/api/admin/cars/${car.id}`}
+                      endpoint={carModerationEndpoint(car.id)}
                       actions={actionsFor(car.status, car.isFeatured, t)}
                     />
                   </div>
@@ -227,50 +231,4 @@ export default async function AdminFleetPage({
       </Card>
     </div>
   );
-}
-
-// The translator is passed in: this is a module-level function, so it has no
-// hook context and no request locale of its own.
-function actionsFor(
-  status: CarStatus,
-  isFeatured: boolean,
-  t: (key: string) => string,
-) {
-  if (status === "PENDING_APPROVAL") {
-    return [
-      { id: "approve", label: t("approve"), tone: "primary" as const },
-      {
-        id: "reject",
-        label: t("reject"),
-        tone: "danger" as const,
-        needsReason: true,
-        reasonPlaceholder: t("rejectReason"),
-      },
-    ];
-  }
-
-  if (status === "LIVE") {
-    return [
-      isFeatured
-        ? { id: "unfeature", label: t("unfeature") }
-        : { id: "feature", label: t("feature") },
-      {
-        id: "suspend",
-        label: t("suspend"),
-        tone: "danger" as const,
-        needsReason: true,
-        reasonPlaceholder: t("suspendCarReason"),
-        warning: t("suspendCarWarning"),
-      },
-    ];
-  }
-
-  if (status === "SUSPENDED") {
-    return [
-      { id: "reinstate", label: t("reinstate"), tone: "primary" as const },
-    ];
-  }
-
-  // DRAFT — the owner is still editing; nothing to moderate.
-  return [];
 }

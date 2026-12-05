@@ -47,11 +47,14 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-        <Icon className="h-3.5 w-3.5 text-brand" />
-        {label}
+      {/* Control inside the label, so it is named for screen readers. */}
+      <label className="block">
+        <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          <Icon className="h-3.5 w-3.5 text-brand" />
+          {label}
+        </span>
+        {children}
       </label>
-      {children}
       {error && (
         <p className="mt-1 flex items-center gap-1 text-xs text-red-600">
           <AlertCircle className="h-3 w-3 flex-shrink-0" />

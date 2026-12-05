@@ -1,5 +1,7 @@
 // Input Component
 
+import { useId } from "react";
+
 interface InputProps {
   label?: string;
   error?: string;
@@ -7,10 +9,13 @@ interface InputProps {
 }
 
 export function Input({ label, error, ...props }: InputProps) {
+  // Unique per use; a caller's own id wins.
+  const generated = useId();
+  const id = (props.id as string | undefined) ?? generated;
   return (
     <div>
       {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
           {label}
         </label>
       )}
@@ -19,6 +24,7 @@ export function Input({ label, error, ...props }: InputProps) {
           error ? "border-red-500" : "border-gray-300"
         }`}
         {...props}
+        id={id}
       />
       {error && <p className="text-red-600 text-sm mt-1">{error}</p>}
     </div>

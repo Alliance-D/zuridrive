@@ -292,10 +292,15 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-ink-muted">
-        {label}
+      {/* The control sits inside the label, which names it for screen
+          readers. A sibling label with no htmlFor named nothing, so these
+          fields were read out without a name. */}
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-ink-muted">
+          {label}
+        </span>
+        {children}
       </label>
-      {children}
       {error && <p className="mt-1 text-xs text-danger-strong">{error}</p>}
     </div>
   );

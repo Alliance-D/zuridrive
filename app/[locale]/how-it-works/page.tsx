@@ -242,7 +242,7 @@ export default async function HowItWorksPage({
                     key={row.key}
                     className="rounded-2xl border border-white/[0.12] bg-white/[0.08] p-4"
                   >
-                    <p className="mb-2 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/50">
+                    <p className="mb-2 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/75">
                       {t(`${row.key}Label`)}
                     </p>
                     {/* row.color varies per row (accent / white / dimmed), so it
@@ -253,7 +253,7 @@ export default async function HowItWorksPage({
                     >
                       {t(`${row.key}Pct`)}
                     </p>
-                    <p className="text-fluid-xs text-white/50">{t(`${row.key}Note`)}</p>
+                    <p className="text-fluid-xs text-white/75">{t(`${row.key}Note`)}</p>
                   </div>
                 ))}
               </div>

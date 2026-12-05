@@ -103,12 +103,29 @@ export async function getOwnerAllowance(
   ownerProfileId: string,
   db: Db = prisma,
 ): Promise<OwnerAllowance> {
+  // A live plan if there is one, otherwise the most recent LAPSED one.
+  //
+  // This used to take any row ordered by status, and Postgres orders an enum
+  // by declaration (ACTIVE, LAPSED, CANCELLED, TRIAL, PENDING_PAYMENT). So an
+  // owner whose MoMo attempt failed had only a PENDING_PAYMENT row and was
+  // told "your Basic plan has lapsed" for a plan never paid for, and a TRIAL
+  // sorted behind an old CANCELLED row and was not counted at all.
   const [subscription, used, settings] = await Promise.all([
-    db.ownerSubscription.findFirst({
-      where: { ownerId: ownerProfileId },
-      include: { plan: true },
-      orderBy: [{ status: "asc" }, { startedAt: "desc" }],
-    }),
+    db.ownerSubscription
+      .findFirst({
+        where: { ownerId: ownerProfileId, status: { in: ["ACTIVE", "TRIAL"] } },
+        include: { plan: true },
+        orderBy: { expiresAt: "desc" },
+      })
+      .then(
+        (live) =>
+          live ??
+          db.ownerSubscription.findFirst({
+            where: { ownerId: ownerProfileId, status: "LAPSED" },
+            include: { plan: true },
+            orderBy: { expiresAt: "desc" },
+          }),
+      ),
     db.car.count({
       where: { ownerId: ownerProfileId, status: { not: "DRAFT" } },
     }),
@@ -420,10 +437,12 @@ export async function getCommissionRateForOwner(
   countryCode?: string,
 ): Promise<number> {
   const [subscription, settings, country] = await Promise.all([
+    // Live plans only — see getOwnerAllowance for why ordering by status was
+    // wrong (TRIAL sorts after CANCELLED).
     db.ownerSubscription.findFirst({
-      where: { ownerId: ownerProfileId },
+      where: { ownerId: ownerProfileId, status: { in: ["ACTIVE", "TRIAL"] } },
       include: { plan: true },
-      orderBy: [{ status: "asc" }, { startedAt: "desc" }],
+      orderBy: { expiresAt: "desc" },
     }),
     getPlatformSettings(),
     countryCode

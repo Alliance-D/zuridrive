@@ -8,6 +8,7 @@
 // =============================================================================
 
 import { useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import type { CarPhoto } from "@prisma/client";
@@ -18,6 +19,7 @@ interface CarGalleryProps {
 }
 
 export default function CarGallery({ photos, carName }: CarGalleryProps) {
+  const t = useTranslations("carDetail");
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -71,8 +73,8 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
             onClick={(e) => { e.stopPropagation(); setLightboxOpen(true); }}
             className="absolute right-4 top-4 flex cursor-pointer items-center gap-1.5 rounded-2xl border-none bg-black/50 p-2 font-mono text-fluid-xs text-white backdrop-blur-[8px]"
           >
-            <Maximize2 size={14} />
-            {photos.length} photos
+            <Maximize2 size={14} aria-hidden />
+            {t("galleryCount", { count: photos.length })}
           </button>
 
           {/* Arrow buttons */}
@@ -88,6 +90,9 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
             {photos.slice(0, 8).map((_, i) => (
               <button
                 key={i}
+                type="button"
+                aria-label={t("galleryShowPhoto", { n: i + 1, total: photos.length })}
+                aria-current={i === activeIndex ? "true" : undefined}
                 onClick={(e) => { e.stopPropagation(); setActiveIndex(i); }}
                 className={`h-1.5 cursor-pointer rounded-[3px] border-none p-0 transition-all duration-[250ms] ${
                   i === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/40"
@@ -103,6 +108,9 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
             {photos.map((photo, i) => (
               <button
                 key={photo.id}
+                type="button"
+                aria-label={t("galleryShowPhoto", { n: i + 1, total: photos.length })}
+                aria-current={i === activeIndex ? "true" : undefined}
                 onClick={() => setActiveIndex(i)}
                 className={`relative h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded border-2 bg-none p-0 transition-all ${
                   i === activeIndex
@@ -112,7 +120,7 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
               >
                 <Image
                   src={photo.url}
-                  alt={`${carName} thumbnail ${i + 1}`}
+                  alt=""
                   fill
                   className="object-cover"
                   sizes="80px"
@@ -134,6 +142,8 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
         >
           {/* Close */}
           <button
+            type="button"
+            aria-label={t("galleryClose")}
             onClick={() => setLightboxOpen(false)}
             className="absolute right-5 top-5 z-[1] cursor-pointer rounded-2xl border-none bg-white/10 p-2 text-white"
           >
@@ -175,11 +185,13 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
 function GalleryArrow({
   direction, onClick, large = false,
 }: { direction: "left" | "right"; onClick: (e: React.MouseEvent) => void; large?: boolean }) {
+  const t = useTranslations("carDetail");
   const isLeft = direction === "left";
   return (
     <button
+      type="button"
       onClick={onClick}
-      aria-label={isLeft ? "Previous photo" : "Next photo"}
+      aria-label={isLeft ? t("galleryPrevious") : t("galleryNext")}
       // Hover was two handlers writing to element.style; hover: does it in CSS.
       className={`absolute top-1/2 z-[2] flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-none bg-black/50 text-white backdrop-blur-[8px] transition-colors hover:bg-black/75 ${
         isLeft ? "left-4" : "right-4"

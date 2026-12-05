@@ -13,7 +13,7 @@
 import type { BookingFormUpdater } from './BookingWizard'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Upload, Check, User, Phone, Mail, FileText, CreditCard } from 'lucide-react'
 import { hasContactDetails } from '@/lib/contact-detection'
 
@@ -214,15 +214,17 @@ interface FormFieldProps {
 }
 
 function FormField({ label, icon: Icon, value, onChange, placeholder, type = 'text', error, locked }: FormFieldProps) {
+  // Several of these render on one form, so the id has to be unique per use.
+  const id = useId()
   return (
     <div>
-      <label className="block text-sm font-medium text-stone-700 mb-1.5">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium text-stone-700 mb-1.5">{label}</label>
       <div className="relative">
         <Icon
           size={15}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
         />
-        <input
+        <input id={id}
           type={type}
           value={value}
           onChange={(e) => !locked && onChange(e.target.value)}

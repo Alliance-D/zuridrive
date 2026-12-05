@@ -90,8 +90,16 @@ describe("activating trips", () => {
     expect(await prisma.notification.count({ where: { type: "PRE_TRIP_PHOTO_REMINDER" } })).toBe(2);
   });
 
-  it("starts the trip anyway after the grace period, so nothing is stranded", async () => {
-    const { booking } = await tripStarted(hoursAgo(7));
+  it("keeps waiting through the pickup day, not just until 06:00", async () => {
+    // startDate is midnight; 10:00 on the pickup day is a normal handover time.
+    const { booking } = await tripStarted(hoursAgo(10));
+
+    await run();
+    expect(await status(booking.id)).toBe("CONFIRMED");
+  });
+
+  it("starts the trip anyway once the pickup day is over, so nothing is stranded", async () => {
+    const { booking } = await tripStarted(hoursAgo(25));
 
     await run();
     expect(await status(booking.id)).toBe("ACTIVE");

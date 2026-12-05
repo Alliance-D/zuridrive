@@ -9,7 +9,7 @@
 
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { MapPin, Calendar, Car, Search } from "lucide-react";
 
 type RentalType = "day" | "week" | "month";
@@ -40,7 +40,6 @@ export default function HeroSearch({
   neighborhoods?: Neighborhood[];
 }) {
   const t = useTranslations("home");
-  const locale = useLocale();
   const router = useRouter();
   const [location, setLocation] = useState("");
   const [rentalType, setRentalType] = useState<RentalType>("day");
@@ -53,7 +52,8 @@ export default function HeroSearch({
     if (rentalType) params.set("type", rentalType);
     if (startDate) params.set("from", startDate);
     if (endDate) params.set("to", endDate);
-    router.push(`/${locale}/cars?${params.toString()}`);
+    // The router from @/i18n/navigation adds the locale itself.
+    router.push(`/cars?${params.toString()}`);
   };
 
   return (
@@ -144,10 +144,13 @@ export default function HeroSearch({
 
         {/* Search button */}
         <button
+          type="button"
           onClick={handleSearch}
+          // The text is hidden on phones, which left an unnamed icon button.
+          aria-label={t("search")}
           className="btn btn-accent whitespace-nowrap px-6 py-3"
         >
-          <Search size={16} />
+          <Search size={16} aria-hidden />
           <span className="hide-mobile">{t("search")}</span>
         </button>
       </div>

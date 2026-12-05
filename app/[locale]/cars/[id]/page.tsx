@@ -438,6 +438,7 @@ function OwnerStat({ icon, label }: { icon: React.ReactNode; label: string }) {
 // Desktop booking widget — mirrored in the booking flow (Step 3)
 async function BookingWidget({ car, locale }: { locale: string; car: Parameters<typeof CarDetailPage>[0]["params"] extends { id: string } ? Awaited<ReturnType<typeof getCar>> : never }) {
   const t = await getTranslations({ locale, namespace: "carDetail" });
+  const directSettlement = getDepositCopy().heldBy === "owner";
   if (!car) return null;
   const pricing = car.pricing;
 
@@ -465,9 +466,18 @@ async function BookingWidget({ car, locale }: { locale: string; car: Parameters<
 
       {/* Quick facts */}
       <div className="mt-5 flex flex-col gap-3 border-t border-sand-light pt-5">
-        <QuickFact icon={<Shield size={14} />} text={t("quickPayment")} />
+        {/* While ZuriDrive takes no payments the renter pays the owner, and
+            the owner holds any deposit — the platform-held wording said the
+            opposite of the Damage Deposit section on the same page. */}
+        <QuickFact
+          icon={<Shield size={14} />}
+          text={t(directSettlement ? "quickPaymentDirect" : "quickPayment")}
+        />
         <QuickFact icon={<Clock size={14} />} text={t("quickConfirm")} />
-        <QuickFact icon={<ChevronRight size={14} />} text={t("quickDeposit")} />
+        <QuickFact
+          icon={<ChevronRight size={14} />}
+          text={t(directSettlement ? "quickDepositDirect" : "quickDeposit")}
+        />
       </div>
     </div>
   );

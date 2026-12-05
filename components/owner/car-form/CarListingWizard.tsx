@@ -248,9 +248,12 @@ export default function CarListingWizard({
     if (files.length === 0) return;
 
     setUploading(true);
+    // Counted here rather than read from `form`, which is the value from
+    // before this handler started and does not grow as photos are added.
+    let count = form.photos.length;
     try {
       for (const file of files) {
-        if (form.photos.length >= 12) break;
+        if (count >= 12) break;
 
         const fd = new FormData();
         fd.append("file", file);
@@ -268,6 +271,16 @@ export default function CarListingWizard({
           ...f,
           photos: [...f.photos, { url: data.url, publicId: data.publicId ?? "" }],
         }));
+        count++;
+        // "Add at least 3 photos" stayed up after the third one arrived,
+        // because nothing cleared it until the owner pressed Continue again.
+        if (count >= MIN_PHOTOS) {
+          setErrors((prev) => {
+            const next = { ...prev };
+            delete next.photos;
+            return next;
+          });
+        }
       }
     } catch {
       setErrors((prev) => ({ ...prev, photos: t("uploadFailedRetry") }));
@@ -514,7 +527,7 @@ export default function CarListingWizard({
           <div className="space-y-4">
             <StepHeader
               title={t("addPhotos")}
-              subtitle={`At least ${MIN_PHOTOS}. The first one becomes your cover image.`}
+              subtitle={t("photosSubtitle", { count: MIN_PHOTOS })}
             />
 
             {form.photos.length > 0 && (
@@ -862,10 +875,15 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-ink-muted">
-        {label}
+      {/* The control sits inside the label, which names it for screen
+          readers. A sibling label with no htmlFor named nothing, so these
+          fields were read out without a name. */}
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-ink-muted">
+          {label}
+        </span>
+        {children}
       </label>
-      {children}
       {error && <ErrorText>{error}</ErrorText>}
     </div>
   );

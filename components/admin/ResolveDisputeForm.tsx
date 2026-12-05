@@ -173,14 +173,14 @@ export default function ResolveDisputeForm({
       {/* Split allocation */}
       {outcome === "SPLIT" && depositAmount > 0 && (
         <div className="rounded-xl bg-bone p-3">
-          <label className="mb-1 block text-xs font-medium text-ink-muted">
+          <label htmlFor="resolvedisputeform-field-1" className="mb-1 block text-xs font-medium text-ink-muted">
             {t("amountToClient")}
           </label>
           <div className="relative max-w-xs">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint">
               {currencyCode}
             </span>
-            <input
+            <input id="resolvedisputeform-field-1"
               value={clientAmount}
               onChange={(e) =>
                 setClientAmount(e.target.value.replace(/[^\d]/g, ""))
@@ -222,10 +222,10 @@ export default function ResolveDisputeForm({
       )}
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-ink-muted">
+        <label htmlFor="resolvedisputeform-field-2" className="mb-1 block text-xs font-medium text-ink-muted">
           {t("yourDecision")}
         </label>
-        <textarea
+        <textarea id="resolvedisputeform-field-2"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={4}

@@ -144,7 +144,8 @@ export async function activateSubscription(
 export async function beginSubscriptionPurchase(
   ownerProfileId: string,
   planId: string,
-  method: "MTN_MOMO" | "BANK_TRANSFER",
+  // null for a plan priced at 0 — nothing is paid, so there is no method.
+  method: "MTN_MOMO" | "BANK_TRANSFER" | null,
 ): Promise<{ id: string; priceMonthly: number; planName: string }> {
   const plan = await prisma.subscriptionPlan.findFirst({
     where: { id: planId, isActive: true },

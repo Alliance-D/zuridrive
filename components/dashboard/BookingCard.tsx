@@ -98,15 +98,18 @@ export default function BookingCard({
   const days = dayCount(startDate, endDate);
 
   // When should we show the photo reminder banner?
-  const showPhotoReminder =
-    (status === "CONFIRMED"  && preTripPhotoPending)  ||
-    (status === "ACTIVE"     && preTripPhotoPending)  ||
-    (status === "COMPLETED"  && postTripPhotoPending);
-
+  //
+  // Pre-trip photos before the trip starts; return photos once the trip is
+  // due back. A COMPLETED trip used to say "post-trip photos pending" for
+  // ever — it is over, and there is nothing left to ask the renter for.
+  const dueBack = new Date(endDate).getTime() <= Date.now();
   const photoReminderText =
-    status === "COMPLETED"
-      ? "Post-trip photos pending — upload before they're due"
-      : "Pre-trip photos needed before your trip starts";
+    status === "CONFIRMED" && preTripPhotoPending
+      ? t("photoReminderPre")
+      : status === "ACTIVE" && dueBack && postTripPhotoPending
+        ? t("photoReminderPost")
+        : null;
+  const showPhotoReminder = photoReminderText !== null;
 
   return (
     <Link

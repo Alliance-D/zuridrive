@@ -272,7 +272,7 @@ export function BookingWizard({
     }
 
     if (step === 3) {
-      if (form.paymentMethod === 'MTN_MOMO' && !form.momoPhone.trim()) {
+      if (PAYMENTS_LIVE && form.paymentMethod === 'MTN_MOMO' && !form.momoPhone.trim()) {
         errs.momoPhone = 'Please enter your MTN MoMo phone number.'
       }
     }
@@ -337,6 +337,17 @@ export function BookingWizard({
 
       setBookingId(bookingData.bookingId)
       setPaymentId(bookingData.paymentId)
+
+      // With payments switched off the booking is already with the owner
+      // (AWAITING_OWNER_CONFIRMATION) and there is nothing to charge. Asking
+      // the server to start a MoMo payment here failed with "already
+      // processed" and left the renter on step 3 with a booking they could
+      // not see. Go straight to the confirmation, which explains direct
+      // settlement.
+      if (!PAYMENTS_LIVE) {
+        router.push(`/book/${car.id}/confirmation?bookingId=${bookingData.bookingId}`)
+        return
+      }
 
       // 2. Initiate MoMo payment if that method selected
       if (form.paymentMethod === 'MTN_MOMO') {

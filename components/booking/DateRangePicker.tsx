@@ -87,7 +87,7 @@ export function DateRangePicker({
       <div className="grid grid-cols-2 gap-4">
         {/* Pickup date */}
         <div>
-          <label className="block text-sm font-medium text-stone-700 mb-1.5">
+          <label htmlFor="daterangepicker-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
             {t("pickupDate")}
           </label>
           <div className="relative">
@@ -95,7 +95,7 @@ export function DateRangePicker({
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
             />
-            <input
+            <input id="daterangepicker-field-1"
               type="date"
               value={toInputValue(startDate)}
               min={todayStr}
@@ -112,7 +112,7 @@ export function DateRangePicker({
 
         {/* Return date */}
         <div>
-          <label className="block text-sm font-medium text-stone-700 mb-1.5">
+          <label htmlFor="daterangepicker-field-2" className="block text-sm font-medium text-stone-700 mb-1.5">
             {t("returnDate")}
           </label>
           <div className="relative">
@@ -120,7 +120,7 @@ export function DateRangePicker({
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
             />
-            <input
+            <input id="daterangepicker-field-2"
               type="date"
               value={toInputValue(endDate)}
               min={minEndDate ? toInputValue(minEndDate) : todayStr}

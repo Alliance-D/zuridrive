@@ -9,6 +9,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
+import { paymentsEnabledClient } from '@/lib/deposit-copy'
 
 // labelKey, not label — this is module scope, where no translator exists.
 const TIMELINE_STEPS = [
@@ -52,10 +53,16 @@ export function BookingStatusTimeline({ status }: BookingStatusTimelineProps) {
     )
   }
 
+  // While ZuriDrive takes no payments a booking goes straight to the owner,
+  // so a "Payment" step is a step nobody ever takes. Drop it, and keep the
+  // remaining steps' positions in STATUS_ORDER.
+  const offset = paymentsEnabledClient() ? 0 : 1
+  const steps = TIMELINE_STEPS.slice(offset)
+
   return (
     <div className="flex items-center gap-0">
-      {TIMELINE_STEPS.map((step, index) => {
-        const stepOrder = index
+      {steps.map((step, index) => {
+        const stepOrder = index + offset
         const isCompleted = stepOrder < currentOrder
         const isActive = stepOrder === currentOrder
         const isFuture = stepOrder > currentOrder

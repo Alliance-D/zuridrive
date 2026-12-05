@@ -226,11 +226,11 @@ export default function BroadcastForm({
       <section className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-sm font-semibold text-ink">Message</h2>
 
-        <label className="mb-1 block text-xs font-medium text-ink-muted">
+        <label htmlFor="broadcastform-field-1" className="mb-1 block text-xs font-medium text-ink-muted">
           {t("title")}{" "}
           <span className="text-ink-faint">{t("titleInAppOnly")}</span>
         </label>
-        <input
+        <input id="broadcastform-field-1"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={120}
@@ -238,10 +238,10 @@ export default function BroadcastForm({
           className="mb-3 w-full rounded-lg border border-sand-dark px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/20"
         />
 
-        <label className="mb-1 block text-xs font-medium text-ink-muted">
+        <label htmlFor="broadcastform-field-2" className="mb-1 block text-xs font-medium text-ink-muted">
           {t("message")}
         </label>
-        <textarea
+        <textarea id="broadcastform-field-2"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={4}

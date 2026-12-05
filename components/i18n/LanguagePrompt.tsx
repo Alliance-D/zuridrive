@@ -36,6 +36,9 @@ const OFFER: Record<Locale, string> = {
   fr: "Afficher cette page en français ?",
 };
 
+/** Areas with their own header, where the bar would cover it. */
+const APP_AREAS = ["/owner", "/admin", "/dashboard", "/book"];
+
 export default function LanguagePrompt() {
   const locale = useLocale() as Locale;
   const pathname = usePathname();
@@ -91,6 +94,15 @@ export default function LanguagePrompt() {
   }
 
   if (!suggest) return null;
+
+  // Public pages only. The bar is positioned under the public navbar, and the
+  // owner, admin and renter areas and the checkout have their own headers of a
+  // different height: there it covered the page title, the first menu item
+  // and the renter's tabs, which could not be clicked until it was closed.
+  // Signed-in people have the switcher and the language on their profile.
+  if (APP_AREAS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return null;
+  }
 
   return (
     // Sits below the fixed navbar rather than in normal flow at the top of the

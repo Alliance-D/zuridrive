@@ -29,7 +29,7 @@ export function FileUpload({
   return (
     <div>
       {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 mb-2">
           {label}
         </label>
       )}

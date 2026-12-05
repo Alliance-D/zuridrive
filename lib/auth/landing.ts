@@ -67,9 +67,21 @@ export function resolveLandingPath(
 
   if (!requested) return home;
 
+  // Done before the checks below, so "/en//evil.test" cannot become
+  // "//evil.test" after they have passed.
+  //
+  // The caller pushes the result through the router from @/i18n/navigation,
+  // which adds the locale itself. Links built by loginPath() and the
+  // middleware's callbackUrl already carry one, which produced /en/en/admin.
+  // Stripping it here also makes the role check below see "/admin" rather
+  // than "/en/admin", which it would have waved through as a public page.
+  requested = requested.replace(/^\/(?:en|rw|sw|fr)(?=\/|\?|#|$)/, "") || "/";
+
   // Must be a relative path. "//evil.test" and "https://evil.test" are both
   // rejected — the first is protocol-relative and browsers treat it as absolute.
-  if (!requested.startsWith("/") || requested.startsWith("//")) return home;
+  // Browsers also read "/\evil.test" as protocol-relative, so a backslash in
+  // second place is refused the same way.
+  if (!requested.startsWith("/") || /^\/[\\/]/.test(requested)) return home;
 
   // Never bounce someone back to the login screen they just left.
   if (requested.startsWith("/login") || requested.startsWith("/signup")) {

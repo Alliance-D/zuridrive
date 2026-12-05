@@ -189,10 +189,10 @@ export function LocationPicker({
       {activeTab === 'custom' && (
         <div className="space-y-3">
           <div>
-            <label className="block text-sm font-medium text-stone-700 mb-1.5">
+            <label htmlFor="locationpicker-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
               {t('describePickup')}
             </label>
-            <textarea
+            <textarea id="locationpicker-field-1"
               value={customText}
               onChange={(e) => onCustomText(e.target.value)}
               placeholder={t("phCustomLocation")}
@@ -205,11 +205,6 @@ export function LocationPicker({
             />
           </div>
 
-          {/* Map pin is always optional */}
-          <p className="text-xs text-stone-400 flex items-center gap-1.5">
-            <MapPin size={11} />
-            Need to add a map pin? You can do this after booking from your dashboard.
-          </p>
         </div>
       )}
     </div>

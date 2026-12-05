@@ -15,9 +15,14 @@
  * for them and whoever has not uploaded is reminded in-app. It does not wait
  * forever: returning the car, completing the trip and paying the owner all
  * hang off ACTIVE, and a handover that happened without the app must not
- * strand the booking. After PHOTO_GRACE_HOURS the trip starts regardless —
+ * strand the booking. Once the pickup day is over the trip starts regardless —
  * without the photos, which is the renter's and owner's loss of evidence, not
  * a reason to hold the owner's money.
+ *
+ * Bookings store a pickup DATE, not a time: startDate is midnight at the
+ * start of that day. The wait used to be 6 hours from startDate, so it ran
+ * out at 06:00 on the pickup day — before almost any handover — and the gate
+ * never really held a trip. It now lasts the whole pickup day.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -28,8 +33,11 @@ import { NotificationType } from '@prisma/client'
 
 const CRON_SECRET = process.env.CRON_SECRET!
 
-/** How long after the start time a trip waits for pre-trip photos. */
-const PHOTO_GRACE_HOURS = 6
+/**
+ * How long after startDate (midnight, start of the pickup day) a trip waits
+ * for pre-trip photos: to the end of the pickup day.
+ */
+const PHOTO_GRACE_HOURS = 24
 
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get('authorization')

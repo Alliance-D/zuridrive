@@ -165,10 +165,10 @@ export function OwnerConfirmBanner({
               className="overflow-hidden space-y-3"
             >
               <div>
-                <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                <label htmlFor="ownerconfirmbanner-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
                   {t('reasonForDeclining')}
                 </label>
-                <textarea
+                <textarea id="ownerconfirmbanner-field-1"
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
                   placeholder={t('declinePlaceholder')}

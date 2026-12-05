@@ -256,10 +256,10 @@ export function ReturnConfirmPanel({
 
               {/* Description */}
               <div>
-                <label className="block text-sm font-medium text-stone-700 mb-1.5">
+                <label htmlFor="returnconfirmpanel-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
                   {t('describeTheIssue')}
                 </label>
-                <textarea
+                <textarea id="returnconfirmpanel-field-1"
                   value={disputeDescription}
                   onChange={(e) => setDisputeDescription(e.target.value)}
                   placeholder={t('issueDetailPlaceholder')}

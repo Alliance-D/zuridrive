@@ -383,8 +383,9 @@ export default async function HomePage({
             </div>
           </ScrollReveal>
 
-          {/* Props — asymmetric 2-column grid */}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6">
+          {/* Props — six cards, so fixed columns that divide six: auto-fit
+              put four on the first row and two on the second, leaving a gap. */}
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { icon: <Shield size={22} />, key: "prop1", delay: 0 },
               { icon: <Clock size={22} />, key: "prop2", delay: 80 },
@@ -448,7 +449,7 @@ export default async function HomePage({
                                 max: formatMoney(priceRange.max),
                               })}
                         </div>
-                        <div className="mt-1 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/55">
+                        <div className="mt-1 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/75">
                           {t("listedPerDay")}
                         </div>
                       </div>
@@ -459,7 +460,7 @@ export default async function HomePage({
                     <div className="font-display text-fluid-2xl font-semibold leading-none text-white">
                       {ownerSharePercent}%
                     </div>
-                    <div className="mt-1 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/55">
+                    <div className="mt-1 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/75">
                       {t("youKeep")}
                     </div>
                   </div>

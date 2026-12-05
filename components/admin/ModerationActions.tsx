@@ -67,9 +67,12 @@ export default function ModerationActions({
           ...(withReason ? { reason: withReason } : {}),
         }),
       });
-      const data = await res.json();
+      // A 404 or a crash comes back as an HTML page. Parsing that threw and
+      // landed in the catch below as "Network problem", which sent whoever
+      // was debugging the admin listing page looking at their connection.
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Action failed.");
+        setError(data.error ?? `${tc("genericError")} (${res.status})`);
         return;
       }
       setActive(null);

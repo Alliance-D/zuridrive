@@ -12,6 +12,7 @@
 
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { getEnumLabeller } from "@/lib/enum-labels";
 import { Link } from "@/i18n/navigation";
 import { ChevronLeft } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -21,6 +22,10 @@ import { formatMoney } from "@/lib/currency";
 import { formatPhone } from "@/lib/phone";
 import { PageHeader, Card, Badge } from "@/components/admin/ui";
 import { getAdminActionLog } from "@/lib/admin-logger";
+import {
+  carModerationActions,
+  carModerationEndpoint,
+} from "@/lib/admin/car-moderation";
 import ModerationActions from "@/components/admin/ModerationActions";
 import type { CarStatus } from "@prisma/client";
 
@@ -47,6 +52,7 @@ export default async function AdminFleetDetailPage({
 }) {
   await requireAdminModule("FLEET_MANAGER");
   const t = await getTranslations({ locale: params.locale, namespace: "admin" });
+  const label = await getEnumLabeller(params.locale);
 
   const canSeeFinance = await hasAdminModule("FINANCE_MANAGER");
 
@@ -128,23 +134,8 @@ export default async function AdminFleetDetailPage({
         subtitle={car.licensePlate}
         action={
           <ModerationActions
-            endpoint={`/api/admin/fleet/${car.id}`}
-            actions={[
-              car.status === "PENDING_APPROVAL"
-                ? { id: "approve", label: t("approve"), tone: "primary" as const }
-                : car.status === "SUSPENDED"
-                  ? { id: "unsuspend", label: t("reinstate"), tone: "primary" as const }
-                  : {
-                      id: "suspend",
-                      label: t("suspend"),
-                      tone: "warn" as const,
-                      needsReason: true,
-                      reasonPlaceholder: t("suspendReason"),
-                    },
-              car.isFeatured
-                ? { id: "unfeature", label: t("unfeature") }
-                : { id: "feature", label: t("feature") },
-            ]}
+            endpoint={carModerationEndpoint(car.id)}
+            actions={carModerationActions(car.status, car.isFeatured, t)}
           />
         }
       />
@@ -167,12 +158,12 @@ export default async function AdminFleetDetailPage({
         <Card title={t("listing")}>
           <dl className="space-y-1.5 text-xs">
             <Row label={t("colStatus")}>
-              <Badge tone={STATUS_TONE[car.status]}>{car.status}</Badge>
+              <Badge tone={STATUS_TONE[car.status]}>{label("carStatus", car.status)}</Badge>
             </Row>
             <Row label={t("colCountry")}>{car.country.name}</Row>
-            <Row label={t("colCategory")}>{car.category}</Row>
-            <Row label={t("colTransmission")}>{car.transmission}</Row>
-            <Row label={t("colFuelType")}>{car.fuelType}</Row>
+            <Row label={t("colCategory")}>{label("category", car.category)}</Row>
+            <Row label={t("colTransmission")}>{label("transmission", car.transmission)}</Row>
+            <Row label={t("colFuelType")}>{label("fuelType", car.fuelType)}</Row>
             <Row label={t("colSeats")}>{car.seatingCapacity}</Row>
             <Row label={t("colColour")}>{car.color}</Row>
             <Row label={t("featured")}>{car.isFeatured ? t("yes") : t("no")}</Row>
@@ -223,7 +214,7 @@ export default async function AdminFleetDetailPage({
                 : t("no")}
             </Row>
             {car.fuelPolicy && (
-              <Row label={t("fuelPolicy")}>{car.fuelPolicy.type}</Row>
+              <Row label={t("fuelPolicy")}>{label("fuelPolicy", car.fuelPolicy.type)}</Row>
             )}
           </dl>
         </Card>
@@ -247,7 +238,7 @@ export default async function AdminFleetDetailPage({
                 </div>
                 <div className="shrink-0 text-right">
                   <Badge tone={b.status === "COMPLETED" ? "success" : "neutral"}>
-                    {b.status}
+                    {label("bookingStatus", b.status)}
                   </Badge>
                   {canSeeFinance && (
                     <span className="mt-1 block text-ink-faint">

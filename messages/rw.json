@@ -101,7 +101,14 @@
     "fuelFullToFullFee": "Uyifata yuzuye lisansi, uyigarure yuzuye. Uyigaruye ituzuye wishyura {amount} yo kuyongeramo lisansi.",
     "fuelSameLevel": "Uyigarure ifite lisansi ingana n'iyo wayifatanye.",
     "fuelFreeTank": "Nyir'imodoka atanga tanki yuzuye. Uyigarure ku rwego urwo ari rwo rwose, nta kiguzi.",
-    "fuelOwnerHandles": "Lisansi mubyumvikanaho mwembi na nyir'imodoka. Mubaze uko bigenda."
+    "fuelOwnerHandles": "Lisansi mubyumvikanaho mwembi na nyir'imodoka. Mubaze uko bigenda.",
+    "quickPaymentDirect": "Wishyura nyir'imodoka igihe uyifata, kuri MoMo cyangwa mu ntoki",
+    "quickDepositDirect": "Ingwate, niba ihari, yishyurwa nyir'imodoka igihe uyifata, akayigusubiza nyuma y'urugendo",
+    "galleryCount": "{count, plural, one {Ifoto #} other {Amafoto #}}",
+    "galleryShowPhoto": "Erekana ifoto ya {n} kuri {total}",
+    "galleryClose": "Funga amafoto",
+    "galleryPrevious": "Ifoto ibanza",
+    "galleryNext": "Ifoto ikurikira"
   },
   "booking": {
     "configure": "Hitamo",
@@ -231,7 +238,7 @@
     "reference": "Nomero: {digest}"
   },
   "footer": {
-    "tagline": "Urubuga rw'u Rwanda rwo gukodesha imodoka. Imodoka zizewe, ibiciro binyuze mu mucyo, gukodesha byoroshye.",
+    "tagline": "Urubuga rwo gukodesha imodoka mu Rwanda. Imodoka zizewe, ibiciro bisobanutse, gukodesha byoroshye.",
     "contact": "Twandikire",
     "renters": "Abakodesha",
     "carOwners": "Ba nyir'imodoka",
@@ -506,7 +513,9 @@
     "couldntSave": "Ntitwashoboye kubika. Ongera ugerageze.",
     "languageTitle": "Ururimi",
     "languageHint": "Ururimi tugukoreshereza, harimo n'ubutumwa bugufi.",
-    "languageSaved": "Ururimi rwabitswe"
+    "languageSaved": "Ururimi rwabitswe",
+    "photoReminderPre": "Fata amafoto mbere y'uko urugendo rutangira",
+    "photoReminderPost": "Fata amafoto igihe usubiza imodoka"
   },
   "owner": {
     "overview": "Incamake",
@@ -781,7 +790,7 @@
     "carsCount": "Imodoka ({count})",
     "noListingsWaiting": "Nta modoka itegereje isuzuma.",
     "noCarsInState": "Nta modoka iri muri iyi mimerere.",
-    "featured": "yerekanwa by'umwihariko",
+    "featured": "Yerekanwa by'umwihariko",
     "seatCount": "{count, plural, =1 {umwanya #} other {imyanya #}}",
     "perDay": "{amount}/umunsi",
     "noPricing": "nta giciro",
@@ -1090,7 +1099,11 @@
     "uploadFailed": "Gushyiraho byanze.",
     "submitError": "Ntitwashoboye kohereza ibyo.",
     "payAmount": "Ishyura {amount}",
-    "forThirtyDays": "{amount} ku minsi 30"
+    "forThirtyDays": "{amount} ku minsi 30",
+    "freeForThirtyDays": "Ni ubuntu mu minsi 30. Nta kwishyura bisabwa.",
+    "activateFree": "Tangira iyi gahunda",
+    "active": "{plan} irakora.",
+    "activeRelisted": "{plan} irakora. {count, plural, one {Imodoka # yawe yongeye} other {Imodoka # zawe zongeye}} kugaragara ku rubuga."
   },
   "ownerProfile": {
     "yourDetails": "Amakuru yawe",
@@ -1186,7 +1199,7 @@
     "step3Body": "Hura na nyir'imodoka, muyirebe hanze, ushyireho amafoto y'uko imeze, maze ugende.",
     "fullGuide": "Ubuyobozi bwuzuye",
     "whyZuriDrive": "Kuki ZuriDrive",
-    "builtForRwanda": "Yubakiwe u Rwanda. Yizewe na benshi.",
+    "builtForRwanda": "Yubakiwe u Rwanda.",
     "prop1Title": "Imodoka na ba nyirazo bemejwe",
     "prop1Body": "Buri modoka na nyirayo basuzumwa mbere yo kugaragara. Ukodesha wizeye, buri gihe.",
     "prop2Title": "Bwemezwa mu minota",
@@ -1201,7 +1214,7 @@
     "prop6Body": "Amafoto y'uko imodoka imeze, amabwiriza ya lisansi no gukemura impaka. Buri rugendo rwandikwa neza.",
     "forCarOwners": "Kuri ba nyir'imodoka",
     "earnsWhileYouSleep": "Imodoka yawe yinjiza mu gihe uryamye.",
-    "ownerPitch": "Andikisha imodoka yawe kuri ZuriDrive uhuze n'abakodesha mu Rwanda hose. Wowe ugena igihe iboneka, ibiciro n'aho bayifata. Twakira ubwishyu, tukabika ingwate, kandi tugabika amafoto ya buri rugendo. Ukomeza kubona 80% ku buri bukode.",
+    "ownerPitch": "Andikisha imodoka yawe kuri ZuriDrive uhuze n'abakodesha mu Rwanda hose. Wowe ugena igihe iboneka, ibiciro n'aho bayifata. Abakodesha bakwishyura igihe bafata imodoka, ingwate niba ihari ikaza kuri wowe, kandi buri rugendo rugira amafoto agaragaza uko imodoka imeze.",
     "youKeep": "Ubona kuri buri bukode",
     "startEarning": "Tangira kwinjiza uyu munsi",
     "learnMore": "Menya byinshi",
@@ -1986,7 +1999,21 @@
     "requiredProgress": "{done} kuri {total} y'amafoto akenewe",
     "uploadHint": "cyangwa uyikurure uyishyire hano · JPG, PNG, WebP · ntirenze 10MB",
     "notUploaded": "{label}: Ntiyoherejwe",
-    "conditionPhoto": "Ifoto y'uko imodoka imeze"
+    "conditionPhoto": "Ifoto y'uko imodoka imeze",
+    "optional": "Si itegeko",
+    "preTripTitle": "Amafoto mbere y'urugendo",
+    "postTripTitle": "Amafoto nyuma y'urugendo",
+    "refuelFeeBelowLevel": "Hishyurwa {amount} yo kongeramo lisansi niba imodoka igaruwe iri munsi y'uru rugero.",
+    "includeGaugePhoto": "Shyiraho ifoto igaragara neza y'igipimo cya lisansi.",
+    "fuelGaugeGuide": "Fata ifoto igaragara neza y'igipimo cya lisansi kiri ku kibaho cy'imodoka. Ni cyo kimenyetso niba habayeho kutumvikana kuri lisansi igihe imodoka igarurwa.",
+    "refuelFeeIfChanged": "Hishyurwa {amount} yo kongeramo lisansi niba urugero ruhindutse.",
+    "enlargePhoto": "Kuza ifoto",
+    "removePhoto": "Kuraho ifoto",
+    "notesPlaceholderFuel": "urugero: Ikigega cyuzuye kimwe cya kabiri",
+    "notesPlaceholder": "urugero: Igishushanyo ku rugi rw'ibumoso, cyari gisanzwe gihari",
+    "submitPhotos": "Ohereza amafoto",
+    "requiredRemaining": "{count, plural, one {Hasigaye ifoto # isabwa} other {Hasigaye amafoto # asabwa}}",
+    "uploadFailed": "Gushyiraho byanze. Ongera ugerageze."
   },
   "carForm": {
     "earningsPreviewTitle": "Ku ikodeshwa ry'iminsi 3 mu mujyi wakira",
@@ -2083,7 +2110,8 @@
     "noPhotosYet": "Nta mafoto arahaba. Imodoka idafite amafoto ntizakodeshwa.",
     "addAPhoto": "Ongeraho ifoto",
     "photosUnder5mb": "Amafoto agomba kuba ari munsi ya 5 MB.",
-    "draftSaved": "Inyandiko y'agateganyo yabitswe saa {time}. Ushobora gufunga ukazagaruka."
+    "draftSaved": "Inyandiko y'agateganyo yabitswe saa {time}. Ushobora gufunga ukazagaruka.",
+    "photosSubtitle": "Nibura {count}. Iya mbere ni yo izaba ifoto nyamukuru."
   },
   "about": {
     "metaTitle": "Ibyerekeye",

@@ -533,10 +533,13 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-ink-muted">
-        {label}
+      {/* Control inside the label, so it is named for screen readers. */}
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-ink-muted">
+          {label}
+        </span>
+        {children}
       </label>
-      {children}
     </div>
   );
 }

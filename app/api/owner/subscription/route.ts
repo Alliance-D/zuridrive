@@ -7,6 +7,7 @@
  *   initiate_momo  — push a USSD prompt to the owner's phone
  *   confirm_momo   — poll MTN; only a SUCCESSFUL result activates the plan
  *   bank_transfer  — store proof, queue it for a Finance Manager
+ *   activate_free  — a plan the admin has priced at 0 starts at once
  *
  * Nothing here grants a benefit. The subscription sits at PENDING_PAYMENT,
  * which every entitlement check ignores, until money is actually verified —
@@ -20,7 +21,10 @@ import { prisma } from '@/lib/db'
 import { formatPhoneForMoMo } from '@/lib/payments/momo'
 import { getPaymentProviderForCountry } from '@/lib/payments'
 import { settleSubscriptionPayment } from '@/lib/payments/settle'
-import { beginSubscriptionPurchase } from '@/lib/subscriptions/checkout'
+import {
+  activateSubscription,
+  beginSubscriptionPurchase,
+} from '@/lib/subscriptions/checkout'
 import { notifyAdminsWithModule } from '@/lib/notifications'
 import { formatMoney } from '@/lib/currency'
 import { uploadedFileUrl } from '@/lib/validation/urls'
@@ -43,10 +47,16 @@ const BankTransferSchema = z.object({
   proofUrl: uploadedFileUrl,
 })
 
+const ActivateFreeSchema = z.object({
+  action: z.literal('activate_free'),
+  planId: z.string().min(1),
+})
+
 const ActionSchema = z.discriminatedUnion('action', [
   InitiateMoMoSchema,
   ConfirmMoMoSchema,
   BankTransferSchema,
+  ActivateFreeSchema,
 ])
 
 export async function POST(req: NextRequest) {
@@ -74,6 +84,49 @@ export async function POST(req: NextRequest) {
         { error: 'That request was incomplete. Please try again.' },
         { status: 400 },
       )
+    }
+
+    // ── Free plan: nothing to collect ─────────────────────────────────────
+    //
+    // A plan the admin has priced at 0 used to go through MoMo like any other,
+    // which asked the owner to "Pay RWF 0" and then failed — MTN refuses a
+    // zero charge, and with payments off there is no provider at all. Every
+    // owner was stuck on one car. It activates here instead, through the same
+    // activateSubscription() as every paid path, so plan benefits still apply
+    // exactly once. The price is read from the database, never the request.
+    if (parsed.data.action === 'activate_free') {
+      const plan = await prisma.subscriptionPlan.findFirst({
+        where: { id: parsed.data.planId, isActive: true },
+        select: { priceMonthly: true },
+      })
+      if (!plan) {
+        return NextResponse.json(
+          { error: 'That plan isn’t available.' },
+          { status: 404 },
+        )
+      }
+      if (plan.priceMonthly > 0) {
+        return NextResponse.json(
+          { error: 'This plan has a price. Please pay for it to activate it.' },
+          { status: 409 },
+        )
+      }
+
+      const purchase = await beginSubscriptionPurchase(
+        profile.id,
+        parsed.data.planId,
+        null,
+      )
+      const result = await prisma.$transaction((tx) =>
+        activateSubscription(tx, purchase.id),
+      )
+
+      return NextResponse.json({
+        status: 'CONFIRMED',
+        planName: result.planName,
+        expiresAt: result.expiresAt,
+        relisted: result.relisted,
+      })
     }
 
     // ── MoMo: push the prompt ─────────────────────────────────────────────

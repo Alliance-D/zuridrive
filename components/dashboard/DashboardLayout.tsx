@@ -51,12 +51,12 @@ export default function DashboardLayout({
   const locale = useLocale();
 
   /**
-   * Every path here lives under /[locale]. Linking to a bare "/dashboard"
-   * still arrives, but only because the middleware redirects it, which costs a
-   * round trip — and comparing a bare path against the real pathname does not
-   * work at all, since "/en/dashboard" does not start with "/dashboard".
+   * Link and useRouter come from @/i18n/navigation, which add the locale
+   * themselves. Prefixing here as well produced /en/en/dashboard/bookings.
+   * usePathname from the same module returns the path without the locale, so
+   * the active-tab comparison below works on bare paths too.
    */
-  const path = (href: string) => `/${locale}${href}`;
+  const path = (href: string) => href;
   const pathname  = usePathname();
   const router    = useRouter();
   const { data: session } = useSession();

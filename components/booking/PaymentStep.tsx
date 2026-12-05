@@ -160,7 +160,7 @@ export function PaymentStep({ form, pricing, errors, onChange, isLoggedIn }: Pay
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-stone-700 mb-1.5">
+              <label htmlFor="paymentstep-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
                 {t("momoNumber")}
               </label>
               <div className="relative">
@@ -168,7 +168,7 @@ export function PaymentStep({ form, pricing, errors, onChange, isLoggedIn }: Pay
                   size={15}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
                 />
-                <input
+                <input id="paymentstep-field-1"
                   type="tel"
                   value={form.momoPhone}
                   onChange={(e) => onChange('momoPhone', e.target.value)}

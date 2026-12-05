@@ -33,7 +33,7 @@ const PHOTO_STEPS = [
   { id: 'EXTERIOR_RIGHT', labelKey: 'angleRight',        Icon: ChevronRight,  hintKey: 'hintRight',         required: true },
   { id: 'INTERIOR',       labelKey: 'angleInterior',          Icon: Armchair, hintKey: 'hintInterior', required: true },
   { id: 'FUEL_GAUGE',     labelKey: 'angleFuel',        Icon: Fuel, hintKey: 'hintFuel',    required: false }, // dynamically required
-  { id: 'OTHER',          labelKey: 'angleOther', Icon: Camera, hintKey: 'hintOther',           required: false },
+  { id: 'OTHER',          labelKey: 'angleAdditional', Icon: Camera, hintKey: 'hintOther',           required: false },
 ]
 
 interface ExistingPhoto {
@@ -61,13 +61,6 @@ interface UploadedPhoto {
   notes: string
   uploading: boolean
   error: string | null
-}
-
-const FUEL_POLICY_LABELS: Record<string, string> = {
-  FULL_TO_FULL: 'Full to Full',
-  SAME_LEVEL: 'Same Level',
-  FREE_TANK: 'Free Tank',
-  OWNER_HANDLES: 'Owner Handles',
 }
 
 export function ConditionPhotoUploader({
@@ -180,7 +173,7 @@ export function ConditionPhotoUploader({
         const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData })
         const uploadData = await uploadRes.json()
 
-        if (!uploadData.url) throw new Error('Upload failed')
+        if (!uploadData.url) throw new Error(uploadData.error ?? t('uploadFailed'))
 
         // Save photo record to database
         const saveRes = await fetch(`/api/bookings/${bookingId}/photos`, {
@@ -195,8 +188,8 @@ export function ConditionPhotoUploader({
         })
 
         if (!saveRes.ok) {
-          const err = await saveRes.json()
-          throw new Error(err.error ?? 'Save failed')
+          const err = await saveRes.json().catch(() => ({}))
+          throw new Error(err.error ?? t('uploadFailed'))
         }
 
         URL.revokeObjectURL(previewUrl)
@@ -218,12 +211,12 @@ export function ConditionPhotoUploader({
             ...prev[currentStep.id],
             url: '',
             uploading: false,
-            error: err.message ?? 'Upload failed. Please try again.',
+            error: err.message || t('uploadFailed'),
           },
         }))
       }
     },
-    [bookingId, currentStep.id, phase, uploads],
+    [bookingId, currentStep.id, phase, uploads, t],
   )
 
   function handleDrop(e: React.DragEvent) {
@@ -246,7 +239,14 @@ export function ConditionPhotoUploader({
 
   function handleFinish() {
     setDone(true)
-    setTimeout(() => router.push(`/dashboard/bookings/${bookingId}`), 2000)
+    // Back to the booking page of whoever is uploading. This always went to
+    // the renter's page, which owners are not allowed into, so an owner who
+    // had just submitted photos ended up on the public home page.
+    const back =
+      viewerRole === 'OWNER'
+        ? `/owner/bookings/${bookingId}`
+        : `/dashboard/bookings/${bookingId}`
+    setTimeout(() => router.push(back), 2000)
   }
 
   // ── Done state ──────────────────────────────────────────────────────────
@@ -280,7 +280,7 @@ export function ConditionPhotoUploader({
               <Camera size={16} className="text-white" />
             </div>
             <div>
-              <p className="font-semibold text-sm">{phase === 'PRE_TRIP' ? 'Pre-Trip' : 'Post-Trip'} Photos</p>
+              <p className="font-semibold text-sm">{phase === 'PRE_TRIP' ? t('preTripTitle') : t('postTripTitle')}</p>
               <p className="text-stone-400 text-xs">{carName} · {bookingRef}</p>
             </div>
           </div>
@@ -319,9 +319,10 @@ export function ConditionPhotoUploader({
                     policy: te(`fuelPolicyLong.${fuelPolicyType}` as never),
                   })}
                 </strong>
+              {' — '}
               {fuelRefuelFee
-                ? ` — A refueling fee of ${formatMoney(fuelRefuelFee)} applies if returned below this level.`
-                : ' — Please include a clear photo of the fuel gauge.'}
+                ? t('refuelFeeBelowLevel', { amount: formatMoney(fuelRefuelFee) })
+                : t('includeGaugePhoto')}
             </p>
           </div>
         </div>
@@ -396,7 +397,7 @@ export function ConditionPhotoUploader({
                       ? 'bg-red-900/50 text-red-300 border border-red-800'
                       : 'bg-stone-800 text-stone-400 border border-stone-700'
                   }`}>
-                    {currentStep.required ? 'Required' : 'Optional'}
+                    {currentStep.required ? t('required') : t('optional')}
                   </span>
                 </div>
                 <p className="text-stone-400 text-sm mt-0.5">{t(currentStep.hintKey)}</p>
@@ -408,9 +409,8 @@ export function ConditionPhotoUploader({
               <div className="flex items-start gap-2 bg-amber-900/30 border border-amber-800/50 rounded-xl px-4 py-3">
                 <Info size={14} className="text-amber-400 flex-shrink-0 mt-0.5" />
                 <p className="text-xs text-amber-300 leading-relaxed">
-                  Take a clear, well-lit photo of the fuel gauge on the dashboard.
-                  This is used as evidence if there is a fuel dispute at return.
-                  {fuelRefuelFee ? ` A refueling fee of ${formatMoney(fuelRefuelFee)} applies if the level changes.` : ''}
+                  {t('fuelGaugeGuide')}
+                  {fuelRefuelFee ? ` ${t('refuelFeeIfChanged', { amount: formatMoney(fuelRefuelFee) })}` : ''}
                 </p>
               </div>
             )}
@@ -432,12 +432,16 @@ export function ConditionPhotoUploader({
                 {/* Actions overlay */}
                 <div className="absolute bottom-3 right-3 flex gap-2">
                   <button
+                    type="button"
+                    aria-label={t('enlargePhoto')}
                     onClick={() => setLightboxUrl(currentUpload.url)}
                     className="w-9 h-9 rounded-full bg-black/50 backdrop-blur flex items-center justify-center hover:bg-black/70 transition-colors"
                   >
                     <ZoomIn size={15} className="text-white" />
                   </button>
                   <button
+                    type="button"
+                    aria-label={t('removePhoto')}
                     onClick={() => {
                       setUploads((prev) => {
                         const next = { ...prev }
@@ -454,7 +458,7 @@ export function ConditionPhotoUploader({
                 <div className="absolute top-3 left-3">
                   <div className="flex items-center gap-1.5 bg-brand px-3 py-1 rounded-full">
                     <Check size={11} className="text-white" strokeWidth={3} />
-                    <span className="text-white text-xs font-medium">Uploaded</span>
+                    <span className="text-white text-xs font-medium">{t('uploaded')}</span>
                   </div>
                 </div>
               </div>
@@ -473,7 +477,7 @@ export function ConditionPhotoUploader({
                 {currentUpload?.uploading ? (
                   <div className="text-center">
                     <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                    <p className="text-stone-300 text-sm font-medium">Uploading...</p>
+                    <p className="text-stone-300 text-sm font-medium">{t('uploading')}</p>
                   </div>
                 ) : (
                   <div className="text-center px-4">
@@ -510,10 +514,14 @@ export function ConditionPhotoUploader({
 
             {/* Optional notes */}
             <div>
-              <label className="block text-xs font-medium text-stone-400 mb-1.5">
-                Notes (optional)
+              <label
+                htmlFor={`photo-notes-${currentStep.id}`}
+                className="block text-xs font-medium text-stone-400 mb-1.5"
+              >
+                {t('notesOptional')}
               </label>
               <input
+                id={`photo-notes-${currentStep.id}`}
                 type="text"
                 value={currentUpload?.notes ?? ''}
                 onChange={(e) =>
@@ -525,7 +533,7 @@ export function ConditionPhotoUploader({
                     },
                   }))
                 }
-                placeholder={currentStep.id === 'FUEL_GAUGE' ? 'e.g. Half tank, gauge pointing to ½' : 'e.g. Scratch on left door from before'}
+                placeholder={currentStep.id === 'FUEL_GAUGE' ? t('notesPlaceholderFuel') : t('notesPlaceholder')}
                 className="w-full px-4 py-2.5 rounded-xl bg-stone-800 border border-stone-700 text-white text-sm placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent/60"
               />
             </div>
@@ -540,7 +548,7 @@ export function ConditionPhotoUploader({
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-stone-700 text-stone-300 text-sm font-medium hover:border-stone-600 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
           >
             <ChevronLeft size={16} />
-            Previous
+            {t('previous')}
           </button>
 
           {currentStepIndex < effectiveSteps.length - 1 ? (
@@ -549,7 +557,7 @@ export function ConditionPhotoUploader({
               disabled={currentStep.required && !uploads[currentStep.id]?.url}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-stone-700 text-white text-sm font-semibold hover:bg-stone-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             >
-              Next
+              {t('next')}
               <ChevronRight size={16} />
             </button>
           ) : (
@@ -559,7 +567,9 @@ export function ConditionPhotoUploader({
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-deep disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             >
               <Check size={16} />
-              {allRequiredDone ? 'Submit Photos' : `${requiredSteps.length - uploadedRequired} required remaining`}
+              {allRequiredDone
+                ? t('submitPhotos')
+                : t('requiredRemaining', { count: requiredSteps.length - uploadedRequired })}
             </button>
           )}
         </div>
@@ -580,7 +590,7 @@ export function ConditionPhotoUploader({
                 <span className={`text-sm flex-1 ${uploaded ? 'text-white' : 'text-stone-400'}`}>
                   {t(step.labelKey)}
                 </span>
-                {step.required && <span className="text-xs text-red-400">Required</span>}
+                {step.required && <span className="text-xs text-red-400">{t('required')}</span>}
                 {uploaded && <Check size={14} className="text-brand" strokeWidth={2.5} />}
               </button>
             )

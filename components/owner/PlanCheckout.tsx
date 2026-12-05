@@ -100,8 +100,8 @@ export default function PlanCheckout({
         if (data.status === "CONFIRMED") {
           setNotice(
             data.relisted > 0
-              ? `${planName} is active — ${data.relisted} of your cars are back online.`
-              : `${planName} is active.`,
+              ? t("activeRelisted", { plan: planName, count: data.relisted })
+              : t("active", { plan: planName }),
           );
           router.refresh();
           return;
@@ -117,6 +117,35 @@ export default function PlanCheckout({
       );
     } finally {
       setPolling(false);
+    }
+  }
+
+  /** A plan priced at 0 — no payment method, it starts straight away. */
+  async function activateFree() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/owner/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "activate_free", planId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? t("startError"));
+        return;
+      }
+      setNotice(
+        data.relisted > 0
+          ? t("activeRelisted", { plan: planName, count: data.relisted })
+          : t("active", { plan: planName }),
+      );
+      router.refresh();
+    } catch {
+      setError(tc("networkRetry"));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -178,6 +207,49 @@ export default function PlanCheckout({
             ? t("switchToThis")
             : t("choose")}
       </button>
+    );
+  }
+
+  if (priceMonthly === 0) {
+    return (
+      <div className="mt-4 space-y-2 border-t border-sand pt-3">
+        <p className="text-xs font-semibold text-ink">{t("freeForThirtyDays")}</p>
+        {hasActivePlan && (
+          <p className="text-[11px] text-ink-soft">
+            {isCurrent ? t("renewNote") : t("switchNote")}
+          </p>
+        )}
+        <button
+          onClick={activateFree}
+          disabled={busy}
+          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+          {t("activateFree")}
+        </button>
+        {notice && (
+          <div className="flex items-start gap-1.5 rounded-lg bg-brand-wash p-2">
+            <CheckCircle2 className="mt-px h-3 w-3 shrink-0 text-success" />
+            <p className="text-[11px] text-brand-deepest">{notice}</p>
+          </div>
+        )}
+        {error && (
+          <div className="flex items-start gap-1.5 rounded-lg bg-danger-bg p-2">
+            <AlertCircle className="mt-px h-3 w-3 shrink-0 text-danger" />
+            <p className="text-[11px] text-danger">{error}</p>
+          </div>
+        )}
+        <button
+          onClick={() => {
+            setOpen(false);
+            setError(null);
+            setNotice(null);
+          }}
+          className="w-full text-[11px] font-semibold text-ink-faint"
+        >
+          {tc("cancel")}
+        </button>
+      </div>
     );
   }
 
