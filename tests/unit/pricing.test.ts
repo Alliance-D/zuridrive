@@ -6,16 +6,18 @@
  * takes. Every one of those is an integer number of francs, and they must add
  * up exactly.
  *
- * It is also where a real bug lived: the code once branched on 'DAY'/'WEEK'
- * while the Prisma enum is PER_DAY/PER_WEEK, so EVERY booking fell through to
- * the monthly flat rate. The rental-type tests below exist to make that
- * impossible to reintroduce silently.
+ * The rate follows the length of the trip, and every day is charged at it:
+ * 1–6 days the daily price, 7–29 days the weekly price ÷ 7, 30+ days the
+ * monthly price ÷ 30. Two earlier bugs live on as tests below: every booking
+ * once fell through to the monthly rate, and later a 1-day trip on "weekly"
+ * was charged a whole week.
  */
 
 import { describe, it, expect } from "vitest";
 import {
   calculateBookingPrice,
   calcDurationDays,
+  rentalTypeForDays,
 } from "@/lib/booking/pricing";
 
 const MATRIX = {
@@ -33,7 +35,6 @@ const day = (n: number) => new Date(2026, 0, n);
 
 function price(overrides: Partial<Parameters<typeof calculateBookingPrice>[0]> = {}) {
   return calculateBookingPrice({
-    rentalType: "PER_DAY",
     tripScope: "IN_CITY",
     startDate: day(1),
     endDate: day(4),
@@ -61,31 +62,53 @@ describe("duration", () => {
   });
 });
 
-describe("rental type is honoured", () => {
-  // The regression guard: each type must use its OWN rate, not fall through.
-  it("PER_DAY uses the daily rate", () => {
-    const p = price({ rentalType: "PER_DAY", startDate: day(1), endDate: day(4) });
+describe("the rate follows the length of the trip", () => {
+  it("picks the rate from the number of days", () => {
+    expect(rentalTypeForDays(1)).toBe("PER_DAY");
+    expect(rentalTypeForDays(6)).toBe("PER_DAY");
+    expect(rentalTypeForDays(7)).toBe("PER_WEEK");
+    expect(rentalTypeForDays(29)).toBe("PER_WEEK");
+    expect(rentalTypeForDays(30)).toBe("PER_MONTH");
+    expect(rentalTypeForDays(365)).toBe("PER_MONTH");
+  });
+
+  it("under a week uses the daily price", () => {
+    const p = price({ startDate: day(1), endDate: day(4) });
+    expect(p.rentalType).toBe("PER_DAY");
     expect(p.baseRate).toBe(45_000);
-    expect(p.baseAmount).toBe(135_000); // 3 days
+    expect(p.baseAmount).toBe(135_000); // 3 × 45k
   });
 
-  it("PER_WEEK uses the weekly rate", () => {
-    const p = price({ rentalType: "PER_WEEK", startDate: day(1), endDate: day(8) });
-    expect(p.baseRate).toBe(270_000);
-    expect(p.baseAmount).toBe(270_000); // 1 week
+  it("a week or more is the weekly price per day, never a rounded-up week", () => {
+    const p = price({ startDate: day(1), endDate: day(9) }); // 8 days
+    expect(p.rentalType).toBe("PER_WEEK");
+    expect(p.baseRate).toBe(38_571); // 270k ÷ 7, to the franc
+    expect(p.baseAmount).toBe(38_571 * 8);
   });
 
-  it("PER_MONTH uses the flat monthly rate", () => {
-    const p = price({ rentalType: "PER_MONTH", startDate: day(1), endDate: day(28) });
-    expect(p.baseRate).toBe(900_000);
-    expect(p.baseAmount).toBe(900_000);
+  it("30 days or more is the monthly price per day", () => {
+    const p = price({ startDate: day(1), endDate: day(1 + 45) });
+    expect(p.rentalType).toBe("PER_MONTH");
+    expect(p.baseRate).toBe(30_000); // 900k ÷ 30
+    expect(p.baseAmount).toBe(1_350_000);
   });
 
-  it("a daily booking is NOT priced as a month", () => {
-    const daily = price({ rentalType: "PER_DAY", startDate: day(1), endDate: day(4) });
-    const monthly = price({ rentalType: "PER_MONTH", startDate: day(1), endDate: day(4) });
-    expect(daily.baseAmount).not.toBe(monthly.baseAmount);
-    expect(daily.baseAmount).toBeLessThan(monthly.baseAmount);
+  it("matches the owner's worked example: 40k a day, 210k a week, 8 days = 240k", () => {
+    const p = price({
+      startDate: day(1),
+      endDate: day(9),
+      pricingMatrix: { ...MATRIX, perDayInCity: 40_000, perWeekInCity: 210_000 },
+    });
+    expect(p.baseAmount).toBe(240_000);
+  });
+
+  it("ignores a rate the renter tries to choose", () => {
+    // A short trip sent as "monthly" must not get the monthly price.
+    const p = price({ rentalType: "PER_MONTH", startDate: day(1), endDate: day(4) });
+    expect(p.rentalType).toBe("PER_DAY");
+    expect(p.baseAmount).toBe(135_000);
+    const q = price({ rentalType: "PER_WEEK", startDate: day(1), endDate: day(2) });
+    expect(q.baseAmount).toBe(45_000); // 1 day, not a week
   });
 });
 
@@ -97,27 +120,23 @@ describe("trip scope", () => {
     expect(outside.baseAmount).toBeGreaterThan(inCity.baseAmount);
   });
 
-  it("charges more outside the city, per week", () => {
-    const outside = price({
-      rentalType: "PER_WEEK",
-      tripScope: "OUTSIDE_CITY",
-      startDate: day(1),
-      endDate: day(8),
-    });
-    expect(outside.baseRate).toBe(330_000);
+  it("uses the outside-city weekly price for a week outside the city", () => {
+    const outside = price({ tripScope: "OUTSIDE_CITY", startDate: day(1), endDate: day(8) });
+    expect(outside.baseRate).toBe(47_143); // 330k ÷ 7, to the franc
+    expect(outside.baseAmount).toBe(outside.baseRate * 7);
   });
 
-  it("ignores scope on a monthly booking", () => {
-    const a = price({ rentalType: "PER_MONTH", tripScope: "IN_CITY", endDate: day(28) });
-    const b = price({ rentalType: "PER_MONTH", tripScope: "OUTSIDE_CITY", endDate: day(28) });
+  it("ignores scope from 30 days", () => {
+    const a = price({ tripScope: "IN_CITY", endDate: day(31) });
+    const b = price({ tripScope: "OUTSIDE_CITY", endDate: day(31) });
     expect(a.baseAmount).toBe(b.baseAmount);
+    expect(b.baseRateDetail.scope).toBeNull();
   });
 });
 
 describe("driver surcharge", () => {
   it("is charged per day even on a weekly booking", () => {
     const p = price({
-      rentalType: "PER_WEEK",
       withDriver: true,
       startDate: day(1),
       endDate: day(8),
@@ -206,7 +225,7 @@ describe("the totals always reconcile", () => {
       for (const tripScope of scopes) {
         for (const withDriver of [true, false]) {
           for (const deliveryFee of [0, 5_000, 12_345]) {
-            for (const days of [1, 3, 7, 31]) {
+            for (const days of [1, 3, 6, 7, 8, 29, 30, 45]) {
               const p = price({
                 rentalType,
                 tripScope,
@@ -266,7 +285,6 @@ describe("rate detail", () => {
     const p = price({
       startDate: day(1),
       endDate: day(31),
-      rentalType: "PER_MONTH",
     });
     expect(p.baseRateDetail.unit).toBe("MONTH");
     expect(p.baseRateDetail.scope).toBeNull();

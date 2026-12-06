@@ -11,8 +11,12 @@ import { RentalType, TripScope } from '@prisma/client'
 import { DEFAULT_COMMISSION_RATE_PERCENT } from '@/lib/platform-settings'
 
 export interface PricingInput {
-  rentalType: RentalType          // PER_DAY | PER_WEEK | PER_MONTH
-  tripScope: TripScope | null     // IN_CITY | OUTSIDE_CITY — null for monthly
+  /**
+   * Ignored: the rate always follows the length of the trip (see
+   * rentalTypeForDays). Kept optional so older callers still compile.
+   */
+  rentalType?: RentalType
+  tripScope: TripScope | null     // IN_CITY | OUTSIDE_CITY — ignored for 30+ days
   startDate: Date
   endDate: Date
   withDriver: boolean
@@ -41,11 +45,15 @@ export interface PricingBreakdown {
   durationWeeks: number
   durationMonths: number
 
+  /** Which of the owner's rates applies, decided by the number of days. */
+  rentalType: RentalType
+
   // Rates applied
   /**
-   * The parts of "3 days × RWF 25,000 (in-city)", not the sentence. The
-   * sentence has to be built in the reader's language, and this function is
-   * called from API routes and cron with no locale to hand.
+   * The parts of "8 days × RWF 30,000 (weekly rate, in-city)", not the
+   * sentence. The sentence has to be built in the reader's language, and this
+   * function is called from API routes and cron with no locale to hand.
+   * `unit` names the rate used; `count` is always days; `rate` is per day.
    */
   baseRateDetail: {
     unit: 'DAY' | 'WEEK' | 'MONTH'
@@ -53,7 +61,7 @@ export interface PricingBreakdown {
     rate: number
     scope: 'IN_CITY' | 'OUTSIDE_CITY' | null
   }
-  baseRate: number                // rate per unit
+  baseRate: number                // per-day rate actually charged
   baseAmount: number              // total base
 
   // Driver
@@ -93,12 +101,49 @@ export function calcDurationDays(start: Date, end: Date): number {
   return Math.max(1, Math.ceil(ms / (1000 * 60 * 60 * 24)))
 }
 
+/** Trips this long or longer use the weekly rate. */
+export const WEEKLY_RATE_FROM_DAYS = 7
+/** Trips this long or longer use the monthly rate. */
+export const MONTHLY_RATE_FROM_DAYS = 30
+
+/**
+ * The rate a trip of this many days uses. The renter never chooses it:
+ *   1–6 days   → the daily rate
+ *   7–29 days  → the weekly rate, charged per day (weekly ÷ 7)
+ *   30+ days   → the monthly rate, charged per day (monthly ÷ 30)
+ */
+export function rentalTypeForDays(days: number): RentalType {
+  if (days >= MONTHLY_RATE_FROM_DAYS) return 'PER_MONTH'
+  if (days >= WEEKLY_RATE_FROM_DAYS) return 'PER_WEEK'
+  return 'PER_DAY'
+}
+
+/**
+ * The per-day price each rate works out to, rounded to the franc. Shown to
+ * owners while they set prices and to renters on the car page.
+ */
+export function perDayRates(m: {
+  perDayInCity: number
+  perDayOutsideCity: number
+  perWeekInCity: number
+  perWeekOutsideCity: number
+  perMonth: number
+}) {
+  return {
+    dayInCity: m.perDayInCity,
+    dayOutsideCity: m.perDayOutsideCity,
+    weekInCity: Math.round(m.perWeekInCity / 7),
+    weekOutsideCity: Math.round(m.perWeekOutsideCity / 7),
+    month: Math.round(m.perMonth / 30),
+  }
+}
+
 /**
  * Main pricing calculator — pure function, no DB calls.
  * Called both client-side (preview) and server-side (booking creation).
  */
 export function calculateBookingPrice(input: PricingInput): PricingBreakdown {
-  const { rentalType, tripScope, startDate, endDate, withDriver, deliveryFee, pricingMatrix } = input
+  const { startDate, endDate, withDriver, deliveryFee, pricingMatrix } = input
   const commissionRatePercent =
     input.commissionRatePercent ?? DEFAULT_COMMISSION_RATE_PERCENT
 
@@ -106,28 +151,25 @@ export function calculateBookingPrice(input: PricingInput): PricingBreakdown {
   const durationWeeks = Math.ceil(durationDays / 7)
   const durationMonths = Math.ceil(durationDays / 30)
 
-  let baseRate = 0
-  let baseAmount = 0
-  let baseRateDetail: PricingBreakdown['baseRateDetail']
+  // The rate follows the length of the trip, and is always charged per day:
+  // a longer trip gets a cheaper day, never a rounded-up week or month.
+  const rentalType = rentalTypeForDays(durationDays)
+  const tripScope = rentalType === 'PER_MONTH' ? null : input.tripScope
+  const rates = perDayRates(pricingMatrix)
+  const outside = tripScope === 'OUTSIDE_CITY'
 
-  // --- Determine base rate based on rental type and scope ---
-  if (rentalType === 'PER_DAY') {
-    baseRate = tripScope === 'OUTSIDE_CITY'
-      ? pricingMatrix.perDayOutsideCity
-      : pricingMatrix.perDayInCity
-    baseAmount = baseRate * durationDays
-    baseRateDetail = { unit: 'DAY', count: durationDays, rate: baseRate, scope: tripScope }
-  } else if (rentalType === 'PER_WEEK') {
-    baseRate = tripScope === 'OUTSIDE_CITY'
-      ? pricingMatrix.perWeekOutsideCity
-      : pricingMatrix.perWeekInCity
-    baseAmount = baseRate * durationWeeks
-    baseRateDetail = { unit: 'WEEK', count: durationWeeks, rate: baseRate, scope: tripScope }
-  } else {
-    // MONTH — flat rate, no city distinction, client goes anywhere
-    baseRate = pricingMatrix.perMonth
-    baseAmount = baseRate * durationMonths
-    baseRateDetail = { unit: 'MONTH', count: durationMonths, rate: baseRate, scope: null }
+  const baseRate =
+    rentalType === 'PER_DAY'
+      ? (outside ? rates.dayOutsideCity : rates.dayInCity)
+      : rentalType === 'PER_WEEK'
+        ? (outside ? rates.weekOutsideCity : rates.weekInCity)
+        : rates.month
+  const baseAmount = baseRate * durationDays
+  const baseRateDetail: PricingBreakdown['baseRateDetail'] = {
+    unit: rentalType === 'PER_DAY' ? 'DAY' : rentalType === 'PER_WEEK' ? 'WEEK' : 'MONTH',
+    count: durationDays,
+    rate: baseRate,
+    scope: tripScope,
   }
 
   // --- Driver surcharge (per day always, even on weekly/monthly bookings) ---
@@ -152,6 +194,7 @@ export function calculateBookingPrice(input: PricingInput): PricingBreakdown {
   const totalChargedNow = subtotalBeforeDeposit + depositAmount
 
   return {
+    rentalType,
     durationDays,
     durationWeeks,
     durationMonths,

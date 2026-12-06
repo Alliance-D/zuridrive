@@ -12,6 +12,9 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import PriceFields, { toStored, type PerDayPrices } from "@/components/owner/PriceFields";
+import { AvailabilityCalendar, NoticeSelect, WeekdayPicker } from "@/components/owner/AvailabilityCalendar";
+import { EVERY_DAY } from "@/lib/booking/weekdays";
 import { useRouter } from "@/i18n/navigation";
 import { currencyCode, formatMoney } from '@/lib/currency';
 import {
@@ -67,17 +70,20 @@ interface FormState {
 
   photos: { url: string; publicId: string }[];
 
-  perDayInCity: string;
-  perDayOutsideCity: string;
-  perWeekInCity: string;
-  perWeekOutsideCity: string;
-  perMonth: string;
+  /** Per-day prices; see components/owner/PriceFields. */
+  prices: PerDayPrices;
   driverEnabled: boolean;
   driverSurchargePerDay: string;
   depositEnabled: boolean;
   depositAmount: string;
 
   minBookingDays: string;
+  /** Open weekdays, bitmask (bit 0 = Sunday). */
+  availableWeekdays: number;
+  /** Hours of notice needed before a pickup (lib/booking/notice). */
+  minNoticeHours: number;
+  /** Kigali day keys the owner has blocked, e.g. "2026-12-24". */
+  blockedDays: string[];
   deliverAnywhere: boolean;
   deliveryFee: string;
 
@@ -92,11 +98,11 @@ const INITIAL: FormState = {
   category: "ECONOMY", fuelType: "PETROL", transmission: "MANUAL",
   seatingCapacity: "5",
   photos: [],
-  perDayInCity: "", perDayOutsideCity: "", perWeekInCity: "",
-  perWeekOutsideCity: "", perMonth: "",
+  prices: { dayInCity: "", dayOutsideCity: "", weekInCity: "", weekOutsideCity: "", month: "" },
   driverEnabled: false, driverSurchargePerDay: "",
   depositEnabled: true, depositAmount: "",
-  minBookingDays: "1", deliverAnywhere: false, deliveryFee: "",
+  minBookingDays: "1", availableWeekdays: EVERY_DAY, minNoticeHours: 0, blockedDays: [],
+  deliverAnywhere: false, deliveryFee: "",
   fuelPolicyType: "FULL_TO_FULL", refuelingFee: "",
   locationName: "", locationNeighborhoodId: "",
 };
@@ -139,7 +145,7 @@ export default function CarListingWizard({
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled || !data.draft) return;
-        setForm((current) => ({ ...current, ...(data.draft.form as FormState) }));
+        setForm((current) => ({ ...current, ...upgradeDraft(data.draft.form) }));
         setStep(data.draft.step ?? 1);
         setSavedAt(new Date(data.draft.savedAt));
       } catch {
@@ -210,12 +216,9 @@ export default function CarListingWizard({
     }
 
     if (n === 3) {
-      for (const key of [
-        "perDayInCity", "perDayOutsideCity", "perWeekInCity",
-        "perWeekOutsideCity", "perMonth",
-      ] as const) {
-        const v = num(form[key]);
-        if (!Number.isFinite(v) || v < 1) e[key] = "Required";
+      for (const key of ["dayInCity", "dayOutsideCity", "weekInCity", "weekOutsideCity", "month"] as const) {
+        const v = num(form.prices[key]);
+        if (!Number.isFinite(v) || v < 1) e[`price_${key}`] = t("required");
       }
       if (form.driverEnabled && !(num(form.driverSurchargePerDay) >= 0))
         e.driverSurchargePerDay = t("setDailySurcharge");
@@ -244,6 +247,11 @@ export default function CarListingWizard({
     const to = Math.min(5, step + 1);
     setStep(to);
     void saveDraft(form, to);
+  }
+  function goTo(n: number) {
+    if (n >= step) return;
+    setStep(n);
+    void saveDraft(form, n);
   }
   function back() {
     const to = Math.max(1, step - 1);
@@ -321,11 +329,7 @@ export default function CarListingWizard({
       transmission: form.transmission,
       seatingCapacity: Number(form.seatingCapacity),
       photos: form.photos,
-      perDayInCity: Number(form.perDayInCity),
-      perDayOutsideCity: Number(form.perDayOutsideCity),
-      perWeekInCity: Number(form.perWeekInCity),
-      perWeekOutsideCity: Number(form.perWeekOutsideCity),
-      perMonth: Number(form.perMonth),
+      ...toStored(form.prices),
       driverEnabled: form.driverEnabled,
       driverSurchargePerDay: form.driverEnabled
         ? Number(form.driverSurchargePerDay)
@@ -333,6 +337,9 @@ export default function CarListingWizard({
       depositEnabled: form.depositEnabled,
       depositAmount: form.depositEnabled ? Number(form.depositAmount) : undefined,
       minBookingDays: Number(form.minBookingDays),
+      availableWeekdays: form.availableWeekdays,
+      minNoticeHours: form.minNoticeHours,
+      blockedDays: form.blockedDays,
       deliverAnywhere: form.deliverAnywhere,
       deliveryFee: form.deliverAnywhere ? Number(form.deliveryFee) : undefined,
       fuelPolicyType: form.fuelPolicyType,
@@ -403,14 +410,24 @@ export default function CarListingWizard({
           const current = step === s.n;
           return (
             <li key={s.n} aria-current={current ? "step" : undefined}>
-              <div className={`h-1.5 rounded-full ${done ? "bg-brand" : current ? "bg-accent" : "bg-sand-dark"}`} />
-              <span
-                className={`mt-1.5 hidden text-[13px] sm:block ${
-                  current ? "font-bold text-ink" : done ? "font-semibold text-brand" : "text-ink-soft"
-                }`}
+              {/* Finished steps are links back, so a change doesn't mean
+                  clicking Back through every step in between. */}
+              <button
+                type="button"
+                disabled={!done || submitting}
+                onClick={() => goTo(s.n)}
+                className="group block w-full text-left disabled:cursor-default"
+                aria-label={done ? t("goBackTo", { label: t(s.labelKey) }) : undefined}
               >
-                {s.n}. {t(s.labelKey)}
-              </span>
+                <div className={`h-1.5 rounded-full ${done ? "bg-brand" : current ? "bg-accent" : "bg-sand-dark"}`} />
+                <span
+                  className={`mt-1.5 hidden text-[13px] sm:block ${
+                    current ? "font-bold text-ink" : done ? "font-semibold text-brand group-hover:underline" : "text-ink-soft"
+                  }`}
+                >
+                  {s.n}. {t(s.labelKey)}
+                </span>
+              </button>
             </li>
           );
         })}
@@ -587,43 +604,17 @@ export default function CarListingWizard({
               subtitle={t("ratesNote")}
             />
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t("perDayInCity")} error={errors.perDayInCity}>
-                <MoneyInput
-                  value={form.perDayInCity}
-                  onChange={(v) => update("perDayInCity", v)}
-                  error={errors.perDayInCity}
-                />
-              </Field>
-              <Field label={t("perDayOutside")} error={errors.perDayOutsideCity}>
-                <MoneyInput
-                  value={form.perDayOutsideCity}
-                  onChange={(v) => update("perDayOutsideCity", v)}
-                  error={errors.perDayOutsideCity}
-                />
-              </Field>
-              <Field label={t("perWeekInCity")} error={errors.perWeekInCity}>
-                <MoneyInput
-                  value={form.perWeekInCity}
-                  onChange={(v) => update("perWeekInCity", v)}
-                  error={errors.perWeekInCity}
-                />
-              </Field>
-              <Field label={t("perWeekOutside")} error={errors.perWeekOutsideCity}>
-                <MoneyInput
-                  value={form.perWeekOutsideCity}
-                  onChange={(v) => update("perWeekOutsideCity", v)}
-                  error={errors.perWeekOutsideCity}
-                />
-              </Field>
-              <Field label={t("perMonthFlat")} error={errors.perMonth}>
-                <MoneyInput
-                  value={form.perMonth}
-                  onChange={(v) => update("perMonth", v)}
-                  error={errors.perMonth}
-                />
-              </Field>
-            </div>
+            <PriceFields
+              value={form.prices}
+              onChange={(k, v) => update("prices", { ...form.prices, [k]: v })}
+              errors={{
+                dayInCity: errors.price_dayInCity,
+                dayOutsideCity: errors.price_dayOutsideCity,
+                weekInCity: errors.price_weekInCity,
+                weekOutsideCity: errors.price_weekOutsideCity,
+                month: errors.price_month,
+              }}
+            />
 
             <Toggle
               label={t("offerADriver")}
@@ -657,8 +648,8 @@ export default function CarListingWizard({
               </Field>
             )}
 
-            {Number(form.perDayInCity) > 0 && (() => {
-              const rental = Number(form.perDayInCity) * 3;
+            {Number(form.prices.dayInCity) > 0 && (() => {
+              const rental = Number(form.prices.dayInCity) * 3;
               const commission = Math.round((rental * commissionRatePercent) / 100);
               return (
                 <div className="rounded-xl bg-bone p-3 text-xs">
@@ -686,17 +677,50 @@ export default function CarListingWizard({
               subtitle={t("blockDatesLater")}
             />
 
-            <Field
-              label={t("minBookingLength")}
-              error={errors.minBookingDays}
-            >
-              <input
-                className={inputCls(errors.minBookingDays)}
-                value={form.minBookingDays}
-                onChange={(e) => update("minBookingDays", e.target.value)}
-                inputMode="numeric"
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label={t("minBookingLength")}
+                error={errors.minBookingDays}
+              >
+                <input
+                  className={inputCls(errors.minBookingDays)}
+                  value={form.minBookingDays}
+                  onChange={(e) => update("minBookingDays", e.target.value)}
+                  inputMode="numeric"
+                />
+              </Field>
+              <Field label={t("noticeLabel")}>
+                <NoticeSelect
+                  id="notice"
+                  value={form.minNoticeHours}
+                  onChange={(h) => update("minNoticeHours", h)}
+                />
+              </Field>
+            </div>
+
+            <div>
+              <p className="text-sm font-semibold text-ink">{t("openDaysLabel")}</p>
+              <p className="mb-2 text-xs text-ink-soft">{t("openDaysHint")}</p>
+              <WeekdayPicker
+                value={form.availableWeekdays}
+                onChange={(m) => update("availableWeekdays", m)}
               />
-            </Field>
+            </div>
+
+            <div className="rounded-xl border border-sand-dark p-4">
+              <p className="text-sm font-semibold text-ink">{t("blockDaysLabel")}</p>
+              <p className="mb-3 text-xs text-ink-soft">{t("blockDaysHint")}</p>
+              <AvailabilityCalendar
+                openWeekdays={form.availableWeekdays}
+                blocked={new Set(form.blockedDays)}
+                onToggle={(day, block) =>
+                  update(
+                    "blockedDays",
+                    block ? [...form.blockedDays, day] : form.blockedDays.filter((d) => d !== day),
+                  )
+                }
+              />
+            </div>
 
             <Toggle
               label={t("deliverAnywhere")}
@@ -807,7 +831,7 @@ export default function CarListingWizard({
             type="button"
             onClick={back}
             disabled={step === 1 || submitting}
-            className="btn btn-ghost btn-sm disabled:invisible"
+            className="btn btn-secondary disabled:invisible"
           >
             <ChevronLeft className="h-4 w-4" />
             {t("back")}
@@ -952,4 +976,28 @@ function Toggle({
       </span>
     </button>
   );
+}
+
+/**
+ * Drafts saved before prices were entered per day held weekly and monthly
+ * totals under the old keys. Convert them so an owner part-way through
+ * doesn't lose what they typed.
+ */
+function upgradeDraft(raw: unknown): Partial<FormState> {
+  const d = (raw ?? {}) as Record<string, unknown>;
+  if (d.prices) return d as Partial<FormState>;
+  const s = (k: string) => (typeof d[k] === "string" ? (d[k] as string) : "");
+  const per = (k: string, n: number) => (Number(s(k)) > 0 ? String(Math.round(Number(s(k)) / n)) : "");
+  const { perDayInCity, perDayOutsideCity, perWeekInCity, perWeekOutsideCity, perMonth, ...rest } = d;
+  void perDayInCity; void perDayOutsideCity; void perWeekInCity; void perWeekOutsideCity; void perMonth;
+  return {
+    ...(rest as Partial<FormState>),
+    prices: {
+      dayInCity: s("perDayInCity"),
+      dayOutsideCity: s("perDayOutsideCity"),
+      weekInCity: per("perWeekInCity", 7),
+      weekOutsideCity: per("perWeekOutsideCity", 7),
+      month: per("perMonth", 30),
+    },
+  };
 }

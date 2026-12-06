@@ -10,6 +10,8 @@
  * directly. A Fleet Manager moves them to LIVE.
  */
 
+import { dayStart, dayEnd } from '@/lib/booking/weekdays'
+import { NOTICE_OPTIONS } from '@/lib/booking/notice'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -64,6 +66,19 @@ const CreateListingSchema = z.object({
 
   // Step 4 — availability & delivery
   minBookingDays: z.number().int().min(1).max(90),
+  // Open weekdays as a bitmask (bit 0 = Sunday); at least one day.
+  availableWeekdays: z.number().int().min(1).max(127).default(127),
+  // Hours of notice needed before a pickup; one of NOTICE_OPTIONS.
+  minNoticeHours: z
+    .number()
+    .int()
+    .refine((h) => (NOTICE_OPTIONS as readonly number[]).includes(h))
+    .default(0),
+  // Single Kigali calendar days the owner has blocked, e.g. "2026-12-24".
+  blockedDays: z
+    .array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/))
+    .max(400)
+    .default([]),
   deliverAnywhere: z.boolean(),
   deliveryFee: z.number().int().min(0).optional(),
 
@@ -235,6 +250,16 @@ export async function POST(req: NextRequest) {
         transmission: d.transmission,
         seatingCapacity: d.seatingCapacity,
         minBookingDays: d.minBookingDays,
+        availableWeekdays: d.availableWeekdays,
+        minNoticeHours: d.minNoticeHours,
+        availability: d.blockedDays.length
+          ? {
+              create: Array.from(new Set(d.blockedDays)).map((k) => ({
+                startDate: dayStart(k),
+                endDate: dayEnd(k),
+              })),
+            }
+          : undefined,
         deliverAnywhere: d.deliverAnywhere,
         deliveryFee: d.deliverAnywhere ? d.deliveryFee : null,
         // Owners never publish directly unless auto-publish is enabled.

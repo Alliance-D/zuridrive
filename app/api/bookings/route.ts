@@ -23,7 +23,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { checkCarAvailability } from '@/lib/booking/availability'
-import { calculateBookingPrice } from '@/lib/booking/pricing'
+import { calculateBookingPrice, calcDurationDays, rentalTypeForDays } from '@/lib/booking/pricing'
 import { getCommissionRateForOwner } from '@/lib/subscriptions/limits'
 import { paymentsEnabled } from '@/lib/payments'
 import { applyCredit } from '@/lib/booking/fee'
@@ -41,7 +41,8 @@ import { randomUUID } from 'crypto'
 // Enum values mirror the Prisma enums exactly — do not introduce short aliases.
 const CreateBookingSchema = z.object({
   carId: z.string().cuid(),
-  rentalType: z.enum(['PER_DAY', 'PER_WEEK', 'PER_MONTH']),
+  // Ignored: the rate follows the number of days (lib/booking/pricing).
+  rentalType: z.enum(['PER_DAY', 'PER_WEEK', 'PER_MONTH']).optional(),
   tripScope: z.enum(['IN_CITY', 'OUTSIDE_CITY']).nullable(),
   startDate: z.string().datetime(),
   endDate: z.string().datetime(),
@@ -113,16 +114,12 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Monthly rentals must not have a tripScope
-    if (data.rentalType === 'PER_MONTH' && data.tripScope !== null) {
-      return NextResponse.json(
-        { error: 'Monthly rentals apply a flat rate — no city restriction needed.' },
-        { status: 400 },
-      )
-    }
-
-    // Day/Week rentals must have a tripScope
-    if (data.rentalType !== 'PER_MONTH' && !data.tripScope) {
+    // Trips under 30 days are priced by where they go; 30+ days use the flat
+    // monthly rate, so the scope is dropped there.
+    if (
+      rentalTypeForDays(calcDurationDays(startDate, endDate)) !== 'PER_MONTH' &&
+      !data.tripScope
+    ) {
       return NextResponse.json(
         { error: 'Please select whether your trip is in-city or outside city.' },
         { status: 400 },
@@ -189,7 +186,6 @@ export async function POST(req: NextRequest) {
 
     const pricing = calculateBookingPrice({
       commissionRatePercent,
-      rentalType: data.rentalType,
       tripScope: data.tripScope,
       startDate,
       endDate,
@@ -259,9 +255,8 @@ export async function POST(req: NextRequest) {
     const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase()
     const bookingReference = `ZD-${dateStr}-${randomSuffix}`
 
-    // Booking.baseRatePerDay stores the effective per-day rate so weekly and
-    // monthly bookings remain comparable in reporting.
-    const baseRatePerDay = Math.round(pricing.baseAmount / pricing.durationDays)
+    // Every rate is charged per day, so this is the rate itself.
+    const baseRatePerDay = pricing.baseRate
 
     // Pickup location ids are prefixed by the client so we know which table
     // they point at: "platform_<id>" or "owner_<id>".
@@ -286,8 +281,8 @@ export async function POST(req: NextRequest) {
           reference: bookingReference,
           carId: data.carId,
           clientId: userId,
-          rentalType: data.rentalType,
-          tripScope: data.tripScope,
+          rentalType: pricing.rentalType,
+          tripScope: pricing.baseRateDetail.scope,
           startDate,
           endDate,
           driverRequested: data.withDriver,

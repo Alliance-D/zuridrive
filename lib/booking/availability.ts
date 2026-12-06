@@ -7,6 +7,8 @@
  */
 
 import { db } from '@/lib/db'
+import { firstClosedDay } from '@/lib/booking/weekdays'
+import { noticeMet } from '@/lib/booking/notice'
 
 /**
  * Booking states that actually occupy the car.
@@ -25,7 +27,7 @@ export const OCCUPYING_BOOKING_STATUSES = [
 
 export interface AvailabilityCheckResult {
   available: boolean
-  reason?: 'OWNER_BLOCKED' | 'BOOKING_CONFLICT' | 'BELOW_MINIMUM_DURATION'
+  reason?: 'OWNER_BLOCKED' | 'BOOKING_CONFLICT' | 'BELOW_MINIMUM_DURATION' | 'CLOSED_WEEKDAY' | 'NOTICE_TOO_SHORT'
   message?: string
 }
 
@@ -42,7 +44,7 @@ export async function checkCarAvailability(
   const car = await db.car.findUnique({
     where: { id: carId },
     // minBookingDays lives on Car — PricingMatrix has no such column.
-    select: { minBookingDays: true },
+    select: { minBookingDays: true, availableWeekdays: true, minNoticeHours: true },
   })
 
   if (car?.minBookingDays) {
@@ -58,7 +60,26 @@ export async function checkCarAvailability(
     }
   }
 
-  // 2. Check owner's manual availability blocks
+  // 1b. The notice the owner needs before a pickup.
+  if (car && !noticeMet(startDate, car.minNoticeHours)) {
+    return {
+      available: false,
+      reason: 'NOTICE_TOO_SHORT',
+      message: `The owner needs at least ${car.minNoticeHours} hour${car.minNoticeHours === 1 ? '' : 's'} notice before pickup. Please choose a later pickup.`,
+    }
+  }
+
+  // 2. The owner's open weekdays, e.g. weekends only. Pickup and return days
+  //    count: the car is out on both.
+  if (car && firstClosedDay(car.availableWeekdays, startDate, endDate)) {
+    return {
+      available: false,
+      reason: 'CLOSED_WEEKDAY',
+      message: 'The owner only rents this car on certain days of the week, and your trip includes a day they do not.',
+    }
+  }
+
+  // 3. Check owner's manual availability blocks
   const ownerBlock = await db.availabilityBlock.findFirst({
     where: {
       carId,
@@ -76,7 +97,7 @@ export async function checkCarAvailability(
     }
   }
 
-  // 3. Check existing confirmed/active bookings for conflicts
+  // 4. Check existing confirmed/active bookings for conflicts
   const conflictingBooking = await db.booking.findFirst({
     where: {
       carId,
@@ -105,15 +126,17 @@ export async function checkCarAvailability(
 export async function getBlockedDates(
   carId: string,
 ): Promise<Array<{ start: Date; end: Date; reason: 'OWNER_BLOCKED' | 'BOOKED' }>> {
+  const now = new Date()
   const [ownerBlocks, bookings] = await Promise.all([
     db.availabilityBlock.findMany({
-      where: { carId },
+      where: { carId, endDate: { gte: now } },
       select: { startDate: true, endDate: true },
     }),
     db.booking.findMany({
       where: {
         carId,
         status: { in: [...OCCUPYING_BOOKING_STATUSES] },
+        endDate: { gte: now },
       },
       select: { startDate: true, endDate: true },
     }),

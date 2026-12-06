@@ -19,6 +19,7 @@ import ReviewsSection from "@/components/reviews-section";
 import BookNowBar from "@/components/book-now-bar";
 import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/currency";
+import { perDayRates } from "@/lib/booking/pricing";
 import { ROUTES } from "@/lib/routes";
 import {
   Star, Users, Fuel, Zap, Settings2, CalendarX,
@@ -87,6 +88,10 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
   if (!car) notFound();
 
   const pricing = car.pricing;
+  const rates = pricing ? perDayRates(pricing) : null;
+  /** "Save 13%" when a longer-trip price is cheaper per day than the daily one. */
+  const saving = (perDay: number, daily: number) =>
+    daily > 0 && perDay > 0 && perDay < daily ? t("savePct", { pct: Math.round(((daily - perDay) / daily) * 100) }) : null;
   const fuelPolicy = car.fuelPolicy;
 
   // Calculate average ratings
@@ -195,7 +200,7 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
             </div>
 
             {/* ---- PRICING TABLE ---- */}
-            {pricing && (
+            {pricing && rates && (
               <section className="mb-10 border-t border-sand-dark pt-8">
                 <SectionHeading>{t("pricing")}</SectionHeading>
                 <div className="overflow-hidden rounded-2xl border border-sand-dark bg-white">
@@ -210,22 +215,28 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
                     <tbody>
                       <PricingRow
                         period={t("perDayLabel")}
-                        inCity={formatMoney(pricing.perDayInCity)}
-                        outside={formatMoney(pricing.perDayOutsideCity)}
+                        hint={t("tierShort")}
+                        inCity={t("rateSlashDay", { amount: formatMoney(rates.dayInCity) })}
+                        outside={t("rateSlashDay", { amount: formatMoney(rates.dayOutsideCity) })}
                       />
                       <PricingRow
                         period={t("perWeek")}
-                        inCity={formatMoney(pricing.perWeekInCity)}
-                        outside={formatMoney(pricing.perWeekOutsideCity)}
+                        hint={t("tierWeek")}
+                        inCity={t("rateSlashDay", { amount: formatMoney(rates.weekInCity) })}
+                        inCityHint={saving(rates.weekInCity, rates.dayInCity)}
+                        outside={t("rateSlashDay", { amount: formatMoney(rates.weekOutsideCity) })}
+                        outsideHint={saving(rates.weekOutsideCity, rates.dayOutsideCity)}
                       />
                       <tr>
                         <td className={TD}>
                           <span className="font-semibold">{t("perMonth")}</span>
-                          <span className="mt-0.5 block text-xs text-ink-soft">{t("goAnywhere")}</span>
+                          <span className="mt-0.5 block text-xs text-ink-soft">{t("tierMonthAnywhere")}</span>
                         </td>
                         <td className={`${TD} text-center`} colSpan={2}>
-                          <span className="text-base font-bold text-ink">{formatMoney(pricing.perMonth)}</span>
-                          <span className="ml-1 text-xs text-ink-soft">{t("perMonthSuffix")}</span>
+                          <span className="text-base font-bold text-ink">{t("rateSlashDay", { amount: formatMoney(rates.month) })}</span>
+                          {saving(rates.month, rates.dayInCity) && (
+                            <span className="mt-0.5 block text-xs text-brand">{saving(rates.month, rates.dayInCity)}</span>
+                          )}
                         </td>
                       </tr>
                     </tbody>
@@ -330,13 +341,29 @@ const TH = "border-b border-sand-dark px-5 py-3 text-left text-xs font-semibold 
 const TD = "border-b border-sand-dark px-5 py-3.5 text-sm text-ink";
 
 function PricingRow({
-  period, inCity, outside,
-}: { period: string; inCity: string; outside: string }) {
+  period, hint, inCity, inCityHint, outside, outsideHint,
+}: {
+  period: string;
+  hint?: string;
+  inCity: string;
+  inCityHint?: string | null;
+  outside: string;
+  outsideHint?: string | null;
+}) {
   return (
     <tr>
-      <td className={`${TD} font-semibold`}>{period}</td>
-      <td className={`${TD} font-bold`}>{inCity}</td>
-      <td className={`${TD} font-bold`}>{outside}</td>
+      <td className={TD}>
+        <span className="font-semibold">{period}</span>
+        {hint && <span className="mt-0.5 block text-xs text-ink-soft">{hint}</span>}
+      </td>
+      <td className={TD}>
+        <span className="font-bold">{inCity}</span>
+        {inCityHint && <span className="mt-0.5 block text-xs text-brand">{inCityHint}</span>}
+      </td>
+      <td className={TD}>
+        <span className="font-bold">{outside}</span>
+        {outsideHint && <span className="mt-0.5 block text-xs text-brand">{outsideHint}</span>}
+      </td>
     </tr>
   );
 }

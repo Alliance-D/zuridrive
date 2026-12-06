@@ -48,14 +48,9 @@ const PricingSchema = z
   .refine((d) => !d.driverEnabled || d.driverSurchargePerDay > 0, {
     message: "Set a driver surcharge, or turn the driver option off.",
     path: ["driverSurchargePerDay"],
-  })
-  // A car nobody can afford to book by the day is almost always a typo — a
-  // weekly rate above seven daily rates means renting longer costs more.
-  .refine((d) => d.perWeekInCity <= d.perDayInCity * 7 || d.perDayInCity === 0, {
-    message:
-      "The weekly rate is higher than seven days at the daily rate. Renting for longer should not cost more.",
-    path: ["perWeekInCity"],
   });
+// A weekly or monthly price that works out dearer per day than the daily one
+// is allowed: the owner may mean it. The price form warns them instead.
 
 async function ownsCar(userId: string, carId: string) {
   const car = await prisma.car.findUnique({

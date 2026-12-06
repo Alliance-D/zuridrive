@@ -212,7 +212,10 @@ a {
 button {
   font-family: inherit;
   cursor: pointer;
-  border: none;
+  /* Width 0, not "border: none": "none" also sets the style, which made the
+     border utilities (border, border-2, border-brand…) invisible on buttons. */
+  border-width: 0;
+  border-style: solid;
   background: none;
 }
 

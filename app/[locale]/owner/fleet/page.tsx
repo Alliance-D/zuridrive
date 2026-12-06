@@ -18,7 +18,7 @@ import { getEnumLabeller } from "@/lib/enum-labels";
 import { routes } from "@/lib/routes";
 import { getOwnerAllowance } from "@/lib/subscriptions/limits";
 import type { CarStatus } from "@prisma/client";
-import { Car, Plus, Star, Pencil, AlertTriangle } from "lucide-react";
+import { Car, Plus, Star, Pencil, AlertTriangle, CalendarDays } from "lucide-react";
 
 // Keys, not text: this is evaluated once at import, where no translator
 // exists. The label is resolved at render instead.
@@ -235,6 +235,13 @@ export default async function OwnerFleetPage({ params }: { params: { locale: str
                     >
                       <Pencil className="h-3 w-3" />
                       {t("edit")}
+                    </Link>
+                    <Link
+                      href={routes.ownerFleetCalendar(car.id)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-sand-dark px-3 py-2 text-xs font-semibold text-ink-muted hover:border-brand hover:text-brand"
+                    >
+                      <CalendarDays className="h-3 w-3" aria-hidden />
+                      {t("calendar")}
                     </Link>
                     {car.status === "LIVE" && (
                       <Link

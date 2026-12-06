@@ -17,7 +17,7 @@ import { requireOwnerProfile } from "@/lib/owner";
 
 import { routes } from "@/lib/routes";
 import CarEditForm from "@/components/owner/CarEditForm";
-import { ChevronLeft, AlertTriangle } from "lucide-react";
+import { ChevronLeft, ChevronRight, AlertTriangle, CalendarDays } from "lucide-react";
 
 export async function generateMetadata({
   params,
@@ -101,6 +101,20 @@ export default async function EditCarPage({
           isActive: car.isActive,
         }}
       />
+
+      <Link
+        href={routes.ownerFleetCalendar(car.id)}
+        className="flex items-center gap-3 rounded-[1.25rem] border border-sand-dark bg-white p-4 no-underline hover:border-brand"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-wash text-brand">
+          <CalendarDays className="h-5 w-5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold text-ink">{t("calendarCardTitle")}</span>
+          <span className="block text-sm text-ink-soft">{t("calendarCardBody")}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+      </Link>
 
       <PricingEditor
         carId={car.id}

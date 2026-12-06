@@ -21,6 +21,8 @@ import { Link } from "@/i18n/navigation";
 import { CAR_CARD_INCLUDE } from "@/lib/car-card";
 import { formatDate } from "@/lib/dates";
 import { OCCUPYING_BOOKING_STATUSES } from "@/lib/booking/availability";
+import { EVERY_DAY, dayKey, dayStart, tripDayKeys, weekdayOfKey } from "@/lib/booking/weekdays";
+import { hoursUntil } from "@/lib/booking/notice";
 
 export const metadata: Metadata = {
   title: "Browse Cars",
@@ -152,6 +154,20 @@ async function getCars(filters: FilterParams) {
             none: { startDate: { lte: end }, endDate: { gte: start } },
           },
         });
+
+        // The owner's open weekdays (e.g. weekends only). The trip touches a set
+        // of weekdays; a car qualifies if every one of them is open. Prisma has
+        // no bitwise filter, so list the masks that contain them (at most 128).
+        const need = tripDayKeys(start, end).reduce((m, k) => m | (1 << weekdayOfKey(k)), 0);
+        if (need !== 0) {
+          const masks = Array.from({ length: EVERY_DAY + 1 }, (_, m) => m).filter((m) => (m & need) === need);
+          and.push({ availableWeekdays: { in: masks } });
+        }
+
+        // The owner's notice. Search has a date, not a time, so it measures to
+        // midday on the pickup day, which is what the date picker books.
+        const pickupNoon = new Date(dayStart(dayKey(start)).getTime() + 12 * 60 * 60 * 1000);
+        and.push({ minNoticeHours: { lte: Math.max(0, hoursUntil(pickupNoon)) } });
 
         // A car whose minimum stay is longer than the requested trip cannot be
         // booked for it, so it does not belong in the results.

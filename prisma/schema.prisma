@@ -482,6 +482,13 @@ model Car {
 
   // Step 4 — Availability settings
   minBookingDays  Int? // Owner's minimum booking duration
+  /// Days of the week the car can be out, as a bitmask over JavaScript's
+  /// getDay() in Kigali time: bit 0 = Sunday … bit 6 = Saturday. 127 = every
+  /// day. A trip may only touch days whose bit is set (lib/booking/availability).
+  availableWeekdays Int @default(127)
+  /// How many hours before pickup a request must arrive ("notice you need").
+  /// 0 = no notice needed. Checked against the pickup time when booking.
+  minNoticeHours    Int @default(0)
   deliverAnywhere Boolean @default(false) // "I deliver anywhere in Kigali"
   deliveryFee     Int? // RWF — flat fee if deliverAnywhere is true
 

@@ -42,6 +42,7 @@ export const routes = {
   ownerFleet: "/owner/fleet",
   ownerFleetNew: "/owner/fleet/new",
   ownerFleetEdit: (id: string) => `/owner/fleet/${id}/edit`,
+  ownerFleetCalendar: (id: string) => `/owner/fleet/${id}/calendar`,
   ownerBookings: "/owner/bookings",
   ownerBookingDetail: (id: string) => `/owner/bookings/${id}`,
   ownerEarnings: "/owner/earnings",

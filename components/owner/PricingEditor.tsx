@@ -14,8 +14,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import PriceFields, { toPerDay, toStored, type PerDayPrices } from "@/components/owner/PriceFields";
 import { useRouter } from "@/i18n/navigation";
-import { formatMoney } from "@/lib/currency";
 import { Loader2, Wallet, Check, AlertCircle } from "lucide-react";
 
 export interface PricingValues {
@@ -29,15 +29,6 @@ export interface PricingValues {
   depositEnabled: boolean;
   depositAmount: number | null;
 }
-
-// Keys, not text — module scope has no translator.
-const FIELDS: { key: keyof PricingValues; labelKey: string; hintKey?: string }[] = [
-  { key: "perDayInCity", labelKey: "perDayInCity" },
-  { key: "perDayOutsideCity", labelKey: "perDayOutside" },
-  { key: "perWeekInCity", labelKey: "perWeekInCity" },
-  { key: "perWeekOutsideCity", labelKey: "perWeekOutside" },
-  { key: "perMonth", labelKey: "perMonth", hintKey: "flatRateAnywhere" },
-];
 
 export default function PricingEditor({
   carId,
@@ -64,6 +55,17 @@ export default function PricingEditor({
     },
   );
 
+  // The owner edits per-day prices; values keeps the stored week/month totals
+  // in step with them (components/owner/PriceFields).
+  const [perDay, setPerDay] = useState<PerDayPrices>(() => toPerDay(values));
+
+  function setPrice(key: keyof PerDayPrices, v: string) {
+    const next = { ...perDay, [key]: v };
+    setPerDay(next);
+    setValues((cur) => ({ ...cur, ...toStored(next) }));
+    setSaved(false);
+  }
+
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export default function PricingEditor({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? "We couldn't save those rates.");
+        setError(data.error ?? t("ratesSaveFailed"));
         return;
       }
       setSaved(true);
@@ -103,41 +105,14 @@ export default function PricingEditor({
     "w-full rounded-lg border border-sand-dark px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
 
   return (
-    <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
+    <section className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
       <div className="mb-1 flex items-center gap-2">
         <Wallet className="h-4 w-4 text-brand" />
-        <h2 className="text-sm font-semibold text-ink">{t("pricing")}</h2>
+        <h2 className="text-base font-bold text-ink">{t("pricing")}</h2>
       </div>
-      <p className="mb-4 text-xs text-ink-soft">
-        Changing these affects new bookings only — trips already booked keep the
-        price that was agreed.
-      </p>
+      <p className="mb-4 text-sm text-ink-soft">{t("pricesNewBookingsOnly")}</p>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {FIELDS.map((f) => (
-          <div key={f.key}>
-            <label
-              htmlFor={`${carId}-${f.key}`}
-              className="mb-1 block text-xs font-medium text-ink-muted"
-            >
-              {t(f.labelKey)}
-            </label>
-            <input
-              id={`${carId}-${f.key}`}
-              inputMode="numeric"
-              value={(values[f.key] as number) || ""}
-              onChange={(e) => setNumber(f.key, e.target.value)}
-              placeholder="0"
-              className={inputCls}
-            />
-            <p className="mt-0.5 text-[11px] text-ink-faint">
-              {f.hintKey
-                ? t(f.hintKey)
-                : formatMoney((values[f.key] as number) || 0)}
-            </p>
-          </div>
-        ))}
-      </div>
+      <PriceFields value={perDay} onChange={setPrice} />
 
       {/* Driver */}
       <div className="mt-4 border-t border-sand pt-4">
@@ -169,10 +144,7 @@ export default function PricingEditor({
               onChange={(e) => setNumber("driverSurchargePerDay", e.target.value)}
               className={inputCls}
             />
-            <p className="mt-0.5 text-[11px] text-ink-faint">
-              Charged for every day of the trip, including on weekly and monthly
-              rentals.
-            </p>
+            <p className="mt-0.5 text-[11px] text-ink-faint">{t("chargedPerDay")}</p>
           </div>
         )}
       </div>
@@ -230,7 +202,7 @@ export default function PricingEditor({
           className="flex items-center gap-2 rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          {saving ? "Saving…" : "Save rates"}
+          {saving ? t("savingRates") : t("saveRates")}
         </button>
         {saved && (
           <span className="flex items-center gap-1 text-xs font-medium text-success">

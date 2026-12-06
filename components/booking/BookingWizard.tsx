@@ -17,7 +17,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { Link } from "@/i18n/navigation";
 import { paymentsEnabledClient } from '@/lib/deposit-copy'
 import Image from "next/image";
@@ -27,10 +27,12 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { CalendarDays, MapPin, User, CreditCard, ChevronRight, ChevronLeft, Info, Check, Car, Fuel, Clock } from 'lucide-react'
 import { formatMoney } from '@/lib/currency'
 import { ROUTES } from '@/lib/routes'
-import { calculateBookingPrice } from '@/lib/booking/pricing'
+import { calculateBookingPrice, calcDurationDays, rentalTypeForDays } from '@/lib/booking/pricing'
+import { noticeMet } from '@/lib/booking/notice'
+import { EVERY_DAY, WEEK_ORDER, isOpenWeekday, firstClosedDay, weekdayOfKey, weekdayName } from '@/lib/booking/weekdays'
 import Logo from '@/components/brand/Logo'
 import { StepIndicator } from './StepIndicator'
-import { RentalTypeSelector } from './RentalTypeSelector'
+import { RateTiers } from './RateTiers'
 import { DateRangePicker } from './DateRangePicker'
 import { LocationPicker } from './LocationPicker'
 import { DriverToggle } from './DriverToggle'
@@ -102,7 +104,6 @@ interface BookingWizardProps {
 // declaring their own looser copy.
 export interface BookingFormState {
   // Step 1 — Configure
-  rentalType: 'PER_DAY' | 'PER_WEEK' | 'PER_MONTH'
   tripScope: 'IN_CITY' | 'OUTSIDE_CITY' | null
   startDate: Date | null
   endDate: Date | null
@@ -155,6 +156,7 @@ export function BookingWizard({
   prefill,
 }: BookingWizardProps) {
   const t = useTranslations('booking')
+  const locale = useLocale()
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -162,10 +164,13 @@ export function BookingWizard({
   const [paymentId, setPaymentId] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [blockedDates, setBlockedDates] = useState<Array<{ start: Date; end: Date }>>([])
+  // Days of the week the owner rents the car (bitmask, bit 0 = Sunday).
+  const [openWeekdays, setOpenWeekdays] = useState(EVERY_DAY)
+  // Hours of notice the owner needs before a pickup.
+  const [noticeHours, setNoticeHours] = useState(0)
 
   // Form state
   const [form, setForm] = useState<BookingFormState>({
-    rentalType: prefill?.rentalType ?? 'PER_DAY',
     tripScope: prefill?.tripScope ?? 'IN_CITY',
     startDate: prefill?.startDate ? new Date(prefill.startDate) : null,
     endDate: prefill?.endDate ? new Date(prefill.endDate) : null,
@@ -186,21 +191,6 @@ export function BookingWizard({
     momoPhone: clientProfile?.phone ?? '',
   })
 
-  // Monthly rentals have no in-city/outside-city split, so clear the scope;
-  // switching back to daily/weekly restores a default.
-  //
-  // The current scope is read inside the updater rather than from the closure,
-  // so this never acts on a stale value and doesn't need tripScope as a
-  // dependency — which would re-run it on every scope change the user makes.
-  useEffect(() => {
-    setForm((f) => {
-      if (f.rentalType === 'PER_MONTH') {
-        return f.tripScope === null ? f : { ...f, tripScope: null }
-      }
-      return f.tripScope ? f : { ...f, tripScope: 'IN_CITY' }
-    })
-  }, [form.rentalType])
-
   // Load blocked dates for calendar
   useEffect(() => {
     fetch(`/api/cars/${car.id}/availability`)
@@ -212,6 +202,8 @@ export function BookingWizard({
             end: new Date(b.end),
           })) ?? [],
         )
+        if (typeof data.availableWeekdays === 'number') setOpenWeekdays(data.availableWeekdays)
+        if (typeof data.minNoticeHours === 'number') setNoticeHours(data.minNoticeHours)
       })
       .catch(console.error)
   }, [car.id])
@@ -222,7 +214,6 @@ export function BookingWizard({
     try {
       return calculateBookingPrice({
         commissionRatePercent: car.commissionRatePercent,
-        rentalType: form.rentalType,
         tripScope: form.tripScope,
         startDate: form.startDate,
         endDate: form.endDate,
@@ -233,6 +224,27 @@ export function BookingWizard({
     } catch {
       return null
     }
+  })()
+
+  // The rate follows the number of days; the renter never picks it.
+  const days =
+    form.startDate && form.endDate && form.endDate > form.startDate
+      ? calcDurationDays(form.startDate, form.endDate)
+      : null
+  const rentalType = days ? rentalTypeForDays(days) : 'PER_DAY'
+
+  // Dates the car can't be out on: a weekday the owner doesn't rent, or a day
+  // that is booked or blocked. Checked here so the renter hears it straight
+  // away; the booking endpoint checks the same thing again.
+  const openDayNames = WEEK_ORDER.filter((d) => isOpenWeekday(openWeekdays, d)).map((d) => weekdayName(d, locale))
+  const dateConflict = (() => {
+    if (!form.startDate || !form.endDate || form.endDate <= form.startDate) return null
+    if (!noticeMet(form.startDate, noticeHours)) return t('datesNoticeTooShort', { count: noticeHours })
+    const closed = firstClosedDay(openWeekdays, form.startDate, form.endDate)
+    if (closed) return t('datesClosedDay', { day: weekdayName(weekdayOfKey(closed), locale), days: openDayNames.join(', ') })
+    const s = form.startDate, e = form.endDate
+    if (blockedDates.some((b) => b.start <= e && b.end >= s)) return t('datesUnavailable')
+    return null
   })()
 
   // What is charged now: the booking fee less credit. Nothing while online
@@ -266,6 +278,7 @@ export function BookingWizard({
           errs.endDate = `Minimum booking is ${car.minBookingDays} day${car.minBookingDays > 1 ? 's' : ''}.`
         }
       }
+      if (dateConflict) errs.endDate = dateConflict
       if (!form.locationId && !form.customLocationText) {
         errs.location = 'Please select or describe a pickup location.'
       }
@@ -321,8 +334,7 @@ export function BookingWizard({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           carId: car.id,
-          rentalType: form.rentalType,
-          tripScope: form.tripScope,
+          tripScope: rentalType === 'PER_MONTH' ? null : form.tripScope,
           startDate: form.startDate.toISOString(),
           endDate: form.endDate.toISOString(),
           withDriver: form.withDriver,
@@ -459,23 +471,40 @@ export function BookingWizard({
                   transition={{ duration: 0.25 }}
                   className="space-y-5"
                 >
-                  {/* Rental type */}
+                  {/* Date range */}
                   <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark">
-                    <h2 className="text-lg font-semibold text-ink mb-4">{t("rentalType")}</h2>
-                    <RentalTypeSelector
-                      value={form.rentalType}
-                      onChange={(v) => update('rentalType', v)}
-                      pricing={car.pricing}
+                    <h2 className="text-lg font-semibold text-ink mb-4">{t("selectDates")}</h2>
+                    <DateRangePicker
+                      startDate={form.startDate}
+                      endDate={form.endDate}
+                      onStartChange={(d) => update('startDate', d)}
+                      onEndChange={(d) => update('endDate', d)}
+                      blockedDates={blockedDates}
+                      minBookingDays={car.minBookingDays ?? 1}
                     />
+                    {noticeHours > 0 && !dateConflict && (
+                      <p className="mt-3 text-sm text-ink-soft">{t('noticeNeeded', { count: noticeHours })}</p>
+                    )}
+                    {openDayNames.length < 7 && (
+                      <p className="mt-3 text-sm text-ink-soft">{t('openDaysOnly', { days: openDayNames.join(', ') })}</p>
+                    )}
+                    {dateConflict && !errors.endDate && (
+                      <p className="mt-2 text-sm font-medium text-danger">{dateConflict}</p>
+                    )}
+                    {errors.startDate && <p className="text-red-500 text-sm mt-2">{errors.startDate}</p>}
+                    {errors.endDate && <p className="text-red-500 text-sm mt-2">{errors.endDate}</p>}
+                  </div>
 
-                    {/* Trip scope — hidden for monthly */}
-                    {form.rentalType !== 'PER_MONTH' && (
-                      <div className="mt-5">
-                        <p className="text-sm font-medium text-ink-muted mb-3">{t("tripScope")}</p>
+                  {/* Where the trip goes, and the rate the dates fall into */}
+                  <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark space-y-5">
+                    {rentalType !== 'PER_MONTH' ? (
+                      <div>
+                        <p className="text-sm font-semibold text-ink mb-3">{t("tripScope")}</p>
                         <div className="grid grid-cols-2 gap-3">
                           {(['IN_CITY', 'OUTSIDE_CITY'] as const).map((scope) => (
                             <button
                               key={scope}
+                              type="button"
                               onClick={() => update('tripScope', scope)}
                               className={`
                                 px-4 py-3 rounded-xl border-2 text-sm font-medium transition-all
@@ -490,28 +519,12 @@ export function BookingWizard({
                           ))}
                         </div>
                       </div>
-                    )}
-
-                    {form.rentalType === 'PER_MONTH' && (
-                      <p className="mt-4 text-sm text-brand bg-brand-wash rounded-lg px-4 py-2 border border-brand/20">
+                    ) : (
+                      <p className="text-sm text-brand bg-brand-wash rounded-lg px-4 py-2 border border-brand/20">
                         {t("monthlyAnywhere")}
                       </p>
                     )}
-                  </div>
-
-                  {/* Date range */}
-                  <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark">
-                    <h2 className="text-lg font-semibold text-ink mb-4">{t("selectDates")}</h2>
-                    <DateRangePicker
-                      startDate={form.startDate}
-                      endDate={form.endDate}
-                      onStartChange={(d) => update('startDate', d)}
-                      onEndChange={(d) => update('endDate', d)}
-                      blockedDates={blockedDates}
-                      minBookingDays={car.minBookingDays ?? 1}
-                    />
-                    {errors.startDate && <p className="text-red-500 text-sm mt-2">{errors.startDate}</p>}
-                    {errors.endDate && <p className="text-red-500 text-sm mt-2">{errors.endDate}</p>}
+                    <RateTiers pricing={car.pricing} days={days} tripScope={form.tripScope} />
                   </div>
 
                   {/* Driver option */}
@@ -672,8 +685,8 @@ export function BookingWizard({
                 pricing={pricing}
                 car={{ ...car, coverPhotoUrl: car.coverPhotoUrl, ownerName: car.ownerName }}
                 form={{
-                  rentalType: form.rentalType,
-                  tripScope: form.tripScope,
+                  rentalType,
+                  tripScope: rentalType === 'PER_MONTH' ? null : form.tripScope,
                   startDate: form.startDate,
                   endDate: form.endDate,
                   withDriver: form.withDriver,
