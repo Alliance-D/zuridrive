@@ -28,11 +28,11 @@ export function ConfirmDialog({
       <div className="fixed inset-0 bg-black/50" onClick={onCancel} />
       <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
         <h2 className="text-xl font-bold mb-2">{title}</h2>
-        <p className="text-gray-600 mb-6">{message}</p>
+        <p className="text-ink-soft mb-6">{message}</p>
         <div className="flex gap-3">
           <button
             onClick={onCancel}
-            className="flex-1 border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 transition"
+            className="flex-1 border border-sand-darker px-4 py-2 rounded-lg hover:bg-bone transition"
           >
             {cancelText}
           </button>

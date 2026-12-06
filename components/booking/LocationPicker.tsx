@@ -85,7 +85,7 @@ export function LocationPicker({
                   flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-all
                   ${isActive
                     ? 'border-brand bg-brand text-white'
-                    : 'border-stone-200 text-stone-600 hover:border-stone-300 bg-white'
+                    : 'border-sand-dark text-ink-soft hover:border-sand-darker bg-white'
                   }
                 `}
               >
@@ -108,18 +108,18 @@ export function LocationPicker({
                 w-full text-left px-4 py-3 rounded-xl border-2 transition-all
                 ${selectedId === loc.id
                   ? 'border-brand bg-brand/5'
-                  : 'border-stone-200 hover:border-stone-300 bg-white'
+                  : 'border-sand-dark hover:border-sand-darker bg-white'
                 }
               `}
             >
               <div className="flex items-center gap-3">
                 <MapPin className="h-4 w-4 shrink-0 text-brand" aria-hidden />
                 <div>
-                  <p className={`text-sm font-medium ${selectedId === loc.id ? 'text-brand' : 'text-stone-800'}`}>
+                  <p className={`text-sm font-medium ${selectedId === loc.id ? 'text-brand' : 'text-ink'}`}>
                     {loc.name}
                   </p>
                   {loc.description && (
-                    <p className="text-xs text-stone-500">{loc.description}</p>
+                    <p className="text-xs text-ink-soft">{loc.description}</p>
                   )}
                 </div>
                 {selectedId === loc.id && (
@@ -146,7 +146,7 @@ export function LocationPicker({
                 w-full text-left px-4 py-3 rounded-xl border-2 transition-all
                 ${selectedId === loc.id
                   ? 'border-brand bg-brand/5'
-                  : 'border-stone-200 hover:border-stone-300 bg-white'
+                  : 'border-sand-dark hover:border-sand-darker bg-white'
                 }
               `}
             >
@@ -154,17 +154,17 @@ export function LocationPicker({
                 <MapPin size={16} className="text-brand flex-shrink-0" />
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <p className={`text-sm font-medium ${selectedId === loc.id ? 'text-brand' : 'text-stone-800'}`}>
+                    <p className={`text-sm font-medium ${selectedId === loc.id ? 'text-brand' : 'text-ink'}`}>
                       {loc.name}
                     </p>
                     {loc.neighborhood && (
-                      <span className="text-xs bg-stone-100 text-stone-500 px-2 py-0.5 rounded-full">
+                      <span className="text-xs bg-sand text-ink-soft px-2 py-0.5 rounded-full">
                         {loc.neighborhood}
                       </span>
                     )}
                   </div>
                   {loc.description && (
-                    <p className="text-xs text-stone-500 mt-0.5">{loc.description}</p>
+                    <p className="text-xs text-ink-soft mt-0.5">{loc.description}</p>
                   )}
                   {loc.deliveryFee > 0 && (
                     <p className="text-xs text-accent font-medium mt-0.5">
@@ -189,7 +189,7 @@ export function LocationPicker({
       {activeTab === 'custom' && (
         <div className="space-y-3">
           <div>
-            <label htmlFor="locationpicker-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
+            <label htmlFor="locationpicker-field-1" className="block text-sm font-medium text-ink-muted mb-1.5">
               {t('describePickup')}
             </label>
             <textarea id="locationpicker-field-1"
@@ -198,7 +198,7 @@ export function LocationPicker({
               placeholder={t("phCustomLocation")}
               rows={3}
               className="
-                w-full px-4 py-3 rounded-xl border border-stone-200 text-stone-900 text-sm
+                w-full px-4 py-3 rounded-xl border border-sand-dark text-ink text-sm
                 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand
                 resize-none transition-all bg-white
               "

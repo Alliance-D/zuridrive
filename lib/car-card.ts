@@ -19,6 +19,12 @@ export const CAR_CARD_INCLUDE = {
     select: { overallRating: true },
   },
   _count: { select: { bookings: true } },
+  // Where the car is picked up, for the card's location line.
+  locations: {
+    where: { isApproved: true },
+    take: 1,
+    select: { name: true, neighborhood: { select: { name: true, city: true } } },
+  },
 };
 
 /**

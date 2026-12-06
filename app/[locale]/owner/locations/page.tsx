@@ -66,7 +66,7 @@ export default async function OwnerLocationsPage({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-ink">{t("pickupLocations")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("pickupLocations")}</h1>
         <p className="text-sm text-ink-soft">{t("locationsSub")}</p>
       </div>
 
@@ -79,7 +79,7 @@ export default async function OwnerLocationsPage({
       )}
 
       {/* Tier 1 — platform locations */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <div className="mb-1 flex items-center gap-2">
           <Building2 className="h-4 w-4 text-brand" />
           <h2 className="text-sm font-semibold text-ink">
@@ -103,7 +103,7 @@ export default async function OwnerLocationsPage({
 
       {/* Tier 2 — per-car owner locations */}
       {cars.length === 0 ? (
-        <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div className="border border-sand-dark rounded-[1.25rem] bg-white p-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-sand">
             <MapPin className="h-5 w-5 text-ink-faint" />
           </div>
@@ -125,7 +125,7 @@ export default async function OwnerLocationsPage({
           </h2>
 
           {cars.map((car) => (
-            <div key={car.id} className="rounded-2xl bg-white p-4 shadow-sm">
+            <div key={car.id} className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-semibold text-ink">
                   {car.year} {car.make} {car.model}

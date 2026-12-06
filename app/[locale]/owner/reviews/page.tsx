@@ -66,12 +66,12 @@ export default async function OwnerReviewsPage({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-ink">{t("reviews")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("reviews")}</h1>
         <p className="text-sm text-ink-soft">{t("reviewsSub")}</p>
       </div>
 
       {reviews.length > 0 && (
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-white p-4 shadow-sm">
+        <div className="border border-sand-dark flex flex-wrap items-center gap-4 rounded-[1.25rem] bg-white p-4">
           <div>
             <p className="text-2xl font-bold text-ink">{avg!.toFixed(2)}</p>
             <Stars value={avg!} />
@@ -88,7 +88,7 @@ export default async function OwnerReviewsPage({
       )}
 
       {reviews.length === 0 ? (
-        <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div className="border border-sand-dark rounded-[1.25rem] bg-white p-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-sand">
             <MessageSquare className="h-5 w-5 text-ink-faint" />
           </div>
@@ -100,7 +100,7 @@ export default async function OwnerReviewsPage({
       ) : (
         <ul className="space-y-3">
           {reviews.map((r) => (
-            <li key={r.id} className="rounded-2xl bg-white p-4 shadow-sm">
+            <li key={r.id} className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">

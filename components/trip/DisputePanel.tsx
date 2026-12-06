@@ -40,14 +40,14 @@ const DISPUTE_STATUS_CONFIG: Record<string, { labelKey: string; color: string; b
   },
   RESOLVED: {
     labelKey: 'disputeResolved',
-    color: 'text-green-700',
-    bg: 'bg-green-50 border-green-200',
+    color: 'text-brand',
+    bg: 'bg-brand-wash border-brand/20',
     icon: CheckCircle2,
   },
   CLOSED: {
     labelKey: 'disputeClosed',
-    color: 'text-stone-600',
-    bg: 'bg-stone-50 border-stone-200',
+    color: 'text-ink-soft',
+    bg: 'bg-bone border-sand-dark',
     icon: CheckCircle2,
   },
 }
@@ -59,7 +59,7 @@ export function DisputePanel({ dispute, viewerRole }: DisputePanelProps) {
   const StatusIcon = config.icon
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-orange-200 overflow-hidden">
+    <div className="bg-white rounded-[1.25rem] border border-orange-200 overflow-hidden">
       <div className="bg-orange-500 px-5 py-4 flex items-center gap-2">
         <AlertTriangle size={16} className="text-white" />
         <p className="text-white font-semibold">{t('disputeOpen')}</p>
@@ -82,20 +82,20 @@ export function DisputePanel({ dispute, viewerRole }: DisputePanelProps) {
         {/* Details */}
         <div className="space-y-3">
           <div>
-            <p className="text-xs font-medium text-stone-400 uppercase tracking-wider mb-1">{t('category')}</p>
-            <p className="text-sm font-medium text-stone-800">
+            <p className="text-xs font-medium text-ink-soft uppercase tracking-wider mb-1">{t('category')}</p>
+            <p className="text-sm font-medium text-ink">
               {t(CATEGORY_LABEL_KEYS[dispute.category] ?? 'disputeOther')}
             </p>
           </div>
 
           <div>
-            <p className="text-xs font-medium text-stone-400 uppercase tracking-wider mb-1">{t('description')}</p>
-            <p className="text-sm text-stone-700 leading-relaxed">{dispute.description}</p>
+            <p className="text-xs font-medium text-ink-soft uppercase tracking-wider mb-1">{t('description')}</p>
+            <p className="text-sm text-ink-muted leading-relaxed">{dispute.description}</p>
           </div>
 
           <div>
-            <p className="text-xs font-medium text-stone-400 uppercase tracking-wider mb-1">{t('opened')}</p>
-            <p className="text-sm text-stone-600">
+            <p className="text-xs font-medium text-ink-soft uppercase tracking-wider mb-1">{t('opened')}</p>
+            <p className="text-sm text-ink-soft">
               {new Date(dispute.openedAt).toLocaleDateString(locale, {
                 weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
               })}
@@ -104,8 +104,8 @@ export function DisputePanel({ dispute, viewerRole }: DisputePanelProps) {
         </div>
 
         {/* Guidance */}
-        <div className="bg-stone-50 rounded-xl px-4 py-3 border border-stone-100">
-          <p className="text-xs text-stone-600 leading-relaxed">
+        <div className="bg-bone rounded-xl px-4 py-3 border border-sand-dark">
+          <p className="text-xs text-ink-soft leading-relaxed">
             <strong>{t('whatHappensNext')}</strong> {t('disputeGuidance')}
           </p>
         </div>

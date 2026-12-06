@@ -37,6 +37,7 @@ interface Props {
 export default function CarEditForm({ carId, initial }: Props) {
   const t = useTranslations("carForm");
   const tc = useTranslations("common");
+  const te = useTranslations("enum");
   const router = useRouter();
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -89,7 +90,7 @@ export default function CarEditForm({ carId, initial }: Props) {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-ink">
           {t("carDetails")}
         </h2>
@@ -115,21 +116,21 @@ export default function CarEditForm({ carId, initial }: Props) {
           <Field label={t("category")}>
             <select className={cls} value={form.category} onChange={(e) => set("category", e.target.value)}>
               {["ECONOMY", "SUV", "LUXURY", "VAN", "MINIBUS"].map((c) => (
-                <option key={c} value={c}>{t(c)}</option>
+                <option key={c} value={c}>{te(`category.${c}` as never)}</option>
               ))}
             </select>
           </Field>
           <Field label={t("fuelType")}>
             <select className={cls} value={form.fuelType} onChange={(e) => set("fuelType", e.target.value)}>
               {["PETROL", "DIESEL", "ELECTRIC", "HYBRID"].map((c) => (
-                <option key={c} value={c}>{t(c)}</option>
+                <option key={c} value={c}>{te(`fuelType.${c}` as never)}</option>
               ))}
             </select>
           </Field>
           <Field label={t("transmission")}>
             <select className={cls} value={form.transmission} onChange={(e) => set("transmission", e.target.value)}>
               {["MANUAL", "AUTOMATIC"].map((c) => (
-                <option key={c} value={c}>{t(c)}</option>
+                <option key={c} value={c}>{te(`transmission.${c}` as never)}</option>
               ))}
             </select>
           </Field>
@@ -139,7 +140,7 @@ export default function CarEditForm({ carId, initial }: Props) {
         </div>
       </section>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-ink">{t("delivery")}</h2>
         <label className="flex items-start gap-3">
           <input
@@ -171,7 +172,7 @@ export default function CarEditForm({ carId, initial }: Props) {
         )}
       </section>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink">

@@ -21,9 +21,10 @@ import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/currency";
 import { ROUTES } from "@/lib/routes";
 import {
-  Star, Users, Fuel, Zap, Settings2, Calendar,
+  Star, Users, Fuel, Zap, Settings2, CalendarX,
   MapPin, Clock, Shield, ChevronRight, Car
 } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 
 interface CarDetailPageProps {
   params: { id: string; locale: string };
@@ -100,93 +101,107 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
 
   const ownerMemberSince = new Date(car.owner.user.createdAt).getFullYear();
 
+  const firstPlace = car.locations[0];
+  const area = firstPlace?.neighborhood
+    ? `${firstPlace.neighborhood.name}, ${firstPlace.neighborhood.city}`
+    : firstPlace?.name ?? null;
+
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
 
-      {/* pt-nav clears the fixed navbar. --nav-height has no Tailwind
-          equivalent, so it stays a token reference in an arbitrary value
-          rather than a magic number that would drift from the navbar. */}
-      <div className="pt-[var(--nav-height)]">
-        {/* ============================================================== */}
-        {/* PHOTO GALLERY                                                    */}
-        {/* ============================================================== */}
+      <div className="container pb-16 pt-[calc(var(--nav-height)+1.5rem)]">
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-soft">
+          <Link href={ROUTES.cars} className="hover:text-brand">{t("crumbCars")}</Link>
+          <ChevronRight size={13} aria-hidden />
+          <Link href={`${ROUTES.cars}?category=${car.category}`} className="hover:text-brand">
+            {label("category", car.category)}
+          </Link>
+          <ChevronRight size={13} aria-hidden />
+          <span className="text-ink">{car.make} {car.model}</span>
+        </nav>
+
+        {/* Title */}
+        <div className="mb-5">
+          <h1 className="mb-2 text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-tight text-ink">
+            {car.make} {car.model} {car.year}
+            {car.color ? <span className="text-ink-soft"> · {car.color}</span> : null}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink">
+            {avgRatings && (
+              <span className="flex items-center gap-1 font-semibold">
+                <Star size={15} fill="var(--color-accent)" color="var(--color-accent)" aria-hidden />
+                {avgRatings.overall.toFixed(1)}
+                <span className="font-normal text-ink-soft">({t("reviewCount", { count: reviews.length })})</span>
+              </span>
+            )}
+            <span className="text-ink-soft">{t("tripsCompleted", { count: car._count.bookings })}</span>
+            {area && (
+              <span className="flex items-center gap-1 text-ink-soft">
+                <MapPin size={14} aria-hidden /> {area}
+              </span>
+            )}
+            {car.isFeatured && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-ink">
+                <Star size={11} fill="currentColor" aria-hidden /> {t("featuredListing")}
+              </span>
+            )}
+          </div>
+        </div>
+
         <CarGallery photos={car.photos} carName={`${car.make} ${car.model}`} />
 
-        {/* ============================================================== */}
-        {/* MAIN CONTENT — two-column layout                                */}
-        {/* ============================================================== */}
-        <div className="container car-detail-grid grid grid-cols-[1fr_380px] items-start gap-[clamp(2rem,4vw,4rem)] pb-[clamp(4rem,8vw,6rem)] pt-[clamp(2rem,4vw,3rem)]">
+        <div className="car-detail-grid mt-8 grid grid-cols-[1fr_380px] items-start gap-10">
           {/* ---- LEFT COLUMN ---- */}
-          <div>
-            {/* Car title + badges */}
-            <div className="mb-6">
-              {car.isFeatured && (
-                <span className="badge badge-gold mb-3 inline-flex">
-                  ★ {t("featuredListing")}
-                </span>
-              )}
-              <h1 className="mb-3 font-display text-fluid-3xl font-normal leading-[1.1] tracking-[-0.03em] text-ink">
-                {car.year} {car.make} {car.model}
-              </h1>
-
-              {/* Rating + booking count */}
-              <div className="flex flex-wrap items-center gap-4">
-                {avgRatings && (
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        size={16}
-                        fill={s <= Math.round(avgRatings.overall) ? "var(--color-accent)" : "none"}
-                        color={s <= Math.round(avgRatings.overall) ? "var(--color-accent)" : "var(--color-border)"}
-                      />
-                    ))}
-                    <span className="ml-1 text-fluid-sm font-semibold">
-                      {avgRatings.overall.toFixed(1)}
-                    </span>
-                    <span className="text-fluid-sm text-ink-soft">
-                      ({reviews.length} review{reviews.length !== 1 ? "s" : ""})
-                    </span>
-                  </div>
-                )}
-                <span className="text-fluid-sm text-ink-soft">
-                  {car._count.bookings} trip{car._count.bookings !== 1 ? "s" : ""} completed
-                </span>
-              </div>
-            </div>
-
-            {/* Quick specs */}
-            <div className="mb-8 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
+          <div className="min-w-0">
+            {/* Specs */}
+            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { icon: <Car size={16} />, label: t("specCategory"), value: label("category", car.category) },
-                { icon: <Users size={16} />, label: t("specSeats"), value: t("passengers", { count: car.seatingCapacity }) },
-                { icon: car.fuelType === "ELECTRIC" ? <Zap size={16} /> : <Fuel size={16} />, label: t("specFuel"), value: label("fuelType", car.fuelType) },
-                { icon: <Settings2 size={16} />, label: t("specTransmission"), value: label("transmission", car.transmission) },
+                { icon: <Users size={18} />, label: t("specSeats"), value: t("passengers", { count: car.seatingCapacity }) },
+                { icon: <Settings2 size={18} />, label: t("specTransmission"), value: label("transmission", car.transmission) },
+                { icon: car.fuelType === "ELECTRIC" ? <Zap size={18} /> : <Fuel size={18} />, label: t("specFuel"), value: label("fuelType", car.fuelType) },
+                { icon: <Car size={18} />, label: t("specCategory"), value: label("category", car.category) },
               ].map((spec) => (
-                <div
-                  key={spec.label}
-                  className="rounded-2xl border border-sand-light bg-white p-4"
-                >
-                  <div className="mb-2 text-brand">{spec.icon}</div>
-                  <p className="mb-[0.2rem] font-mono text-fluid-xs uppercase tracking-[0.08em] text-ink-soft">
-                    {spec.label}
-                  </p>
-                  <p className="text-fluid-sm font-semibold text-ink">
-                    {spec.value}
-                  </p>
+                <div key={spec.label} className="flex items-center gap-3 rounded-2xl border border-sand-dark bg-white px-4 py-3.5">
+                  <span className="shrink-0 text-brand">{spec.icon}</span>
+                  <div className="min-w-0">
+                    <p className="text-xs text-ink-soft">{spec.label}</p>
+                    <p className="truncate text-sm font-bold text-ink">{spec.value}</p>
+                  </div>
                 </div>
               ))}
             </div>
 
+            {/* Host */}
+            <div className="mb-10 flex items-center gap-4 rounded-2xl border border-sand-dark bg-white p-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-wash text-lg font-bold text-brand">
+                {ownerDisplayName(car.owner).charAt(0)}
+              </div>
+              <div className="min-w-0">
+                <p className="text-base font-bold text-ink">{t("hostedBy", { name: ownerDisplayName(car.owner) })}</p>
+                <p className="text-[13px] text-ink-soft">
+                  {[
+                    t("carsListed", { count: car.owner.cars.length }),
+                    t("memberSince", { year: ownerMemberSince }),
+                    car.owner.avgResponseTimeMinutes
+                      ? t("respondsIn", { minutes: car.owner.avgResponseTimeMinutes })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+            </div>
+
             {/* ---- PRICING TABLE ---- */}
             {pricing && (
-              <section className="mb-8">
+              <section className="mb-10 border-t border-sand-dark pt-8">
                 <SectionHeading>{t("pricing")}</SectionHeading>
-                <div className="overflow-hidden rounded-3xl border border-sand-light bg-white">
+                <div className="overflow-hidden rounded-2xl border border-sand-dark bg-white">
                   <table className="w-full border-collapse">
                     <thead>
-                      <tr className="bg-sand">
+                      <tr className="bg-bone">
                         <th className={TH}>{t("period")}</th>
                         <th className={TH}>{t("inCity")}</th>
                         <th className={TH}>{t("outsideCity")}</th>
@@ -202,99 +217,69 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
                         period={t("perWeek")}
                         inCity={formatMoney(pricing.perWeekInCity)}
                         outside={formatMoney(pricing.perWeekOutsideCity)}
-                        isAlt
                       />
                       <tr>
-                        <td className={`${TD} text-fluid-sm`}>
-                          <strong>{t("perMonth")}</strong>
-                          <span className="mt-0.5 block text-fluid-xs text-ink-soft">
-                            {t("goAnywhere")}
-                          </span>
+                        <td className={TD}>
+                          <span className="font-semibold">{t("perMonth")}</span>
+                          <span className="mt-0.5 block text-xs text-ink-soft">{t("goAnywhere")}</span>
                         </td>
-                        <td className={`${TD} text-fluid-sm text-center`} colSpan={2}>
-                          <span className="font-display text-fluid-xl font-semibold text-brand">
-                            {formatMoney(pricing.perMonth)}
-                          </span>
-                          <span className="ml-1 text-fluid-xs text-ink-soft">{t("perMonthSuffix")}</span>
+                        <td className={`${TD} text-center`} colSpan={2}>
+                          <span className="text-base font-bold text-ink">{formatMoney(pricing.perMonth)}</span>
+                          <span className="ml-1 text-xs text-ink-soft">{t("perMonthSuffix")}</span>
                         </td>
                       </tr>
                     </tbody>
                   </table>
 
-                  {/* Driver surcharge note */}
                   {pricing.driverEnabled && pricing.driverSurchargePerDay && (
-                    <div className="flex items-center gap-2 border-t border-sand-light bg-sand px-5 py-3 text-fluid-sm text-ink-soft">
-                      <Users size={14} />
-                      Driver available: +{formatMoney(pricing.driverSurchargePerDay)} per day when selected
+                    <div className="flex items-center gap-2 border-t border-sand-dark bg-bone px-5 py-3 text-sm text-ink-soft">
+                      <Users size={14} aria-hidden />
+                      {t("driverAvailable", { amount: formatMoney(pricing.driverSurchargePerDay) })}
                     </div>
                   )}
                 </div>
               </section>
             )}
 
-            {/* ---- FUEL POLICY ---- */}
-            {fuelPolicy && (
-              <section className="mb-8">
-                <SectionHeading>{t("fuelPolicy")}</SectionHeading>
-                <FuelPolicyCard
-                  policy={fuelPolicy.type}
-                  refuelingFee={fuelPolicy.refuelingFee}
-                  label={label}
-                  t={t}
-                />
-              </section>
-            )}
-
-            {/* ---- DEPOSIT ---- */}
-            {pricing?.depositEnabled && pricing.depositAmount && (
-              <section className="mb-8">
-                <SectionHeading>{t("damageDeposit")}</SectionHeading>
-                <div className="flex items-start gap-4 rounded-3xl border border-sand-light bg-white p-5">
-                  {/* The mint/green pair here are literals rather than tokens —
-                      success/success-bg are the palette's greens and read very
-                      differently. Left as arbitrary values so the colour does
-                      not change during a refactor that should be invisible. */}
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#D1FAE5] text-[#065F46]">
-                    <Shield size={18} />
-                  </div>
-                  <div>
-                    <p className="mb-1 text-fluid-base font-bold">
-                      {t("depositRequired", { amount: formatMoney(pricing.depositAmount) })}
-                    </p>
-                    <p className="text-fluid-sm leading-[1.6] text-ink-soft">
-                      {td(getDepositCopy().explanationKey)}{" "}
-                      {t("depositSeparate")}
-                    </p>
-                  </div>
-                </div>
-              </section>
-            )}
+            {/* ---- BEFORE YOU BOOK ---- */}
+            <section className="mb-10 border-t border-sand-dark pt-8">
+              <SectionHeading>{t("beforeYouBook")}</SectionHeading>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {pricing?.depositEnabled && pricing.depositAmount ? (
+                  <InfoCard
+                    icon={<Shield size={18} />}
+                    title={t("depositRequired", { amount: formatMoney(pricing.depositAmount) })}
+                    body={td(getDepositCopy().explanationKey)}
+                  />
+                ) : (
+                  <InfoCard icon={<Shield size={18} />} title={t("noDeposit")} body={t("noDepositBody")} />
+                )}
+                {fuelPolicy && (
+                  <FuelPolicyCard
+                    policy={fuelPolicy.type}
+                    refuelingFee={fuelPolicy.refuelingFee}
+                    label={label}
+                    t={t}
+                  />
+                )}
+                <InfoCard icon={<CalendarX size={18} />} title={t("cancelTitle")} body={t("cancelBody")} />
+              </div>
+            </section>
 
             {/* ---- PICKUP LOCATIONS ---- */}
             {car.locations.length > 0 && (
-              <section className="mb-8">
+              <section className="mb-10 border-t border-sand-dark pt-8">
                 <SectionHeading>{t("pickupLocations")}</SectionHeading>
-                <div className="flex flex-col gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {car.locations.map((loc) => (
-                    <div
-                      key={loc.id}
-                      className="flex items-start gap-3 rounded-2xl border border-sand-light bg-white p-4"
-                    >
-                      <MapPin size={16} className="mt-0.5 shrink-0 text-brand" />
+                    <div key={loc.id} className="flex items-start gap-3 rounded-2xl border border-sand-dark bg-white p-4">
+                      <MapPin size={17} className="mt-0.5 shrink-0 text-brand" aria-hidden />
                       <div>
-                        <p className="text-fluid-sm font-semibold">{loc.name}</p>
-                        {loc.neighborhood && (
-                          <p className="text-fluid-xs text-ink-soft">
-                            {loc.neighborhood.name}
-                          </p>
-                        )}
-                        {loc.description && (
-                          <p className="mt-1 text-fluid-sm text-ink-soft">
-                            {loc.description}
-                          </p>
-                        )}
+                        <p className="text-sm font-bold text-ink">{loc.name}</p>
+                        {loc.neighborhood && <p className="text-xs text-ink-soft">{loc.neighborhood.name}</p>}
+                        {loc.description && <p className="mt-1 text-sm text-ink-soft">{loc.description}</p>}
                         {loc.deliveryFee && loc.deliveryFee > 0 && (
-                          <p className="mt-1 text-fluid-xs font-semibold text-brand">
+                          <p className="mt-1 text-xs font-semibold text-brand">
                             {t("deliveryFeeAdd", { amount: formatMoney(loc.deliveryFee) })}
                           </p>
                         )}
@@ -305,38 +290,13 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
               </section>
             )}
 
-            {/* ---- OWNER PROFILE SNIPPET ---- */}
-            <section className="mb-8">
-              <SectionHeading>{t("yourHost")}</SectionHeading>
-              <div className="flex items-start gap-5 rounded-3xl border border-sand-light bg-white p-5">
-                {/* Avatar */}
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand font-display text-fluid-xl font-semibold text-white">
-                  {ownerDisplayName(car.owner).charAt(0)}
-                </div>
-                <div className="flex-1">
-                  <p className="mb-1 text-fluid-base font-bold">
-                    {ownerDisplayName(car.owner)}
-                  </p>
-                  <div className="flex flex-wrap gap-4">
-                    <OwnerStat icon={<Car size={13} />} label={t("carsListed", { count: car.owner.cars.length })} />
-                    <OwnerStat icon={<Calendar size={13} />} label={t("memberSince", { year: ownerMemberSince })} />
-                    {car.owner.avgResponseTimeMinutes && (
-                      <OwnerStat icon={<Clock size={13} />} label={t("respondsIn", { minutes: car.owner.avgResponseTimeMinutes })} />
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-
             {/* ---- REVIEWS ---- */}
-            <ReviewsSection
-              reviews={reviews}
-              avgRatings={avgRatings}
-              locale={params.locale}
-            />
+            <div className="border-t border-sand-dark pt-8">
+              <ReviewsSection reviews={reviews} avgRatings={avgRatings} locale={params.locale} />
+            </div>
           </div>
 
-          {/* ---- RIGHT COLUMN — Booking Widget (desktop only) ---- */}
+          {/* ---- RIGHT COLUMN — Booking widget (desktop only) ---- */}
           <div className="hide-mobile sticky top-[calc(var(--nav-height)_+_1.5rem)]">
             <BookingWidget car={car} locale={params.locale} />
           </div>
@@ -357,7 +317,7 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-4 font-sans text-fluid-lg font-bold tracking-[-0.01em] text-ink">
+    <h2 className="mb-4 font-sans text-xl font-bold tracking-[-0.01em] text-ink">
       {children}
     </h2>
   );
@@ -366,18 +326,28 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 // Shared cell classes. These were CSSProperties objects spread into every
 // cell, which is why the pricing table had to be migrated as one unit — the
 // constants and their call sites only make sense together.
-const TH = "border-b border-sand-light px-5 py-3 text-left font-mono text-fluid-xs font-medium uppercase tracking-[0.08em] text-ink-soft";
-const TD = "border-b border-sand-light px-5 py-4 text-ink";
+const TH = "border-b border-sand-dark px-5 py-3 text-left text-xs font-semibold text-ink-soft";
+const TD = "border-b border-sand-dark px-5 py-3.5 text-sm text-ink";
 
 function PricingRow({
-  period, inCity, outside, isAlt = false,
-}: { period: string; inCity: string; outside: string; isAlt?: boolean }) {
+  period, inCity, outside,
+}: { period: string; inCity: string; outside: string }) {
   return (
-    <tr className={isAlt ? "bg-sand" : "bg-transparent"}>
-      <td className={`${TD} text-fluid-sm`}><strong>{period}</strong></td>
-      <td className={`${TD} font-display text-fluid-lg font-semibold text-brand`}>{inCity}</td>
-      <td className={`${TD} font-display text-fluid-lg font-semibold text-ink`}>{outside}</td>
+    <tr>
+      <td className={`${TD} font-semibold`}>{period}</td>
+      <td className={`${TD} font-bold`}>{inCity}</td>
+      <td className={`${TD} font-bold`}>{outside}</td>
     </tr>
+  );
+}
+
+function InfoCard({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
+  return (
+    <div className="rounded-2xl border border-sand-dark bg-white p-4">
+      <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-wash text-brand">{icon}</span>
+      <p className="mb-1 text-sm font-bold text-ink">{title}</p>
+      <p className="text-[13px] leading-5 text-ink-soft">{body}</p>
+    </div>
   );
 }
 
@@ -406,33 +376,9 @@ function FuelPolicyCard({
     OWNER_HANDLES: t("fuelOwnerHandles"),
   };
 
-  const CLASS_NAME: Record<string, string> = {
-    FULL_TO_FULL: "fuel-badge-full-to-full",
-    SAME_LEVEL: "fuel-badge-same-level",
-    FREE_TANK: "fuel-badge-free-tank",
-    OWNER_HANDLES: "fuel-badge-owner-handles",
-  };
-
   const key = policy in DESCRIPTION ? policy : "OWNER_HANDLES";
 
-  return (
-    <div className="flex items-start gap-4 rounded-3xl border border-sand-light bg-white p-5">
-      <span className={`fuel-badge ${CLASS_NAME[key]} shrink-0`}>
-        {label("fuelPolicy", key)}
-      </span>
-      <p className="text-fluid-sm leading-[1.65] text-ink-soft">
-        {DESCRIPTION[key]}
-      </p>
-    </div>
-  );
-}
-
-function OwnerStat({ icon, label }: { icon: React.ReactNode; label: string }) {
-  return (
-    <div className="flex items-center gap-1 text-fluid-sm text-ink-soft">
-      {icon} {label}
-    </div>
-  );
+  return <InfoCard icon={<Fuel size={18} />} title={label("fuelPolicy", key)} body={DESCRIPTION[key]} />;
 }
 
 // Desktop booking widget — mirrored in the booking flow (Step 3)
@@ -443,15 +389,14 @@ async function BookingWidget({ car, locale }: { locale: string; car: Parameters<
   const pricing = car.pricing;
 
   return (
-    <div className="rounded-3xl border border-sand-light bg-white p-6 shadow-[var(--shadow-lg)]">
-      {/* Price display */}
+    <div className="rounded-[1.25rem] border border-sand-dark bg-white p-6 shadow-[var(--shadow-lg)]">
       <div className="mb-5">
         {pricing ? (
           <>
-            <span className="font-display text-fluid-2xl font-semibold tracking-[-0.02em] text-brand">
+            <span className="text-[28px] font-bold leading-8 text-ink">
               {formatMoney(pricing.perDayInCity)}
             </span>
-            <span className="ml-1 text-fluid-sm text-ink-soft">{t("perDaySuffix")}</span>
+            <span className="ml-1.5 text-sm text-ink-soft">{t("perDayInCity")}</span>
           </>
         ) : null}
       </div>
@@ -460,12 +405,11 @@ async function BookingWidget({ car, locale }: { locale: string; car: Parameters<
       <a href={ROUTES.book(car.id)} className="btn btn-primary btn-lg mb-3 w-full justify-center">
         {t("bookThisCar")}
       </a>
-      <p className="text-center text-fluid-xs leading-normal text-ink-soft">
+      <p className="text-center text-xs leading-5 text-ink-soft">
         {t("noChargeUntilConfirm")}
       </p>
 
-      {/* Quick facts */}
-      <div className="mt-5 flex flex-col gap-3 border-t border-sand-light pt-5">
+      <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-brand-wash p-4">
         {/* While ZuriDrive takes no payments the renter pays the owner, and
             the owner holds any deposit — the platform-held wording said the
             opposite of the Damage Deposit section on the same page. */}
@@ -485,7 +429,7 @@ async function BookingWidget({ car, locale }: { locale: string; car: Parameters<
 
 function QuickFact({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <div className="flex items-start gap-3 text-fluid-xs leading-normal text-ink-soft">
+    <div className="flex items-start gap-2.5 text-[13px] leading-5 text-ink">
       <span className="mt-[0.1rem] shrink-0 text-brand">{icon}</span>
       {text}
     </div>

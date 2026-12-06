@@ -107,7 +107,7 @@ export default async function OwnerAnalyticsPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold text-ink">{to("analytics")}</h1>
+          <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{to("analytics")}</h1>
           <p className="text-xs text-ink-soft">{t("ownerSub")}</p>
         </div>
         <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-ink-soft shadow-sm">
@@ -492,7 +492,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
+    <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
       <h2 className="mb-3 text-sm font-semibold text-ink">{title}</h2>
       {children}
     </section>

@@ -94,7 +94,7 @@ export default async function OwnerOnboardingPage({
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-ink">
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">
           {allDone ? t("allSet") : t("finishSettingUp")}
         </h1>
         <p className="mt-1 text-sm text-ink-soft">
@@ -103,7 +103,7 @@ export default async function OwnerOnboardingPage({
       </div>
 
       {/* Progress */}
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <div className="mb-2 flex items-center justify-between text-sm">
           <span className="font-semibold text-ink">{t("progress")}</span>
           <span className="text-ink-soft">

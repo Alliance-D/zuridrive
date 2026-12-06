@@ -66,11 +66,11 @@ export default function LanguageSwitcher({ dark = false }: { dark?: boolean }) {
         // which fails WCAG 2.5.3 (a voice user says what they see). The
         // visible code plus hidden text gives "EN, change language".
         aria-expanded={open}
-        className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-60 ${
-          dark ? "text-white/85 hover:bg-white/10" : "text-ink-muted hover:bg-sand"
+        className={`flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[15px] font-semibold transition-colors disabled:opacity-60 ${
+          dark ? "text-white/85 hover:bg-white/10" : "text-ink hover:bg-sand"
         }`}
       >
-        <Globe className="h-4 w-4" aria-hidden />
+        <Globe className="h-[18px] w-[18px]" aria-hidden />
         <span className="uppercase">{locale}</span>
         <span className="sr-only">, {tl("change")}</span>
         <ChevronDown

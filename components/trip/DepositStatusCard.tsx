@@ -54,8 +54,8 @@ const DEPOSIT_STATUS_CONFIG: Record<string, {
   RELEASED: {
     labelKey: 'depositReleased',
     descriptionKey: 'depositReleasedDesc',
-    color: 'text-green-700',
-    bg: 'bg-green-50 border-green-200',
+    color: 'text-brand',
+    bg: 'bg-brand-wash border-brand/20',
     icon: Unlock,
   },
   PARTIALLY_WITHHELD: {
@@ -89,10 +89,10 @@ export function DepositStatusCard({ deposit }: DepositStatusCardProps) {
   const StatusIcon = config.icon
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden">
-      <div className="px-5 py-4 border-b border-stone-100 flex items-center gap-2">
-        <Lock size={15} className="text-stone-400" />
-        <p className="text-sm font-semibold text-stone-700">{t('damageDeposit')}</p>
+    <div className="bg-white rounded-[1.25rem] border border-sand-dark overflow-hidden">
+      <div className="px-5 py-4 border-b border-sand-dark flex items-center gap-2">
+        <Lock size={15} className="text-ink-soft" />
+        <p className="text-sm font-semibold text-ink-muted">{t('damageDeposit')}</p>
       </div>
 
       <div className="p-5 space-y-4">
@@ -112,8 +112,8 @@ export function DepositStatusCard({ deposit }: DepositStatusCardProps) {
         {/* Amount breakdown */}
         <div className="space-y-1.5">
           <div className="flex justify-between items-center">
-            <span className="text-sm text-stone-500">{t('totalDeposit')}</span>
-            <span className="text-sm font-semibold text-stone-800">{formatMoney(deposit.amount)}</span>
+            <span className="text-sm text-ink-soft">{t('totalDeposit')}</span>
+            <span className="text-sm font-semibold text-ink">{formatMoney(deposit.amount)}</span>
           </div>
 
           {deposit.status === 'PARTIALLY_WITHHELD' && (
@@ -124,8 +124,8 @@ export function DepositStatusCard({ deposit }: DepositStatusCardProps) {
                   − {formatMoney(deposit.withheldAmount ?? 0)}
                 </span>
               </div>
-              <div className="flex justify-between items-center border-t border-stone-100 pt-1.5">
-                <span className="text-sm font-semibold text-stone-700">{t('returnedToYou')}</span>
+              <div className="flex justify-between items-center border-t border-sand-dark pt-1.5">
+                <span className="text-sm font-semibold text-ink-muted">{t('returnedToYou')}</span>
                 <span className="text-sm font-bold text-brand">
                   {formatMoney(deposit.releasedAmount ?? 0)}
                 </span>
@@ -134,7 +134,7 @@ export function DepositStatusCard({ deposit }: DepositStatusCardProps) {
           )}
 
           {deposit.releasedAt && (
-            <p className="text-xs text-stone-400">
+            <p className="text-xs text-ink-soft">
               {deposit.status === 'HELD' ? t('heldSince') : t('processedOn')}{' '}
               {new Date(deposit.releasedAt).toLocaleDateString(locale, {
                 day: 'numeric', month: 'long', year: 'numeric',
@@ -145,10 +145,10 @@ export function DepositStatusCard({ deposit }: DepositStatusCardProps) {
 
         {/* Movement history toggle */}
         {deposit.movements.length > 0 && (
-          <div className="border-t border-stone-100 pt-3">
+          <div className="border-t border-sand-dark pt-3">
             <button
               onClick={() => setShowHistory((v) => !v)}
-              className="flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-700 font-medium transition-colors"
+              className="flex items-center gap-1.5 text-xs text-ink-soft hover:text-ink font-medium transition-colors"
             >
               {showHistory ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               {showHistory ? t('hideDepositHistory') : t('showDepositHistory')}
@@ -165,15 +165,15 @@ export function DepositStatusCard({ deposit }: DepositStatusCardProps) {
                 >
                   {deposit.movements.map((movement, i) => (
                     <div key={i} className="flex items-start gap-3 text-xs">
-                      <div className="w-1.5 h-1.5 rounded-full bg-stone-300 mt-1.5 flex-shrink-0" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-sand-darker mt-1.5 flex-shrink-0" />
                       <div className="flex-1">
                         <div className="flex justify-between">
-                          <span className="font-medium text-stone-700">
+                          <span className="font-medium text-ink-muted">
                             {t(MOVEMENT_LABEL_KEYS[movement.type] ?? 'movementReleased')}
                           </span>
-                          <span className="text-stone-500">{formatMoney(movement.amount)}</span>
+                          <span className="text-ink-soft">{formatMoney(movement.amount)}</span>
                         </div>
-                        <p className="text-stone-400 mt-0.5">{movement.reason}</p>
+                        <p className="text-ink-soft mt-0.5">{movement.reason}</p>
                         <p className="text-stone-300 mt-0.5">
                           {new Date(movement.createdAt).toLocaleString(locale)}
                         </p>

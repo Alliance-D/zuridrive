@@ -18,8 +18,8 @@ export function PageHeader({
   return (
     <div className="mb-5 flex items-start justify-between gap-3">
       <div>
-        <h1 className="text-xl font-bold text-ink">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-ink-soft">{subtitle}</p>}
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] text-ink-soft">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -39,7 +39,7 @@ export function StatCard({
 }) {
   const tones = {
     default: "bg-white text-ink",
-    dark: "bg-brand text-white",
+    dark: "bg-brand-darkest text-white",
     warn: "bg-warning-bg text-warning",
     danger: "bg-danger-bg text-danger",
   } as const;
@@ -52,14 +52,14 @@ export function StatCard({
   } as const;
 
   return (
-    <div className={`rounded-2xl p-4 shadow-sm ${tones[tone]}`}>
+    <div className={`rounded-[1.25rem] p-5 ${tone === "default" ? "border border-sand-dark" : ""} ${tones[tone]}`}>
       <p
-        className={`text-xs ${tone === "dark" ? "text-brand-tint" : tone === "default" ? "text-ink-soft" : ""}`}
+        className={`text-[13px] ${tone === "dark" ? "text-brand-tint" : tone === "default" ? "text-ink-soft" : ""}`}
       >
         {label}
       </p>
-      <p className="mt-1 text-xl font-bold">{value}</p>
-      {hint && <p className={`mt-1 text-[11px] ${hintTones[tone]}`}>{hint}</p>}
+      <p className="mt-1 text-[26px] font-bold leading-8">{value}</p>
+      {hint && <p className={`mt-1 text-xs ${hintTones[tone]}`}>{hint}</p>}
     </div>
   );
 }
@@ -74,11 +74,11 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
+    <section className="rounded-[1.25rem] border border-sand-dark bg-white p-5">
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
           {title && (
-            <h2 className="text-sm font-semibold text-ink">{title}</h2>
+            <h2 className="text-base font-bold text-ink">{title}</h2>
           )}
           {action}
         </div>
@@ -96,7 +96,7 @@ export function Badge({
   tone?: "neutral" | "success" | "warn" | "danger" | "info";
 }) {
   const tones = {
-    neutral: "bg-sand text-ink-muted",
+    neutral: "bg-bone text-ink-soft",
     success: "bg-success-bg text-success",
     warn: "bg-warning-tint text-warning-dark",
     danger: "bg-danger-bg text-danger",
@@ -105,7 +105,7 @@ export function Badge({
 
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${tones[tone]}`}
+      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]}`}
     >
       {children}
     </span>
@@ -114,7 +114,7 @@ export function Badge({
 
 export function EmptyRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-bone px-4 py-8 text-center text-sm text-ink-soft">
+    <div className="rounded-xl bg-bone px-4 py-8 text-center text-[15px] text-ink-soft">
       {children}
     </div>
   );
@@ -134,7 +134,7 @@ export function Th({
 }) {
   return (
     <th
-      className={`whitespace-nowrap pb-2 text-${align} text-xs font-medium text-ink-faint`}
+      className={`whitespace-nowrap border-b border-sand-dark pb-2.5 pr-4 text-${align} text-[11px] font-bold uppercase tracking-[0.06em] text-ink-soft`}
     >
       {children}
     </th>
@@ -152,7 +152,7 @@ export function Td({
 }) {
   return (
     <td
-      className={`whitespace-nowrap py-2.5 text-${align} text-xs ${
+      className={`whitespace-nowrap border-b border-sand-dark py-3 pr-4 text-${align} text-sm ${
         muted ? "text-ink-soft" : "text-ink"
       }`}
     >
@@ -174,10 +174,10 @@ export function SubNav({
         <Link
           key={item.href}
           href={item.href}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-semibold no-underline transition-colors ${
             active === item.href
-              ? "bg-brand text-white"
-              : "bg-white text-ink-soft hover:text-ink"
+              ? "border-brand bg-brand-wash text-brand"
+              : "border-sand-dark bg-white text-ink-soft hover:text-ink"
           }`}
         >
           {item.label}
@@ -185,8 +185,8 @@ export function SubNav({
             <span
               className={`rounded-full px-1.5 text-[10px] ${
                 active === item.href
-                  ? "bg-white/20"
-                  : "bg-warning-tint text-warning-dark"
+                  ? "bg-brand text-white"
+                  : "bg-accent text-ink"
               }`}
             >
               {item.count}

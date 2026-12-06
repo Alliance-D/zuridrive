@@ -1,27 +1,15 @@
 "use client";
 
 // =============================================================================
-// ZuriDrive — Hero Search Widget
-// The main search/filter entry point on the homepage hero
-// Client component — handles local state for the form fields
-// On submit: navigates to /cars with query params
+// ZuriDrive — Hero Search
+// The white search bar in the home hero: where, pick-up, return, Search.
+// On submit it goes to /cars with the choices as query params.
 // =============================================================================
 
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { MapPin, Calendar, Car, Search } from "lucide-react";
-
-type RentalType = "day" | "week" | "month";
-
-
-// The three search fields share one appearance. This was three identical style
-// objects plus onFocus/onBlur handlers writing borderColor to element.style;
-// focus-visible does the same declaratively.
-const FIELD =
-  "w-full rounded-2xl border border-white/15 bg-white/10 py-3 pl-10 pr-3.5 font-sans text-fluid-sm text-white outline-none transition-colors focus:border-accent/60";
-const FIELD_ICON =
-  "pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/50";
+import { MapPin, Calendar, Search } from "lucide-react";
 
 export interface Neighborhood {
   id: string;
@@ -29,10 +17,8 @@ export interface Neighborhood {
 }
 
 /**
- * The pickup field was a free-text box whose value was put in the URL and then
- * ignored by the results page. Typed text cannot be matched against anything —
- * pickup points are rows with ids — so it is a picker of real neighbourhoods,
- * and /cars filters on the id.
+ * Pickup points are rows with ids, so "where" is a picker of real
+ * neighbourhoods, and /cars filters on the id.
  */
 export default function HeroSearch({
   neighborhoods = [],
@@ -42,117 +28,97 @@ export default function HeroSearch({
   const t = useTranslations("home");
   const router = useRouter();
   const [location, setLocation] = useState("");
-  const [rentalType, setRentalType] = useState<RentalType>("day");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const today = new Date().toISOString().split("T")[0];
 
-  const handleSearch = () => {
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
     const params = new URLSearchParams();
     if (location) params.set("location", location);
-    if (rentalType) params.set("type", rentalType);
     if (startDate) params.set("from", startDate);
     if (endDate) params.set("to", endDate);
+    const qs = params.toString();
     // The router from @/i18n/navigation adds the locale itself.
-    router.push(`/cars?${params.toString()}`);
+    router.push(qs ? `/cars?${qs}` : "/cars");
   };
 
   return (
-    <div className="w-full max-w-[760px] rounded-3xl border border-white/[0.12] bg-[rgba(10,20,15,0.6)] p-[clamp(1.25rem,2.5vw,2rem)] backdrop-blur-[20px]">
-      {/* Rental type toggle */}
-      <div className="mb-4 flex gap-2">
-        {(["day", "week", "month"] as RentalType[]).map((type) => (
-          <button
-            key={type}
-            onClick={() => setRentalType(type)}
-            className={`cursor-pointer rounded-full border-none px-4 py-1.5 font-sans text-fluid-sm font-medium tracking-[0.01em] transition-all ${
-              rentalType === type
-                ? "bg-accent text-ink"
-                : "bg-white/10 text-white/75"
-            }`}
-          >
-            {t(`per${type.charAt(0).toUpperCase()}${type.slice(1)}`)}
-          </button>
-        ))}
-      </div>
-
-      {/* Search fields */}
-      <div className="hero-search-grid grid grid-cols-[1fr_1fr_1fr_auto] items-stretch gap-3">
-        {/* Location */}
-        <div className="relative">
-          <MapPin
-            size={15}
-            className={FIELD_ICON}
-          />
-          <select
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            aria-label={t("pickupLocation")}
-            className={`${FIELD} appearance-none [color-scheme:dark] ${
-              location ? "text-white" : "text-white/50"
-            }`}
-          >
-            <option value="">{t("pickupLocation")}</option>
-            {neighborhoods.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Start date */}
-        <div className="relative">
-          <label htmlFor="hero-start-date" className="sr-only">
-            {t("startDateLabel")}
-          </label>
-          <Calendar
-            size={15}
-            className={FIELD_ICON}
-          />
-          <input
-            id="hero-start-date"
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            min={new Date().toISOString().split("T")[0]}
-            className={`${FIELD} [color-scheme:dark] ${
-              startDate ? "text-white" : "text-white/50"
-            }`}
-          />
-        </div>
-
-        {/* End date */}
-        <div className="relative">
-          <label htmlFor="hero-end-date" className="sr-only">
-            {t("endDateLabel")}
-          </label>
-          <Car
-            size={15}
-            className={FIELD_ICON}
-          />
-          <input
-            id="hero-end-date"
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            min={startDate || new Date().toISOString().split("T")[0]}
-            className={`${FIELD} [color-scheme:dark] ${
-              endDate ? "text-white" : "text-white/50"
-            }`}
-          />
-        </div>
-
-        {/* Search button */}
-        <button
-          type="button"
-          onClick={handleSearch}
-          // The text is hidden on phones, which left an unnamed icon button.
-          aria-label={t("search")}
-          className="btn btn-accent whitespace-nowrap px-6 py-3"
+    <form
+      onSubmit={handleSearch}
+      className="hero-search-grid grid w-full grid-cols-[1fr_1fr_1fr_auto] items-center gap-1 rounded-[1.75rem] border border-sand-dark bg-white p-2 shadow-[var(--shadow-md)]"
+    >
+      <Field icon={<MapPin size={18} />} label={t("where")} htmlFor="hero-where">
+        <select
+          id="hero-where"
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          className="w-full cursor-pointer appearance-none border-0 bg-transparent bg-none p-0 text-[15px] font-semibold text-ink outline-none focus:ring-0"
         >
-          <Search size={16} aria-hidden />
-          <span className="hide-mobile">{t("search")}</span>
-        </button>
+          <option value="">{t("anyArea")}</option>
+          {neighborhoods.map((n) => (
+            <option key={n.id} value={n.id}>
+              {n.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <Field icon={<Calendar size={18} />} label={t("pickUp")} htmlFor="hero-start-date" divider>
+        <input
+          id="hero-start-date"
+          type="date"
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+          min={today}
+          className="w-full border-0 bg-transparent p-0 text-[15px] font-semibold text-ink outline-none focus:ring-0"
+        />
+      </Field>
+
+      <Field icon={<Calendar size={18} />} label={t("return")} htmlFor="hero-end-date" divider>
+        <input
+          id="hero-end-date"
+          type="date"
+          value={endDate}
+          onChange={(e) => setEndDate(e.target.value)}
+          min={startDate || today}
+          className="w-full border-0 bg-transparent p-0 text-[15px] font-semibold text-ink outline-none focus:ring-0"
+        />
+      </Field>
+
+      <button type="submit" className="btn btn-primary h-12 px-6">
+        <Search size={17} aria-hidden className="sm:hidden" />
+        <span>{t("search")}</span>
+      </button>
+    </form>
+  );
+}
+
+function Field({
+  icon,
+  label,
+  htmlFor,
+  divider,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  htmlFor: string;
+  divider?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`flex min-w-0 items-center gap-2 rounded-2xl px-3 py-1.5 transition-colors focus-within:bg-bone ${
+        divider ? "sm:border-l sm:border-sand-dark sm:rounded-none" : ""
+      }`}
+    >
+      <span className="shrink-0 text-ink-soft">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <label htmlFor={htmlFor} className="block text-xs font-medium leading-4 text-ink-soft">
+          {label}
+        </label>
+        {children}
       </div>
     </div>
   );

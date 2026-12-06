@@ -80,7 +80,7 @@ export function BookingStatusTimeline({ status }: BookingStatusTimelineProps) {
                   ${isCompleted ? 'bg-brand' : ''}
                   ${isActive && !showDisputeIndicator ? 'bg-accent' : ''}
                   ${showDisputeIndicator ? 'bg-orange-500' : ''}
-                  ${isFuture ? 'bg-stone-200' : ''}
+                  ${isFuture ? 'bg-sand-dark' : ''}
                 `}
               >
                 {isCompleted && <Check size={12} className="text-white" strokeWidth={3} />}
@@ -88,7 +88,7 @@ export function BookingStatusTimeline({ status }: BookingStatusTimelineProps) {
                   <div className="w-2.5 h-2.5 rounded-full bg-white" />
                 )}
                 {showDisputeIndicator && <span className="text-white text-xs">!</span>}
-                {isFuture && <div className="w-2 h-2 rounded-full bg-stone-300" />}
+                {isFuture && <div className="w-2 h-2 rounded-full bg-sand-darker" />}
               </div>
               <span
                 className={`
@@ -96,7 +96,7 @@ export function BookingStatusTimeline({ status }: BookingStatusTimelineProps) {
                   ${isCompleted ? 'text-brand' : ''}
                   ${isActive && !showDisputeIndicator ? 'text-accent' : ''}
                   ${showDisputeIndicator ? 'text-orange-600' : ''}
-                  ${isFuture ? 'text-stone-400' : ''}
+                  ${isFuture ? 'text-ink-soft' : ''}
                 `}
               >
                 {showDisputeIndicator ? t('statusDisputed') : t(step.labelKey)}
@@ -108,7 +108,7 @@ export function BookingStatusTimeline({ status }: BookingStatusTimelineProps) {
               <div
                 className={`
                   flex-1 h-0.5 mx-1 -mt-5 transition-colors
-                  ${stepOrder < currentOrder ? 'bg-brand' : 'bg-stone-200'}
+                  ${stepOrder < currentOrder ? 'bg-brand' : 'bg-sand-dark'}
                 `}
               />
             )}

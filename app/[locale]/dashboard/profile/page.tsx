@@ -66,7 +66,7 @@ async function ProfileContent({
   return (
     <DashboardLayout notificationCount={unreadCount}>
       <div className="space-y-2 mb-5">
-        <h1 className="text-xl font-bold text-ink">{t("myProfile")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("myProfile")}</h1>
         <p className="text-sm text-ink-soft">
           {t("keepDetailsAccurate")}
         </p>

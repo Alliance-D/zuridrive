@@ -31,7 +31,7 @@ export interface CarPhoto {
   order: number;
 }
 
-const MAX_PHOTOS = 10;
+const MAX_PHOTOS = 12;
 
 export default function PhotoManager({
   carId,
@@ -146,7 +146,7 @@ export default function PhotoManager({
   }
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
+    <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
       <div className="mb-1 flex items-center gap-2">
         <Camera className="h-4 w-4 text-brand" />
         <h2 className="text-sm font-semibold text-ink">

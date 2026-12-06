@@ -262,7 +262,7 @@ export function ConditionPhotoUploader({
             <Check size={36} className="text-white" strokeWidth={2.5} />
           </div>
           <h2 className="text-2xl font-bold text-white mb-2">{t("submittedTitle")}</h2>
-          <p className="text-stone-400">{t("returningToBooking")}</p>
+          <p className="text-ink-soft">{t("returningToBooking")}</p>
         </motion.div>
       </div>
     )
@@ -281,13 +281,13 @@ export function ConditionPhotoUploader({
             </div>
             <div>
               <p className="font-semibold text-sm">{phase === 'PRE_TRIP' ? t('preTripTitle') : t('postTripTitle')}</p>
-              <p className="text-stone-400 text-xs">{carName} · {bookingRef}</p>
+              <p className="text-ink-soft text-xs">{carName} · {bookingRef}</p>
             </div>
           </div>
 
           {/* Progress bar */}
           <div className="space-y-1">
-            <div className="flex justify-between text-xs text-stone-400">
+            <div className="flex justify-between text-xs text-ink-soft">
               <span>{t("requiredProgress", { done: uploadedRequired, total: requiredSteps.length })}</span>
               <span>
                 {t('stepOf', {
@@ -395,12 +395,12 @@ export function ConditionPhotoUploader({
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                     currentStep.required
                       ? 'bg-red-900/50 text-red-300 border border-red-800'
-                      : 'bg-stone-800 text-stone-400 border border-stone-700'
+                      : 'bg-stone-800 text-ink-soft border border-stone-700'
                   }`}>
                     {currentStep.required ? t('required') : t('optional')}
                   </span>
                 </div>
-                <p className="text-stone-400 text-sm mt-0.5">{t(currentStep.hintKey)}</p>
+                <p className="text-ink-soft text-sm mt-0.5">{t(currentStep.hintKey)}</p>
               </div>
             </div>
 
@@ -482,10 +482,10 @@ export function ConditionPhotoUploader({
                 ) : (
                   <div className="text-center px-4">
                     <div className="w-16 h-16 rounded-full bg-stone-800 border border-stone-700 flex items-center justify-center mx-auto mb-4">
-                      <Upload size={24} className="text-stone-400" />
+                      <Upload size={24} className="text-ink-soft" />
                     </div>
                     <p className="text-white font-semibold mb-1">{t("tapToUpload")}</p>
-                    <p className="text-stone-500 text-sm">{t("uploadHint")}</p>
+                    <p className="text-ink-soft text-sm">{t("uploadHint")}</p>
                   </div>
                 )}
                 <input
@@ -516,7 +516,7 @@ export function ConditionPhotoUploader({
             <div>
               <label
                 htmlFor={`photo-notes-${currentStep.id}`}
-                className="block text-xs font-medium text-stone-400 mb-1.5"
+                className="block text-xs font-medium text-ink-soft mb-1.5"
               >
                 {t('notesOptional')}
               </label>
@@ -576,7 +576,7 @@ export function ConditionPhotoUploader({
 
         {/* ── Overview: all steps ── */}
         <div className="border-t border-stone-800 pt-4 space-y-2">
-          <p className="text-xs font-medium text-stone-500 uppercase tracking-wider mb-3">{t("allPhotos")}</p>
+          <p className="text-xs font-medium text-ink-soft uppercase tracking-wider mb-3">{t("allPhotos")}</p>
           {effectiveSteps.map((step, i) => {
             const uploaded = !!uploads[step.id]?.url
             return (
@@ -587,7 +587,7 @@ export function ConditionPhotoUploader({
                   ${i === currentStepIndex ? 'bg-stone-800 border border-stone-600' : 'hover:bg-stone-900'}`}
               >
                 <span className="text-base w-6 text-center"><step.Icon className="h-4 w-4" aria-hidden /></span>
-                <span className={`text-sm flex-1 ${uploaded ? 'text-white' : 'text-stone-400'}`}>
+                <span className={`text-sm flex-1 ${uploaded ? 'text-white' : 'text-ink-soft'}`}>
                   {t(step.labelKey)}
                 </span>
                 {step.required && <span className="text-xs text-red-400">{t('required')}</span>}

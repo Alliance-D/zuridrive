@@ -2,15 +2,14 @@
 
 // =============================================================================
 // ZuriDrive — Car Photo Gallery
-// Full-width swipeable gallery for car detail page
-// Desktop: main photo + thumbnails strip
-// Mobile: swipeable single photo with dot indicators
+// Car detail gallery: a rounded mosaic (one large photo, two beside it on
+// wider screens) that opens a full-screen viewer with arrows and keys.
 // =============================================================================
 
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Camera, X } from "lucide-react";
 import type { CarPhoto } from "@prisma/client";
 
 interface CarGalleryProps {
@@ -40,8 +39,8 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
 
   if (photos.length === 0) {
     return (
-      <div className="flex h-[clamp(280px,45vw,520px)] items-center justify-center bg-sand">
-        <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+      <div className="flex h-[clamp(240px,36vw,440px)] items-center justify-center rounded-[1.5rem] bg-sand">
+        <svg width="80" height="80" viewBox="0 0 80 80" fill="none" aria-hidden>
           <rect width="80" height="80" rx="16" fill="var(--color-surface-2)" />
           <path d="M20 52l8-18h24l8 18" stroke="var(--color-border)" strokeWidth="2.5" strokeLinecap="round" />
           <rect x="18" y="50" width="44" height="14" rx="5" fill="none" stroke="var(--color-border)" strokeWidth="2.5" />
@@ -50,85 +49,62 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
     );
   }
 
+  const open = (i: number) => {
+    setActiveIndex(i);
+    setLightboxOpen(true);
+  };
+  const side = photos.slice(1, 3);
+
   return (
     <>
-      {/* Main gallery */}
-      <div className="bg-sand-dark" onKeyDown={handleKeyDown} tabIndex={0}>
-        {/* Primary photo */}
-        <div
-          className="relative h-[clamp(280px,45vw,520px)] cursor-pointer overflow-hidden"
-          onClick={() => setLightboxOpen(true)}
+      {/* Mosaic: one large photo, and up to two beside it on wider screens.
+          Every photo opens the full-screen viewer at that photo. */}
+      <div
+        className={`relative grid h-[clamp(240px,36vw,440px)] gap-2 overflow-hidden rounded-[1.5rem] ${
+          side.length > 0 ? "md:grid-cols-[2fr_1fr]" : ""
+        }`}
+        onKeyDown={handleKeyDown}
+      >
+        <button
+          type="button"
+          onClick={() => open(0)}
+          aria-label={t("galleryShowPhoto", { n: 1, total: photos.length })}
+          className="relative h-full w-full cursor-zoom-in overflow-hidden bg-sand"
         >
           <Image
-            src={photos[activeIndex].url}
-            alt={`${carName} — photo ${activeIndex + 1}`}
+            src={photos[0].url}
+            alt={`${carName} — photo 1`}
             fill
-            priority={activeIndex === 0}
-            className="object-cover transition-opacity duration-[250ms]"
-            sizes="100vw"
+            priority
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, 66vw"
           />
+        </button>
 
-          {/* Expand hint */}
-          <button
-            onClick={(e) => { e.stopPropagation(); setLightboxOpen(true); }}
-            className="absolute right-4 top-4 flex cursor-pointer items-center gap-1.5 rounded-2xl border-none bg-black/50 p-2 font-mono text-fluid-xs text-white backdrop-blur-[8px]"
-          >
-            <Maximize2 size={14} aria-hidden />
-            {t("galleryCount", { count: photos.length })}
-          </button>
-
-          {/* Arrow buttons */}
-          {photos.length > 1 && (
-            <>
-              <GalleryArrow direction="left" onClick={(e) => { e.stopPropagation(); prev(); }} />
-              <GalleryArrow direction="right" onClick={(e) => { e.stopPropagation(); next(); }} />
-            </>
-          )}
-
-          {/* Dot indicators (mobile) */}
-          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-            {photos.slice(0, 8).map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                aria-label={t("galleryShowPhoto", { n: i + 1, total: photos.length })}
-                aria-current={i === activeIndex ? "true" : undefined}
-                onClick={(e) => { e.stopPropagation(); setActiveIndex(i); }}
-                className={`h-1.5 cursor-pointer rounded-[3px] border-none p-0 transition-all duration-[250ms] ${
-                  i === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/40"
-                }`}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* Thumbnails strip — desktop only */}
-        {photos.length > 1 && (
-          <div className="flex gap-1 overflow-x-auto bg-sand-dark p-2 [scrollbar-width:none]">
-            {photos.map((photo, i) => (
+        {side.length > 0 && (
+          <div className={`hidden gap-2 md:grid ${side.length === 2 ? "grid-rows-2" : ""}`}>
+            {side.map((photo, i) => (
               <button
                 key={photo.id}
                 type="button"
-                aria-label={t("galleryShowPhoto", { n: i + 1, total: photos.length })}
-                aria-current={i === activeIndex ? "true" : undefined}
-                onClick={() => setActiveIndex(i)}
-                className={`relative h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded border-2 bg-none p-0 transition-all ${
-                  i === activeIndex
-                    ? "border-accent opacity-100"
-                    : "border-transparent opacity-60"
-                }`}
+                onClick={() => open(i + 1)}
+                aria-label={t("galleryShowPhoto", { n: i + 2, total: photos.length })}
+                className="relative h-full w-full cursor-zoom-in overflow-hidden bg-sand"
               >
-                <Image
-                  src={photo.url}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="80px"
-                />
+                <Image src={photo.url} alt="" fill className="object-cover" sizes="33vw" />
               </button>
             ))}
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={() => open(0)}
+          className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-semibold text-ink shadow-[var(--shadow-md)] hover:bg-bone"
+        >
+          <Camera size={15} aria-hidden />
+          {t("galleryCount", { count: photos.length })}
+        </button>
       </div>
 
       {/* Lightbox */}
@@ -173,7 +149,7 @@ export default function CarGallery({ photos, carName }: CarGalleryProps) {
           )}
 
           {/* Counter */}
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 font-mono text-fluid-sm text-white/60">
+          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-sm text-white/70">
             {activeIndex + 1} / {photos.length}
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import SignupForm from "@/components/auth/SignupForm";
 import { getTranslations } from "next-intl/server";
-import Navbar from "@/components/navbar";
+import AuthShell from "@/components/auth/AuthShell";
 
 export async function generateMetadata({
   params,
@@ -13,13 +13,19 @@ export async function generateMetadata({
   return { title: `${t("signUpTitle")} — ZuriDrive` };
 }
 
-export default function SignupPage() {
+export default async function SignupPage({
+  params,
+}: {
+  params: { locale: string };
+}) {
+  const t = await getTranslations({ locale: params.locale, namespace: "auth" });
   return (
-    <div className="min-h-screen bg-bone">
-      <Navbar />
-      <div className="flex justify-center px-4 pb-10 pt-[calc(var(--nav-height)_+_2.5rem)]">
-        <SignupForm role="CLIENT" />
-      </div>
-    </div>
+    <AuthShell
+      photo="/images/photos/swift-kigali.jpg"
+      headline={t("signupPanelTitle")}
+      points={[t("signupPanelPoint1"), t("signupPanelPoint2"), t("signupPanelPoint3")]}
+    >
+      <SignupForm role="CLIENT" />
+    </AuthShell>
   );
 }

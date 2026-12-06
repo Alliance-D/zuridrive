@@ -244,7 +244,7 @@ export default function ProfileForm({
     <div className="space-y-5">
 
       {/* ── Profile Photo Card ─────────────────────────────────────────── */}
-      <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand-dark">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-6">
         <div className="flex items-center gap-5">
           {/* Avatar */}
           <div className="relative flex-shrink-0">
@@ -297,7 +297,7 @@ export default function ProfileForm({
       </div>
 
       {/* ── Personal Info Card ─────────────────────────────────────────── */}
-      <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand-dark">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-6">
         <h3 className="mb-5 text-sm font-semibold text-ink">{t("personalInformation")}</h3>
 
         <div className="grid gap-4 sm:grid-cols-2">

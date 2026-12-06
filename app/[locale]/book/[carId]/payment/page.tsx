@@ -183,7 +183,7 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
               key="polling"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-stone-100"
+              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-sand-dark"
             >
               <div className="relative w-20 h-20 mx-auto mb-6">
                 <div className="absolute inset-0 rounded-full border-4 border-yellow-200 animate-ping opacity-50" />
@@ -192,14 +192,14 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
                 </div>
               </div>
 
-              <h2 className="text-xl font-bold text-stone-900 mb-2">{t('waitingForPayment')}</h2>
-              <p className="text-stone-600 text-sm leading-relaxed mb-6">
+              <h2 className="text-xl font-bold text-ink mb-2">{t('waitingForPayment')}</h2>
+              <p className="text-ink-soft text-sm leading-relaxed mb-6">
                 {amount !== null
                   ? t('promptSentWithAmount', { amount: formatMoney(amount) })
                   : t('promptSent')}
               </p>
 
-              <div className="flex items-center justify-center gap-2 text-stone-400 text-sm">
+              <div className="flex items-center justify-center gap-2 text-ink-soft text-sm">
                 <Clock size={14} />
                 <span>
                   {t('waitingTimer', {
@@ -208,7 +208,7 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
                 </span>
               </div>
 
-              <p className="text-xs text-stone-400 mt-4">
+              <p className="text-xs text-ink-soft mt-4">
                 {t('didntGetPrompt')}{' '}
                 <button
                   onClick={() => router.push(`/book/${params.carId}?bookingId=${bookingId}`)}
@@ -226,13 +226,13 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
               key="confirmed"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-stone-100"
+              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-sand-dark"
             >
               <div className="w-20 h-20 rounded-full bg-brand flex items-center justify-center mx-auto mb-6">
                 <Check size={36} className="text-white" strokeWidth={2.5} />
               </div>
-              <h2 className="text-xl font-bold text-stone-900 mb-2">{t('paymentConfirmed')}</h2>
-              <p className="text-stone-500 text-sm">{t('redirecting')}</p>
+              <h2 className="text-xl font-bold text-ink mb-2">{t('paymentConfirmed')}</h2>
+              <p className="text-ink-soft text-sm">{t('redirecting')}</p>
             </motion.div>
           )}
 
@@ -242,13 +242,13 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
               key="failed"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-stone-100"
+              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-sand-dark"
             >
               <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-6">
                 <X size={36} className="text-red-500" />
               </div>
-              <h2 className="text-xl font-bold text-stone-900 mb-2">{t('paymentFailed')}</h2>
-              <p className="text-stone-500 text-sm mb-6">{errorMessage}</p>
+              <h2 className="text-xl font-bold text-ink mb-2">{t('paymentFailed')}</h2>
+              <p className="text-ink-soft text-sm mb-6">{errorMessage}</p>
               <button
                 onClick={() => router.back()}
                 className="flex items-center gap-2 mx-auto px-6 py-3 rounded-xl bg-brand text-white font-medium hover:bg-brand-deep transition-colors"
@@ -265,27 +265,27 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
               key="bank"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-2xl p-6 shadow-sm border border-stone-100"
+              className="bg-white rounded-[1.25rem] p-6 border border-sand-dark"
             >
               <div className="text-center mb-6">
                 <div className="w-16 h-16 rounded-full bg-blue-50 border-2 border-blue-200 flex items-center justify-center mx-auto mb-4">
                   <Upload size={24} className="text-blue-500" />
                 </div>
-                <h2 className="text-xl font-bold text-stone-900">{t('uploadTransferProof')}</h2>
-                <p className="text-stone-500 text-sm mt-1">
+                <h2 className="text-xl font-bold text-ink">{t('uploadTransferProof')}</h2>
+                <p className="text-ink-soft text-sm mt-1">
                   {t('uploadReceipt')}
                 </p>
               </div>
 
               {!proofFile ? (
                 <label className="
-                  flex flex-col items-center gap-3 p-8 border-2 border-dashed border-stone-200
+                  flex flex-col items-center gap-3 p-8 border-2 border-dashed border-sand-dark
                   rounded-xl cursor-pointer hover:border-brand/50 transition-all
                 ">
                   <Upload size={24} className="text-stone-300" />
                   <div className="text-center">
-                    <p className="text-sm font-medium text-stone-700">{t('clickToUpload')}</p>
-                    <p className="text-xs text-stone-400">{t('fileTypes')}</p>
+                    <p className="text-sm font-medium text-ink-muted">{t('clickToUpload')}</p>
+                    <p className="text-xs text-ink-soft">{t('fileTypes')}</p>
                   </div>
                   <input
                     type="file"
@@ -296,13 +296,13 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
                 </label>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-xl">
+                  <div className="flex items-center gap-3 p-3 bg-brand-wash border border-brand/20 rounded-xl">
                     <Check size={16} className="text-brand" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-brand truncate">{proofFile.name}</p>
-                      <p className="text-xs text-stone-500">{(proofFile.size / 1024).toFixed(0)} KB</p>
+                      <p className="text-xs text-ink-soft">{(proofFile.size / 1024).toFixed(0)} KB</p>
                     </div>
-                    <button onClick={() => setProofFile(null)} className="text-stone-400 hover:text-red-500">
+                    <button onClick={() => setProofFile(null)} className="text-ink-soft hover:text-red-500">
                       <X size={14} />
                     </button>
                   </div>
@@ -329,13 +329,13 @@ export default function PaymentPage({ params }: { params: { carId: string } }) {
               key="uploaded"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-stone-100"
+              className="bg-white rounded-2xl p-8 text-center shadow-sm border border-sand-dark"
             >
               <div className="w-20 h-20 rounded-full bg-brand flex items-center justify-center mx-auto mb-6">
                 <Check size={36} className="text-white" strokeWidth={2.5} />
               </div>
-              <h2 className="text-xl font-bold text-stone-900 mb-2">{t('proofReceived')}</h2>
-              <p className="text-stone-500 text-sm">
+              <h2 className="text-xl font-bold text-ink mb-2">{t('proofReceived')}</h2>
+              <p className="text-ink-soft text-sm">
                 {t('proofReceivedBody')}
               </p>
             </motion.div>

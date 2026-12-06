@@ -79,7 +79,7 @@ export default async function AdminTicketPage({
         })}
       />
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <div className="flex flex-wrap items-center gap-1.5">
           {ticket.isPriority && (
             <span className="flex items-center gap-1 rounded-full bg-warning-bg px-2 py-0.5 text-[10px] font-semibold text-warning">

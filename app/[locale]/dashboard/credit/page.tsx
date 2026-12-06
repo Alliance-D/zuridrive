@@ -55,7 +55,7 @@ export default async function RenterCreditPage({
   return (
     <DashboardLayout notificationCount={unreadCount}>
       <div className="mb-4">
-        <h1 className="text-xl font-bold text-ink">{t("credit")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("credit")}</h1>
         <p className="text-sm text-ink-soft">{t("creditSub")}</p>
       </div>
 
@@ -71,12 +71,12 @@ export default async function RenterCreditPage({
         </p>
       </div>
 
-      <div className="mb-4 rounded-2xl bg-white p-4 text-sm text-ink-soft shadow-sm">
+      <div className="border border-sand-dark mb-4 rounded-[1.25rem] bg-white p-4 text-sm text-ink-soft">
         <h2 className="mb-1 text-sm font-semibold text-ink">{t("creditHowTitle")}</h2>
         <p>{t("creditHowBody")}</p>
       </div>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-ink">{t("creditHistory")}</h2>
         {credits.length === 0 ? (
           <p className="rounded-xl bg-bone px-4 py-6 text-sm text-ink-soft">

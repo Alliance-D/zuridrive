@@ -16,15 +16,12 @@
  * 7. Review prompt (if completed + no review yet)
  */
 
-import { useState } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import Image from "next/image";
 import cloudinaryLoader from "@/lib/cloudinary-loader";
-import { motion, AnimatePresence } from 'framer-motion'
 import {
   Car, CalendarDays, MapPin, Fuel, CheckCircle2,
-  AlertTriangle, Clock, ChevronDown, ChevronUp,
-  Lock, Unlock, MessageSquare, Star, Phone
+  AlertTriangle, Clock, Star, Phone
 } from 'lucide-react'
 import { formatMoney } from '@/lib/currency'
 import { ReturnConfirmPanel } from './ReturnConfirmPanel'
@@ -91,6 +88,8 @@ interface BookingDetailViewProps {
     hasReviewed: boolean
     viewerRole: 'CLIENT' | 'OWNER'
   }
+  /** Extra actions under the main column, e.g. cancelling. */
+  footer?: React.ReactNode
 }
 
 // Status display config
@@ -99,18 +98,17 @@ const STATUS_CONFIG: Record<string, { labelKey: string; color: string; bg: strin
   PENDING_PAYMENT:            { labelKey: 'statusPendingPayment',   color: 'text-amber-700',  bg: 'bg-amber-50 border-amber-200',  icon: Clock },
   PAYMENT_CONFIRMED:          { labelKey: 'statusPaymentConfirmed', color: 'text-blue-700',   bg: 'bg-blue-50 border-blue-200',    icon: CheckCircle2 },
   AWAITING_OWNER_CONFIRMATION:{ labelKey: 'statusAwaitingOwner',    color: 'text-purple-700', bg: 'bg-purple-50 border-purple-200',icon: Clock },
-  CONFIRMED:                  { labelKey: 'statusConfirmed',        color: 'text-green-700',  bg: 'bg-green-50 border-green-200',  icon: CheckCircle2 },
+  CONFIRMED:                  { labelKey: 'statusConfirmed',        color: 'text-brand',  bg: 'bg-brand-wash border-brand/20',  icon: CheckCircle2 },
   ACTIVE:                     { labelKey: 'statusActive',           color: 'text-brand',      bg: 'bg-emerald-50 border-emerald-300', icon: Car },
-  COMPLETED:                  { labelKey: 'statusCompleted',        color: 'text-stone-700',  bg: 'bg-stone-50 border-stone-200',  icon: CheckCircle2 },
+  COMPLETED:                  { labelKey: 'statusCompleted',        color: 'text-ink-muted',  bg: 'bg-bone border-sand-dark',  icon: CheckCircle2 },
   CANCELLED:                  { labelKey: 'statusCancelled',        color: 'text-red-700',    bg: 'bg-red-50 border-red-200',      icon: AlertTriangle },
   DISPUTED:                   { labelKey: 'statusDisputed',         color: 'text-orange-700', bg: 'bg-orange-50 border-orange-200',icon: AlertTriangle },
 }
 
-export function BookingDetailView({ booking }: BookingDetailViewProps) {
+export function BookingDetailView({ booking, footer }: BookingDetailViewProps) {
   const t = useTranslations('trip')
   const te = useTranslations('enum')
   const locale = useLocale()
-  const [showPricing, setShowPricing] = useState(false)
   const statusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.CONFIRMED
   const StatusIcon = statusConfig.icon
 
@@ -123,182 +121,42 @@ export function BookingDetailView({ booking }: BookingDetailViewProps) {
   const isCompleted = booking.status === 'COMPLETED'
   const isDisputed = booking.status === 'DISPUTED'
 
+  const other = booking.viewerRole === 'CLIENT' ? booking.car.ownerName : booking.client.name
+  const otherPhone = booking.viewerRole === 'CLIENT' ? booking.car.ownerPhone : booking.client.phone
+
   return (
-    <div className="min-h-screen bg-bone py-6 px-4">
-      <div className="max-w-2xl mx-auto space-y-4">
-
-        {/* ── Status banner ── */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={`rounded-2xl border px-5 py-4 flex items-center gap-3 ${statusConfig.bg}`}
-        >
-          <StatusIcon size={20} className={statusConfig.color} />
-          <div className="flex-1">
-            <p className={`font-semibold ${statusConfig.color}`}>
-              {t(statusConfig.labelKey)}
-            </p>
-            <p className="text-xs text-stone-500 mt-0.5">
-              {t('bookingRef', { reference: booking.reference })}
-            </p>
-          </div>
-        </motion.div>
-
-        {/* ── Status timeline ── */}
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
-          <BookingStatusTimeline status={booking.status} />
+    <div className="mx-auto max-w-6xl">
+      {/* ── Header ── */}
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="mb-1 text-sm text-ink-soft">{t('bookingRef', { reference: booking.reference })}</p>
+          <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">
+            {other} · {booking.car.make} {booking.car.model}
+          </h1>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${statusConfig.bg} ${statusConfig.color}`}>
+            <StatusIcon size={15} aria-hidden />
+            {t(statusConfig.labelKey)}
+          </span>
+          {otherPhone && (
+            <a href={`tel:${otherPhone}`} className="btn btn-secondary btn-sm">
+              <Phone size={14} aria-hidden />
+              {booking.viewerRole === 'CLIENT' ? t('callOwner') : t('callClient')}
+            </a>
+          )}
+        </div>
+      </div>
 
-        {/* ── Car + trip summary ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden"
-        >
-          {/* Car header */}
-          <div className="flex items-center gap-4 p-5 border-b border-stone-100">
-            {booking.car.coverPhotoUrl ? (
-              <Image
-                loader={cloudinaryLoader}
-                src={booking.car.coverPhotoUrl}
-                alt={`${booking.car.make} ${booking.car.model}`}
-                width={80}
-                height={56}
-                className="w-20 h-14 object-cover rounded-xl"
-              />
-            ) : (
-              <div className="w-20 h-14 bg-stone-100 rounded-xl flex items-center justify-center">
-                <Car size={24} className="text-stone-300" />
-              </div>
-            )}
-            <div className="flex-1">
-              <p className="font-bold text-stone-900 text-lg">
-                {booking.car.year} {booking.car.make} {booking.car.model}
-              </p>
-              <p className="text-sm text-stone-500">
-                {booking.viewerRole === 'CLIENT'
-                  ? t('ownerLabel', { name: booking.car.ownerName })
-                  : t('clientLabel', { name: booking.client.name })}
-              </p>
-              {/* Contact button */}
-              <a
-                href={`tel:${booking.viewerRole === 'CLIENT' ? booking.car.ownerPhone : booking.client.phone}`}
-                className="inline-flex items-center gap-1.5 text-xs text-brand font-medium mt-1 hover:underline"
-              >
-                <Phone size={11} />
-                {booking.viewerRole === 'CLIENT' ? t('callOwner') : t('callClient')}
-              </a>
-            </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        {/* ── Main column ── */}
+        <div className="space-y-5">
+          <div className="rounded-[1.25rem] border border-sand-dark bg-white p-5">
+            <h2 className="mb-4 text-base font-bold text-ink">{t('tripProgress')}</h2>
+            <BookingStatusTimeline status={booking.status} />
           </div>
 
-          {/* Trip details */}
-          <div className="p-5 space-y-3">
-            <TripRow icon={CalendarDays} label={t('rowPickup')} value={formatDate(startDate)} />
-            <TripRow icon={CalendarDays} label={t('rowReturn')} value={formatDate(endDate)} />
-            {booking.pickupLocation && (
-              <TripRow icon={MapPin} label={t('rowLocation')} value={booking.pickupLocation} />
-            )}
-            {booking.car.fuelPolicyType && (
-              <TripRow
-                icon={Fuel}
-                label={t('rowFuelPolicy')}
-                value={te(`fuelPolicyLong.${booking.car.fuelPolicyType}` as never)}
-              />
-            )}
-            {booking.withDriver && (
-              <TripRow icon={Car} label={t('rowDriver')} value={t('driverIncluded')} />
-            )}
-          </div>
-
-          {/* Collapsible pricing */}
-          <div className="border-t border-stone-100">
-            <button
-              onClick={() => setShowPricing((v) => !v)}
-              className="w-full flex items-center justify-between px-5 py-3 text-sm font-medium text-stone-700 hover:bg-stone-50 transition-colors"
-            >
-              <span>{t('paymentBreakdown')}</span>
-              {showPricing ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </button>
-            <AnimatePresence>
-              {showPricing && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="overflow-hidden"
-                >
-                  <div className="px-5 pb-5 space-y-1.5">
-                    <PriceRow label={t('baseRental')} value={formatMoney(booking.baseAmount)} />
-                    {booking.driverSurchargeTotal > 0 && (
-                      <PriceRow label={t('driverSurcharge')} value={formatMoney(booking.driverSurchargeTotal)} />
-                    )}
-                    {booking.deliveryFee > 0 && (
-                      <PriceRow label={t('delivery')} value={formatMoney(booking.deliveryFee)} />
-                    )}
-                    <PriceRow label={t('tripPrice')} value={formatMoney(booking.subtotal)} bold />
-                    <PriceRow
-                      label={
-                        booking.feeCollected
-                          ? booking.feeCreditApplied > 0
-                            ? t('bookingFeePaidWithCredit', {
-                                credit: formatMoney(booking.feeCreditApplied),
-                              })
-                            : t('bookingFeePaidOnline')
-                          : t('bookingFeeNotCharged')
-                      }
-                      value={`−${formatMoney(booking.bookingFee)}`}
-                      muted
-                    />
-                    <PriceRow
-                      label={
-                        booking.viewerRole === 'OWNER'
-                          ? t('rentalYouReceive')
-                          : t('rentalToOwner')
-                      }
-                      value={formatMoney(booking.rentalDueAtPickup)}
-                    />
-                    {booking.depositAmount > 0 && (
-                      <PriceRow
-                        label={t('depositToOwner')}
-                        value={formatMoney(booking.depositAmount)}
-                        muted
-                      />
-                    )}
-                    <div className="border-t border-stone-100 pt-1.5">
-                      <PriceRow
-                        label={
-                          booking.viewerRole === 'OWNER'
-                            ? t('totalYouReceive')
-                            : t('totalAtPickup')
-                        }
-                        value={formatMoney(booking.rentalDueAtPickup + booking.depositAmount)}
-                        bold
-                        large
-                      />
-                    </div>
-                    {booking.creditIssued > 0 && (
-                      <p className="pt-2 text-xs text-brand">
-                        {booking.viewerRole === 'OWNER'
-                          ? t('feeBecameCreditOwner', { amount: formatMoney(booking.creditIssued) })
-                          : t('feeBecameCredit', { amount: formatMoney(booking.creditIssued) })}
-                      </p>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </motion.div>
-
-        {/* ── Active trip action panel ── */}
-        {isActive && !isDisputed && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
+          {isActive && !isDisputed && (
             <ReturnConfirmPanel
               bookingId={booking.id}
               bookingRef={booking.reference}
@@ -306,72 +164,127 @@ export function BookingDetailView({ booking }: BookingDetailViewProps) {
               clientConfirmed={booking.clientConfirmedReturn}
               ownerConfirmed={booking.ownerConfirmedReturn}
             />
-          </motion.div>
-        )}
+          )}
 
-        {/* ── Dispute info ── */}
-        {(isDisputed || booking.dispute) && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-          >
-            <DisputePanel dispute={booking.dispute!} viewerRole={booking.viewerRole} />
-          </motion.div>
-        )}
+          {(isDisputed || booking.dispute) && booking.dispute && (
+            <DisputePanel dispute={booking.dispute} viewerRole={booking.viewerRole} />
+          )}
 
-        {/* ── Deposit status ── */}
-        {booking.deposit && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <DepositStatusCard deposit={booking.deposit} />
-          </motion.div>
-        )}
+          {booking.conditionPhotos.length > 0 && (
+            <ConditionPhotoGrid photos={booking.conditionPhotos} deleteAt={booking.conditionPhotosDeleteAt} />
+          )}
 
-        {/* ── Condition photos ── */}
-        {booking.conditionPhotos.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
-          >
-            <ConditionPhotoGrid
-              photos={booking.conditionPhotos}
-              deleteAt={booking.conditionPhotosDeleteAt}
-            />
-          </motion.div>
-        )}
-
-        {/* ── Review prompt ── */}
-        {isCompleted && !booking.hasReviewed && booking.viewerRole === 'CLIENT' && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="bg-brand rounded-2xl p-5 text-white"
-          >
-            <div className="flex items-start gap-3">
-              <Star size={20} className="text-accent flex-shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="font-semibold text-sm mb-1">{t('howWasTrip')}</p>
-                <p className="text-green-200 text-xs mb-3">
-                  {t('reviewHelps')}
-                </p>
-                <Link
-                  href={`/dashboard/bookings/${booking.id}/review`}
-                  className="inline-flex items-center gap-1.5 bg-accent text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-accent-deep transition-colors"
-                >
-                  <Star size={12} />
-                  {t('leaveReview')}
-                </Link>
+          {isCompleted && !booking.hasReviewed && booking.viewerRole === 'CLIENT' && (
+            <div className="rounded-[1.25rem] bg-brand-darkest p-5 text-white">
+              <div className="flex items-start gap-3">
+                <Star size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                <div className="flex-1">
+                  <p className="mb-1 text-[15px] font-semibold">{t('howWasTrip')}</p>
+                  <p className="mb-3 text-sm text-brand-tint">{t('reviewHelps')}</p>
+                  <Link href={`/dashboard/bookings/${booking.id}/review`} className="btn btn-accent btn-sm">
+                    <Star size={14} aria-hidden />
+                    {t('leaveReview')}
+                  </Link>
+                </div>
               </div>
             </div>
-          </motion.div>
-        )}
+          )}
 
+          {footer}
+        </div>
+
+        {/* ── Side column ── */}
+        <aside className="space-y-5">
+          <div className="overflow-hidden rounded-[1.25rem] border border-sand-dark bg-white">
+            <div className="flex items-center gap-3 border-b border-sand-dark p-4">
+              {booking.car.coverPhotoUrl ? (
+                <Image
+                  loader={cloudinaryLoader}
+                  src={booking.car.coverPhotoUrl}
+                  alt=""
+                  width={88}
+                  height={64}
+                  className="h-16 w-[88px] shrink-0 rounded-xl object-cover"
+                />
+              ) : (
+                <div className="flex h-16 w-[88px] shrink-0 items-center justify-center rounded-xl bg-bone">
+                  <Car size={22} className="text-ink-soft" aria-hidden />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="truncate font-bold text-ink">
+                  {booking.car.make} {booking.car.model} · {booking.car.year}
+                </p>
+                <p className="truncate text-sm text-ink-soft">
+                  {booking.viewerRole === 'CLIENT'
+                    ? t('ownerLabel', { name: booking.car.ownerName })
+                    : t('clientLabel', { name: booking.client.name })}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 p-4">
+              <TripRow icon={CalendarDays} label={t('rowPickup')} value={formatDate(startDate)} />
+              <TripRow icon={CalendarDays} label={t('rowReturn')} value={formatDate(endDate)} />
+              {booking.pickupLocation && (
+                <TripRow icon={MapPin} label={t('rowLocation')} value={booking.pickupLocation} />
+              )}
+              {booking.car.fuelPolicyType && (
+                <TripRow
+                  icon={Fuel}
+                  label={t('rowFuelPolicy')}
+                  value={te(`fuelPolicyLong.${booking.car.fuelPolicyType}` as never)}
+                />
+              )}
+              {booking.withDriver && <TripRow icon={Car} label={t('rowDriver')} value={t('driverIncluded')} />}
+            </div>
+
+            <div className="space-y-1.5 border-t border-sand-dark p-4">
+              <p className="mb-2 text-sm font-bold text-ink">{t('paymentBreakdown')}</p>
+              <PriceRow label={t('baseRental')} value={formatMoney(booking.baseAmount)} />
+              {booking.driverSurchargeTotal > 0 && (
+                <PriceRow label={t('driverSurcharge')} value={formatMoney(booking.driverSurchargeTotal)} />
+              )}
+              {booking.deliveryFee > 0 && <PriceRow label={t('delivery')} value={formatMoney(booking.deliveryFee)} />}
+              <PriceRow label={t('tripPrice')} value={formatMoney(booking.subtotal)} bold />
+              <PriceRow
+                label={
+                  booking.feeCollected
+                    ? booking.feeCreditApplied > 0
+                      ? t('bookingFeePaidWithCredit', { credit: formatMoney(booking.feeCreditApplied) })
+                      : t('bookingFeePaidOnline')
+                    : t('bookingFeeNotCharged')
+                }
+                value={`−${formatMoney(booking.bookingFee)}`}
+                muted
+              />
+              <PriceRow
+                label={booking.viewerRole === 'OWNER' ? t('rentalYouReceive') : t('rentalToOwner')}
+                value={formatMoney(booking.rentalDueAtPickup)}
+              />
+              {booking.depositAmount > 0 && (
+                <PriceRow label={t('depositToOwner')} value={formatMoney(booking.depositAmount)} muted />
+              )}
+              <div className="border-t border-sand-dark pt-2">
+                <PriceRow
+                  label={booking.viewerRole === 'OWNER' ? t('totalYouReceive') : t('totalAtPickup')}
+                  value={formatMoney(booking.rentalDueAtPickup + booking.depositAmount)}
+                  bold
+                  large
+                />
+              </div>
+              {booking.creditIssued > 0 && (
+                <p className="pt-2 text-xs text-brand">
+                  {booking.viewerRole === 'OWNER'
+                    ? t('feeBecameCreditOwner', { amount: formatMoney(booking.creditIssued) })
+                    : t('feeBecameCredit', { amount: formatMoney(booking.creditIssued) })}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {booking.deposit && <DepositStatusCard deposit={booking.deposit} />}
+        </aside>
       </div>
     </div>
   )
@@ -382,12 +295,12 @@ export function BookingDetailView({ booking }: BookingDetailViewProps) {
 function TripRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="w-7 h-7 rounded-lg bg-stone-100 flex items-center justify-center flex-shrink-0">
-        <Icon size={13} className="text-stone-500" />
+      <div className="w-7 h-7 rounded-lg bg-bone flex items-center justify-center flex-shrink-0">
+        <Icon size={13} className="text-ink-soft" />
       </div>
       <div>
-        <p className="text-xs text-stone-400 font-medium">{label}</p>
-        <p className="text-sm text-stone-800 font-medium">{value}</p>
+        <p className="text-xs text-ink-soft font-medium">{label}</p>
+        <p className="text-sm text-ink font-medium">{value}</p>
       </div>
     </div>
   )
@@ -400,10 +313,10 @@ function PriceRow({
 }) {
   return (
     <div className="flex justify-between items-center py-0.5">
-      <span className={`text-sm ${bold ? 'font-semibold text-stone-800' : muted ? 'text-amber-700' : 'text-stone-500'}`}>
+      <span className={`text-sm ${bold ? 'font-semibold text-ink' : 'text-ink-soft'}`}>
         {label}
       </span>
-      <span className={`${large ? 'text-base' : 'text-sm'} ${bold ? 'font-bold text-brand' : muted ? 'text-amber-700 font-medium' : 'text-stone-800'}`}>
+      <span className={`whitespace-nowrap ${large ? 'text-lg' : 'text-sm'} ${bold ? 'font-bold text-ink' : muted ? 'text-ink-soft' : 'text-ink'}`}>
         {value}
       </span>
     </div>

@@ -25,9 +25,9 @@ const POLICY_CONFIG = {
   FULL_TO_FULL: {
     emoji: '',
     label: 'Full to Full',
-    color: 'text-green-700',
-    bg: 'bg-green-50',
-    border: 'border-green-200',
+    color: 'text-brand',
+    bg: 'bg-brand-wash',
+    border: 'border-brand/20',
     explanation: (fee?: number) =>
       fee
         ? `Car leaves with a full tank. Return it full or a refueling fee of ${formatMoney(fee)} applies.`

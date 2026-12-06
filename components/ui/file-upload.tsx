@@ -29,12 +29,12 @@ export function FileUpload({
   return (
     <div>
       {label && (
-        <label htmlFor="file-upload" className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="file-upload" className="block text-sm font-medium text-ink-muted mb-2">
           {label}
         </label>
       )}
-      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-        <p className="text-gray-600 mb-2">{t("dragFilesHere")}</p>
+      <div className="border-2 border-dashed border-sand-darker rounded-lg p-6 text-center">
+        <p className="text-ink-soft mb-2">{t("dragFilesHere")}</p>
         <input
           type="file"
           accept={accept}

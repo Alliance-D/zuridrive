@@ -102,7 +102,7 @@ export default function BroadcastForm({
 
   if (result) {
     return (
-      <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-6 text-center">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success-bg">
           <CheckCircle2 className="h-5 w-5 text-success" />
         </div>
@@ -138,7 +138,7 @@ export default function BroadcastForm({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
           <Users className="h-4 w-4" />
           {t("whoGetsThis")}
@@ -176,7 +176,7 @@ export default function BroadcastForm({
         </div>
       </section>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-2 text-sm font-semibold text-ink">How?</h2>
         <div className="grid grid-cols-3 gap-2">
           {(
@@ -223,7 +223,7 @@ export default function BroadcastForm({
         )}
       </section>
 
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-ink">Message</h2>
 
         <label htmlFor="broadcastform-field-1" className="mb-1 block text-xs font-medium text-ink-muted">

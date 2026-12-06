@@ -87,13 +87,13 @@ export function DateRangePicker({
       <div className="grid grid-cols-2 gap-4">
         {/* Pickup date */}
         <div>
-          <label htmlFor="daterangepicker-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
+          <label htmlFor="daterangepicker-field-1" className="block text-sm font-medium text-ink-muted mb-1.5">
             {t("pickupDate")}
           </label>
           <div className="relative">
             <CalendarDays
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none"
             />
             <input id="daterangepicker-field-1"
               type="date"
@@ -101,8 +101,8 @@ export function DateRangePicker({
               min={todayStr}
               onChange={handleStartChange}
               className="
-                w-full pl-9 pr-3 py-3 rounded-xl border border-stone-200
-                text-stone-900 text-sm bg-white
+                w-full pl-9 pr-3 py-3 rounded-xl border border-sand-dark
+                text-ink text-sm bg-white
                 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand
                 transition-all
               "
@@ -112,13 +112,13 @@ export function DateRangePicker({
 
         {/* Return date */}
         <div>
-          <label htmlFor="daterangepicker-field-2" className="block text-sm font-medium text-stone-700 mb-1.5">
+          <label htmlFor="daterangepicker-field-2" className="block text-sm font-medium text-ink-muted mb-1.5">
             {t("returnDate")}
           </label>
           <div className="relative">
             <CalendarDays
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none"
             />
             <input id="daterangepicker-field-2"
               type="date"
@@ -127,8 +127,8 @@ export function DateRangePicker({
               disabled={!startDate}
               onChange={handleEndChange}
               className="
-                w-full pl-9 pr-3 py-3 rounded-xl border border-stone-200
-                text-stone-900 text-sm bg-white
+                w-full pl-9 pr-3 py-3 rounded-xl border border-sand-dark
+                text-ink text-sm bg-white
                 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand
                 disabled:bg-stone-100 disabled:text-stone-400 disabled:cursor-not-allowed
                 transition-all
@@ -140,7 +140,7 @@ export function DateRangePicker({
 
       {/* Duration display */}
       {days !== null && days > 0 && (
-        <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+        <div className="flex items-center gap-2 bg-brand-wash border border-brand/20 rounded-lg px-3 py-2">
           <CalendarDays size={14} className="text-brand" />
           <span className="text-sm text-brand font-medium">
             {t("daysSelected", { count: days })}
@@ -150,7 +150,7 @@ export function DateRangePicker({
 
       {/* Minimum duration hint */}
       {minBookingDays > 1 && (
-        <div className="flex items-center gap-2 text-stone-500">
+        <div className="flex items-center gap-2 text-ink-soft">
           <AlertCircle size={13} />
           <span className="text-xs">{t("minBookingDays", { count: minBookingDays })}</span>
         </div>

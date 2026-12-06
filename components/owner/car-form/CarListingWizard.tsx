@@ -38,6 +38,15 @@ const STEPS = [
   { n: 5, labelKey: "stepFuelPickup", icon: Fuel },
 ];
 
+/** The side note for each step, as [title, body] keys. */
+const TIPS = [
+  ["tip1Title", "tip1Body"],
+  ["tip2Title", "tip2Body"],
+  ["tip3Title", "tip3Body"],
+  ["tip4Title", "tip4Body"],
+  ["tip5Title", "tip5Body"],
+] as const;
+
 const MIN_PHOTOS = 3;
 
 interface Neighborhood {
@@ -368,60 +377,47 @@ export default function CarListingWizard({
     }
   }
 
+  const currentStep = STEPS[step - 1];
+
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      {/* Saved-state line. The point of a draft is the confidence to close the
-          tab, and that only works if the owner can see it happened. */}
-      {savedAt && !restoring && (
-        <p className="text-fluid-xs text-ink-soft" role="status">
-          {t("draftSaved", {
-            time: savedAt.toLocaleTimeString(locale, {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          })}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[15px] text-ink-soft">
+          {t("stepOf", { n: step, total: STEPS.length, label: t(currentStep.labelKey) })}
         </p>
-      )}
+        {/* Saved-state line. The point of a draft is the confidence to close
+            the tab, and that only works if the owner can see it happened. */}
+        {savedAt && !restoring && (
+          <p className="text-sm font-semibold text-brand" role="status">
+            {t("draftSaved", {
+              time: savedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+            })}
+          </p>
+        )}
+      </div>
 
       {/* ── Step indicator ────────────────────────────────────────────── */}
-      <ol className="flex items-center gap-1">
-        {STEPS.map((s, i) => {
-          const Icon = s.icon;
+      <ol className="grid grid-cols-5 gap-2">
+        {STEPS.map((s) => {
           const done = step > s.n;
           const current = step === s.n;
           return (
-            <li key={s.n} className="flex flex-1 items-center gap-1">
-              <div className="flex flex-col items-center gap-1">
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
-                    done
-                      ? "bg-brand text-white"
-                      : current
-                        ? "bg-accent text-white"
-                        : "bg-sand text-ink-faint"
-                  }`}
-                >
-                  {done ? <Check className="h-4 w-4" /> : <Icon className="h-3.5 w-3.5" />}
-                </div>
-                <span
-                  className={`hidden text-[10px] sm:block ${
-                    current ? "font-semibold text-brand" : "text-ink-faint"
-                  }`}
-                >
-                  {t(s.labelKey)}
-                </span>
-              </div>
-              {i < STEPS.length - 1 && (
-                <div
-                  className={`h-0.5 flex-1 ${done ? "bg-brand" : "bg-sand"}`}
-                />
-              )}
+            <li key={s.n} aria-current={current ? "step" : undefined}>
+              <div className={`h-1.5 rounded-full ${done ? "bg-brand" : current ? "bg-accent" : "bg-sand-dark"}`} />
+              <span
+                className={`mt-1.5 hidden text-[13px] sm:block ${
+                  current ? "font-bold text-ink" : done ? "font-semibold text-brand" : "text-ink-soft"
+                }`}
+              >
+                {s.n}. {t(s.labelKey)}
+              </span>
             </li>
           );
         })}
       </ol>
 
-      <div className="rounded-2xl bg-white p-5 shadow-sm">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
         {/* ── Step 1: Basics ─────────────────────────────────────────── */}
         {step === 1 && (
           <div className="space-y-4">
@@ -567,7 +563,7 @@ export default function CarListingWizard({
                 {uploading ? "Uploading…" : "Choose photos"}
               </span>
               <span className="text-xs text-ink-faint">
-                JPG, PNG or WebP · max 5MB each · {form.photos.length}/12 added
+                {t("photoLimits", { count: form.photos.length, max: 12 })}
               </span>
               <input
                 type="file"
@@ -806,12 +802,12 @@ export default function CarListingWizard({
         )}
 
         {/* ── Navigation ─────────────────────────────────────────────── */}
-        <div className="mt-6 flex items-center justify-between gap-3 border-t border-sand pt-4">
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-sand-dark pt-5">
           <button
             type="button"
             onClick={back}
             disabled={step === 1 || submitting}
-            className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft disabled:invisible hover:text-ink"
+            className="btn btn-ghost btn-sm disabled:invisible"
           >
             <ChevronLeft className="h-4 w-4" />
             {t("back")}
@@ -821,7 +817,7 @@ export default function CarListingWizard({
             <button
               type="button"
               onClick={next}
-              className="flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+              className="btn btn-primary"
             >
               {t("continue")}
               <ChevronRight className="h-4 w-4" />
@@ -831,13 +827,19 @@ export default function CarListingWizard({
               type="button"
               onClick={submit}
               disabled={submitting}
-              className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+              className="btn btn-primary disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? t("submitting") : t("submitForReview")}
             </button>
           )}
         </div>
+      </div>
+
+      <aside className="rounded-[1.25rem] bg-brand-wash p-5">
+        <h3 className="mb-2 text-base font-bold text-ink">{t(TIPS[step - 1][0])}</h3>
+        <p className="text-sm leading-[1.6] text-ink-soft">{t(TIPS[step - 1][1])}</p>
+      </aside>
       </div>
     </div>
   );
@@ -846,9 +848,7 @@ export default function CarListingWizard({
 // ── Small presentational helpers ───────────────────────────────────────────
 
 function inputCls(error?: string) {
-  return `w-full rounded-lg border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/20 ${
-    error ? "border-danger-soft bg-danger-tint" : "border-sand-dark bg-white"
-  }`;
+  return `input w-full ${error ? "!border-danger-soft bg-danger-tint" : ""}`;
 }
 
 function title(s: string) {
@@ -858,8 +858,8 @@ function title(s: string) {
 function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <div>
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      <p className="mt-0.5 text-xs text-ink-soft">{subtitle}</p>
+      <h2 className="text-lg font-bold text-ink">{title}</h2>
+      <p className="mt-0.5 text-sm text-ink-soft">{subtitle}</p>
     </div>
   );
 }
@@ -879,7 +879,7 @@ function Field({
           readers. A sibling label with no htmlFor named nothing, so these
           fields were read out without a name. */}
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-ink-muted">
+        <span className="mb-1.5 block text-sm font-semibold text-ink">
           {label}
         </span>
         {children}
@@ -904,11 +904,11 @@ function MoneyInput({
 }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint">
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-soft">
         {currencyCode}
       </span>
       <input
-        className={`${inputCls(error)} pl-11`}
+        className={`${inputCls(error)} !pl-14`}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, ""))}
         inputMode="numeric"
@@ -933,7 +933,7 @@ function Toggle({
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="flex w-full items-start gap-3 rounded-xl border border-sand-dark p-3 text-left hover:border-brand"
+      className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left hover:border-brand ${checked ? "border-brand bg-brand-wash" : "border-sand-dark"}`}
     >
       <span
         className={`mt-0.5 flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${

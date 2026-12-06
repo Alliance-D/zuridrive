@@ -44,7 +44,7 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
     <div className="space-y-5">
       {/* Personal info */}
       <div className="space-y-4">
-        <h3 className="text-sm font-semibold text-stone-500 uppercase tracking-wider">{t("personalInfo")}</h3>
+        <h3 className="text-sm font-semibold text-ink-soft uppercase tracking-wider">{t("personalInfo")}</h3>
 
         <FormField
           label={t("fullName")}
@@ -82,7 +82,7 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
           them in person at handover, which is stronger evidence and holds none
           of the liability of storing scans of people's identity papers. */}
       <div className="space-y-3 pt-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-soft">
           {t("beforeYouCollect")}
         </h3>
 
@@ -92,7 +92,7 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
               ? "border-brand bg-brand-wash"
               : errors.licenceAttested
                 ? "border-danger-soft bg-danger-tint"
-                : "border-stone-200 hover:border-brand/50"
+                : "border-sand-dark hover:border-brand/50"
           }`}
         >
           <input
@@ -101,9 +101,9 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
             onChange={(e) => onChange("licenceAttested", e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]"
           />
-          <span className="text-sm text-stone-700">
+          <span className="text-sm text-ink-muted">
             {t("licenceAttest")}
-            <span className="mt-1 block text-xs text-stone-500">
+            <span className="mt-1 block text-xs text-ink-soft">
               {t("licenceNote")}
             </span>
           </span>
@@ -119,7 +119,7 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
               ? "border-brand bg-brand-wash"
               : errors.termsAccepted
                 ? "border-danger-soft bg-danger-tint"
-                : "border-stone-200 hover:border-brand/50"
+                : "border-sand-dark hover:border-brand/50"
           }`}
         >
           <input
@@ -128,7 +128,7 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
             onChange={(e) => onChange("termsAccepted", e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]"
           />
-          <span className="text-sm text-stone-700">
+          <span className="text-sm text-ink-muted">
             {t.rich("termsAttest", {
               terms: (chunks) => (
                 <Link href="/terms" target="_blank" className="font-semibold text-brand underline">
@@ -154,11 +154,11 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
           put this, people improvise — usually by writing a phone number into
           a field that was not meant for one. */}
       <div className="space-y-3 pt-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-soft">
           {t("noteHeading")}
         </h3>
 
-        <label htmlFor="renterNote" className="block text-sm text-stone-700">
+        <label htmlFor="renterNote" className="block text-sm text-ink-muted">
           {t("noteLabel")}
         </label>
         <textarea
@@ -167,12 +167,12 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
           onChange={(e) => onChange("renterNote", e.target.value.slice(0, 500))}
           rows={3}
           placeholder={t("notePlaceholder")}
-          className="w-full rounded-xl border border-stone-200 p-3 text-sm focus:border-brand focus:outline-none"
+          className="w-full rounded-xl border border-sand-dark p-3 text-sm focus:border-brand focus:outline-none"
         />
 
         <div className="flex items-start justify-between gap-3">
-          <p className="text-xs text-stone-500">{t("noteHelp")}</p>
-          <span className="shrink-0 text-xs text-stone-400">
+          <p className="text-xs text-ink-soft">{t("noteHelp")}</p>
+          <span className="shrink-0 text-xs text-ink-soft">
             {form.renterNote.length}/500
           </span>
         </div>
@@ -181,7 +181,7 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
             the renter's number automatically, so this is genuinely useful
             information rather than a warning — and nothing is blocked. */}
         {showsContact && (
-          <p className="rounded-lg bg-stone-50 p-3 text-xs text-stone-600">
+          <p className="rounded-lg bg-bone p-3 text-xs text-ink-soft">
             {t("noteContactHint")}
           </p>
         )}
@@ -218,11 +218,11 @@ function FormField({ label, icon: Icon, value, onChange, placeholder, type = 'te
   const id = useId()
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-stone-700 mb-1.5">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium text-ink-muted mb-1.5">{label}</label>
       <div className="relative">
         <Icon
           size={15}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none"
         />
         <input id={id}
           type={type}
@@ -231,13 +231,13 @@ function FormField({ label, icon: Icon, value, onChange, placeholder, type = 'te
           placeholder={placeholder}
           readOnly={locked}
           className={`
-            w-full pl-10 pr-3 py-3 rounded-xl border text-stone-900 text-sm transition-all
+            w-full pl-10 pr-3 py-3 rounded-xl border text-ink text-sm transition-all
             focus:outline-none focus:ring-2
             ${error
               ? 'border-red-300 focus:ring-red-200 bg-red-50'
-              : 'border-stone-200 focus:ring-brand/20 focus:border-brand bg-white'
+              : 'border-sand-dark focus:ring-brand/20 focus:border-brand bg-white'
             }
-            ${locked ? 'bg-stone-50 text-stone-600 cursor-default' : ''}
+            ${locked ? 'bg-bone text-ink-soft cursor-default' : ''}
           `}
         />
         {locked && (

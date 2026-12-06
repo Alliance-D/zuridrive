@@ -66,8 +66,8 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
     <div className="space-y-5">
       {/* Order summary */}
       {pricing && (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
-          <h2 className="text-lg font-semibold text-stone-900 mb-4">{t("orderSummary")}</h2>
+        <div className="bg-white rounded-[1.25rem] p-5 border border-sand-dark">
+          <h2 className="text-lg font-semibold text-ink mb-4">{t("orderSummary")}</h2>
           <div className="space-y-2">
             <SummaryLine label={t("rental")} value={formatMoney(pricing.baseAmount)} />
             {pricing.driverSurchargeTotal > 0 && (
@@ -76,7 +76,7 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
             {pricing.deliveryFee > 0 && (
               <SummaryLine label={t("delivery")} value={formatMoney(pricing.deliveryFee)} />
             )}
-            <div className="border-t border-stone-100 pt-2 mt-2">
+            <div className="border-t border-sand-dark pt-2 mt-2">
               <SummaryLine label={t("tripPrice")} value={formatMoney(pricing.subtotalBeforeDeposit)} bold />
             </div>
 
@@ -90,7 +90,7 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
                 <SummaryLine label={t("yourCredit")} value={`−${formatMoney(creditUsed)}`} />
               )}
               <div className="flex justify-between items-center pt-1">
-                <span className="font-bold text-stone-900 text-sm">{t("payNow")}</span>
+                <span className="font-bold text-ink text-sm">{t("payNow")}</span>
                 <span className="text-lg font-bold text-brand">
                   {live ? formatMoney(payNow) : t("notChargedYet")}
                 </span>
@@ -98,14 +98,14 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
             </div>
 
             {/* Paid at pickup */}
-            <div className="rounded-xl bg-stone-50 border border-stone-100 px-3 py-2.5 mt-2 space-y-1.5">
+            <div className="rounded-xl bg-bone border border-sand-dark px-3 py-2.5 mt-2 space-y-1.5">
               <SummaryLine label={t("rentalToOwner")} value={formatMoney(rentalAtPickup)} />
               {pricing.depositEnabled && pricing.depositAmount > 0 && (
                 <SummaryLine label={t("depositToOwner")} value={formatMoney(pricing.depositAmount)} />
               )}
               <div className="flex justify-between items-center pt-1">
-                <span className="font-bold text-stone-900 text-sm">{t("payOwnerAtPickup")}</span>
-                <span className="text-lg font-bold text-stone-900">
+                <span className="font-bold text-ink text-sm">{t("payOwnerAtPickup")}</span>
+                <span className="text-lg font-bold text-ink">
                   {formatMoney(rentalAtPickup + (pricing.depositEnabled ? pricing.depositAmount : 0))}
                 </span>
               </div>
@@ -122,18 +122,18 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
         never happens. What actually happens is that the renter pays the owner.
       */}
       {depositCopy.heldBy === 'owner' ? (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
-          <h2 className="text-lg font-semibold text-stone-900 mb-2">{t("howYoullPay")}</h2>
-          <p className="text-sm text-stone-600 leading-relaxed">
+        <div className="bg-white rounded-[1.25rem] p-5 border border-sand-dark">
+          <h2 className="text-lg font-semibold text-ink mb-2">{t("howYoullPay")}</h2>
+          <p className="text-sm text-ink-soft leading-relaxed">
             {t("payDirect")}
           </p>
-          <p className="mt-3 text-sm text-stone-600 leading-relaxed">
+          <p className="mt-3 text-sm text-ink-soft leading-relaxed">
             {t("confirmSendsRequest")}
           </p>
           {pricing && (
-            <div className="mt-4 rounded-xl bg-stone-50 border border-stone-100 p-3">
-              <p className="text-xs text-stone-500">{t("agreeAtHandover")}</p>
-              <p className="text-sm font-semibold text-stone-900 mt-0.5">
+            <div className="mt-4 rounded-xl bg-bone border border-sand-dark p-3">
+              <p className="text-xs text-ink-soft">{t("agreeAtHandover")}</p>
+              <p className="text-sm font-semibold text-ink mt-0.5">
                 {formatMoney(rentalAtPickup)} {t("rentalSuffix")}
                 {pricing.depositAmount > 0 && (
                   <>{" "}{t("plusRefundable", { amount: formatMoney(pricing.depositAmount) })}</>
@@ -143,13 +143,13 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
           )}
         </div>
       ) : payNow === 0 ? (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
-          <p className="text-sm text-stone-600 leading-relaxed">{t("creditCoversFee")}</p>
+        <div className="bg-white rounded-[1.25rem] p-5 border border-sand-dark">
+          <p className="text-sm text-ink-soft leading-relaxed">{t("creditCoversFee")}</p>
         </div>
       ) : (
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
-        <h2 className="text-lg font-semibold text-stone-900 mb-1">{t("payFeeWith")}</h2>
-        <p className="text-xs text-stone-500 mb-4">{t("feeNeverRefundedCash")}</p>
+      <div className="bg-white rounded-[1.25rem] p-5 border border-sand-dark">
+        <h2 className="text-lg font-semibold text-ink mb-1">{t("payFeeWith")}</h2>
+        <p className="text-xs text-ink-soft mb-4">{t("feeNeverRefundedCash")}</p>
 
         <div className="grid grid-cols-2 gap-3 mb-5">
           {(
@@ -168,15 +168,15 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
                   flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all
                   ${isSelected
                     ? 'border-brand bg-brand/5'
-                    : 'border-stone-200 hover:border-stone-300'
+                    : 'border-sand-dark hover:border-sand-darker'
                   }
                 `}
               >
-                <Icon size={22} className={isSelected ? 'text-brand' : 'text-stone-400'} />
-                <span className={`text-sm font-semibold ${isSelected ? 'text-brand' : 'text-stone-700'}`}>
+                <Icon size={22} className={isSelected ? 'text-brand' : 'text-ink-soft'} />
+                <span className={`text-sm font-semibold ${isSelected ? 'text-brand' : 'text-ink-muted'}`}>
                   {method.label}
                 </span>
-                <span className="text-xs text-stone-400">{method.desc}</span>
+                <span className="text-xs text-ink-soft">{method.desc}</span>
               </button>
             )
           })}
@@ -193,13 +193,13 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
             </div>
 
             <div>
-              <label htmlFor="paymentstep-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
+              <label htmlFor="paymentstep-field-1" className="block text-sm font-medium text-ink-muted mb-1.5">
                 {t("momoNumber")}
               </label>
               <div className="relative">
                 <Smartphone
                   size={15}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft"
                 />
                 <input id="paymentstep-field-1"
                   type="tel"
@@ -207,15 +207,15 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
                   onChange={(e) => onChange('momoPhone', e.target.value)}
                   placeholder={t("momoPlaceholder")}
                   className={`
-                    w-full pl-10 pr-3 py-3 rounded-xl border text-stone-900 text-sm
+                    w-full pl-10 pr-3 py-3 rounded-xl border text-ink text-sm
                     focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand
-                    ${errors.momoPhone ? 'border-red-300 bg-red-50' : 'border-stone-200 bg-white'}
+                    ${errors.momoPhone ? 'border-red-300 bg-red-50' : 'border-sand-dark bg-white'}
                     transition-all
                   `}
                 />
               </div>
               {errors.momoPhone && <p className="text-red-500 text-xs mt-1">{errors.momoPhone}</p>}
-              <p className="text-xs text-stone-400 mt-1">
+              <p className="text-xs text-ink-soft mt-1">
                 {t("momoDifferent")}
               </p>
             </div>
@@ -240,16 +240,16 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
                 { label: t('swift'), value: BANK_DETAILS.swiftCode, copyable: true },
                 { label: t('reference'), value: t('useBookingReference'), note: true },
               ].map((item) => (
-                <div key={item.label} className="flex justify-between items-center py-2 border-b border-stone-100 last:border-0">
-                  <span className="text-xs text-stone-500">{item.label}</span>
+                <div key={item.label} className="flex justify-between items-center py-2 border-b border-sand-dark last:border-0">
+                  <span className="text-xs text-ink-soft">{item.label}</span>
                   <div className="flex items-center gap-2">
-                    <span className={`text-sm font-medium ${item.note ? 'text-accent italic text-xs' : 'text-stone-800'}`}>
+                    <span className={`text-sm font-medium ${item.note ? 'text-accent italic text-xs' : 'text-ink'}`}>
                       {item.value}
                     </span>
                     {item.copyable && (
                       <button
                         onClick={() => copyToClipboard(item.value, item.label)}
-                        className="text-stone-400 hover:text-brand transition-colors"
+                        className="text-ink-soft hover:text-brand transition-colors"
                       >
                         {copied === item.label ? (
                           <Check size={13} className="text-brand" />
@@ -268,9 +268,9 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
       )}
 
       {/* Security note */}
-      <div className="flex items-start gap-2.5 px-4 py-3 bg-stone-50 rounded-xl border border-stone-100">
+      <div className="flex items-start gap-2.5 px-4 py-3 bg-bone rounded-xl border border-sand-dark">
         <Shield size={15} className="text-brand mt-0.5 flex-shrink-0" />
-        <p className="text-xs text-stone-500 leading-relaxed">
+        <p className="text-xs text-ink-soft leading-relaxed">
           {live ? t('feeCreditRule') : t('ownerConfirmsThenSettle')}{' '}
           {pricing && pricing.depositAmount > 0
             ? `${t('depositPrefix', { amount: formatMoney(pricing.depositAmount) })} ${td('explainOwner')}`
@@ -284,8 +284,8 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
 function SummaryLine({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
     <div className="flex justify-between items-center">
-      <span className={`text-sm ${bold ? 'font-semibold text-stone-800' : 'text-stone-600'}`}>{label}</span>
-      <span className={`text-sm ${bold ? 'font-semibold text-stone-900' : 'text-stone-800'}`}>{value}</span>
+      <span className={`text-sm ${bold ? 'font-semibold text-ink' : 'text-ink-soft'}`}>{label}</span>
+      <span className={`text-sm ${bold ? 'font-semibold text-ink' : 'text-ink'}`}>{value}</span>
     </div>
   )
 }

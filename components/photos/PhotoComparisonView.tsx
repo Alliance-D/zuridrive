@@ -75,31 +75,31 @@ export function PhotoComparisonView({ photos, title = 'Condition Photo Compariso
 
   if (categories.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-stone-100 p-8 text-center">
-        <div className="w-12 h-12 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-3">
+      <div className="bg-white rounded-2xl border border-sand-dark p-8 text-center">
+        <div className="w-12 h-12 bg-sand rounded-full flex items-center justify-center mx-auto mb-3">
           <Camera size={20} className="text-stone-300" />
         </div>
-        <p className="text-stone-400 text-sm">{t("noComparison")}</p>
+        <p className="text-ink-soft text-sm">{t("noComparison")}</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden">
+    <div className="bg-white rounded-2xl shadow-sm border border-sand-dark overflow-hidden">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+      <div className="px-5 py-4 border-b border-sand-dark flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <ArrowLeftRight size={15} className="text-stone-400" />
-          <p className="text-sm font-semibold text-stone-700">{title}</p>
+          <ArrowLeftRight size={15} className="text-ink-soft" />
+          <p className="text-sm font-semibold text-ink-muted">{title}</p>
         </div>
         <div className="flex gap-4 text-xs">
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-full bg-blue-400" />
-            <span className="text-stone-500">Before</span>
+            <span className="text-ink-soft">Before</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-full bg-amber-400" />
-            <span className="text-stone-500">After</span>
+            <span className="text-ink-soft">After</span>
           </div>
         </div>
       </div>
@@ -110,7 +110,7 @@ export function PhotoComparisonView({ photos, title = 'Condition Photo Compariso
           const { pre, post } = byCategory[category]
           return (
             <div key={category}>
-              <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-3">
+              <p className="text-xs font-semibold text-ink-soft uppercase tracking-wider mb-3">
                 {CATEGORY_LABELS[category] ?? category}
               </p>
 
@@ -135,8 +135,8 @@ export function PhotoComparisonView({ photos, title = 'Condition Photo Compariso
               {/* Notes comparison */}
               {(pre?.notes || post?.notes) && (
                 <div className="grid grid-cols-2 gap-3 mt-2">
-                  <p className="text-xs text-stone-400 italic">{pre?.notes ?? '—'}</p>
-                  <p className="text-xs text-stone-400 italic">{post?.notes ?? '—'}</p>
+                  <p className="text-xs text-ink-soft italic">{pre?.notes ?? '—'}</p>
+                  <p className="text-xs text-ink-soft italic">{post?.notes ?? '—'}</p>
                 </div>
               )}
             </div>
@@ -198,7 +198,7 @@ function PhotoSlot({
 
   if (!photo) {
     return (
-      <div className={`aspect-[4/3] rounded-xl border-2 border-dashed ${colors.border} bg-stone-50 flex flex-col items-center justify-center gap-1`}>
+      <div className={`aspect-[4/3] rounded-xl border-2 border-dashed ${colors.border} bg-bone flex flex-col items-center justify-center gap-1`}>
         <Camera size={16} className="text-stone-300" />
         <p className="text-xs text-stone-300">{t("notUploaded", { label })}</p>
       </div>

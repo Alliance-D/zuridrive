@@ -26,7 +26,7 @@ export default async function OwnerAreaLayout({
     redirect(await localePath("/"));
   }
 
-  const [profile, notificationCount] = await Promise.all([
+  const [profile, notificationCount, pendingCount] = await Promise.all([
     prisma.carOwnerProfile.findUnique({
       where: { userId: session.user.id },
       select: { isOnboardingComplete: true },
@@ -34,11 +34,18 @@ export default async function OwnerAreaLayout({
     prisma.notification.count({
       where: { userId: session.user.id, isRead: false },
     }),
+    prisma.booking.count({
+      where: {
+        status: "AWAITING_OWNER_CONFIRMATION",
+        car: { owner: { userId: session.user.id } },
+      },
+    }),
   ]);
 
   return (
     <OwnerLayout
       notificationCount={notificationCount}
+      pendingCount={pendingCount}
       isOnboardingComplete={profile?.isOnboardingComplete ?? false}
     >
       {children}

@@ -30,6 +30,7 @@ export async function generateMetadata({
 
 const bookingSelect = {
   id: true,
+  status: true,
   reference: true,
   startDate: true,
   tripEndedAt: true,
@@ -81,13 +82,16 @@ export default async function OwnerEarningsPage({
   const thisMonth = completed
     .filter((b) => b.tripEndedAt && b.tripEndedAt >= monthStart)
     .reduce((s, b) => s + rentalDueAtPickup(b), 0);
-  const toCollect = upcoming.reduce((s, b) => s + rentalDueAtPickup(b), 0);
+  // Only trips not yet picked up: an active trip's money changed hands at pickup.
+  const toCollect = upcoming
+    .filter((b) => b.status === "CONFIRMED")
+    .reduce((s, b) => s + rentalDueAtPickup(b), 0);
   const activeStrikes = strikes.filter((s) => !s.excusedAt).length;
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-ink">{t("earnings")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("earnings")}</h1>
         <p className="text-sm text-ink-soft">{t("earningsSubDirect")}</p>
       </div>
 
@@ -117,7 +121,7 @@ export default async function OwnerEarningsPage({
       </div>
 
       {/* How it works */}
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="text-sm font-semibold text-ink">{t("howEarningsCalculated")}</h2>
         <p className="mt-1 text-xs text-ink-soft">{t("bookingFeeExplain")}</p>
         <p className="mt-2 text-xs text-ink-soft">
@@ -127,7 +131,7 @@ export default async function OwnerEarningsPage({
 
       {/* Upcoming */}
       {upcoming.length > 0 && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-ink">{t("upcomingPickups")}</h2>
           <TripTable
             rows={upcoming}
@@ -140,7 +144,7 @@ export default async function OwnerEarningsPage({
       )}
 
       {/* Completed */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-ink">{t("completedTrips")}</h2>
         {completed.length === 0 ? (
           <p className="rounded-xl bg-bone px-4 py-6 text-sm text-ink-soft">
@@ -159,7 +163,7 @@ export default async function OwnerEarningsPage({
 
       {/* Strikes */}
       {strikes.length > 0 && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-ink">{t("strikes")}</h2>
           <ul className="divide-y divide-sand text-sm">
             {strikes.map((s) => (
@@ -283,7 +287,7 @@ function Stat({
   tone?: "warn";
 }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
+    <div className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
       <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-sand">
         <Icon
           className={`h-4 w-4 ${tone === "warn" ? "text-warning-strong" : "text-brand"}`}

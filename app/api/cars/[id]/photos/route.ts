@@ -23,7 +23,7 @@ import { uploadedFileUrl } from "@/lib/validation/urls";
 import { z } from "zod";
 
 /** Enough to show a car properly; beyond this is a slideshow nobody scrolls. */
-const MAX_PHOTOS = 10;
+const MAX_PHOTOS = 12;
 
 const AddSchema = z.object({
   url: uploadedFileUrl,

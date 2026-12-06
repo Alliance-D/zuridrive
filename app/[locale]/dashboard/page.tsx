@@ -219,7 +219,7 @@ async function OverviewContent({
           </div>
 
           {recentBookings.length === 0 ? (
-            <div className="rounded-2xl bg-white shadow-sm ring-1 ring-sand-dark">
+            <div className="border border-sand-dark rounded-[1.25rem] bg-white">
               <EmptyState
                 variant="no-bookings"
                 title="No bookings yet"

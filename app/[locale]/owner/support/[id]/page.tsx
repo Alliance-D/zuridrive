@@ -62,7 +62,7 @@ export default async function OwnerTicketPage({
         {t("allTickets")}
       </Link>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-ink">

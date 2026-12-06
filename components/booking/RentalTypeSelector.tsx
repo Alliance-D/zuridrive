@@ -57,15 +57,15 @@ export function RentalTypeSelector({ value, onChange, pricing }: RentalTypeSelec
             flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all text-center
             ${value === type.id
               ? 'border-brand bg-brand/5'
-              : 'border-stone-200 hover:border-stone-300'
+              : 'border-sand-dark hover:border-sand-darker'
             }
           `}
         >
           <type.Icon className="h-5 w-5 text-brand" aria-hidden />
-          <span className={`text-sm font-semibold ${value === type.id ? 'text-brand' : 'text-stone-700'}`}>
+          <span className={`text-sm font-semibold ${value === type.id ? 'text-brand' : 'text-ink-muted'}`}>
             {tc(type.labelKey)}
           </span>
-          <span className="text-xs text-stone-500">{getRateLabel(type.id, pricing, tb)}</span>
+          <span className="text-xs text-ink-soft">{getRateLabel(type.id, pricing, tb)}</span>
         </button>
       ))}
     </div>

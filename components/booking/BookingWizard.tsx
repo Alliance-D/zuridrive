@@ -28,6 +28,7 @@ import { CalendarDays, MapPin, User, CreditCard, ChevronRight, ChevronLeft, Info
 import { formatMoney } from '@/lib/currency'
 import { ROUTES } from '@/lib/routes'
 import { calculateBookingPrice } from '@/lib/booking/pricing'
+import Logo from '@/components/brand/Logo'
 import { StepIndicator } from './StepIndicator'
 import { RentalTypeSelector } from './RentalTypeSelector'
 import { DateRangePicker } from './DateRangePicker'
@@ -392,28 +393,30 @@ export function BookingWizard({
   return (
     <div className="min-h-screen bg-bone">
       {/* ── Top car summary bar ── */}
-      <div className="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-sm">
+      <div className="bg-white border-b border-sand-dark sticky top-0 z-40">
         {/* This page deliberately has no site navbar - a checkout flow with a
             full nav invites people to wander out of it. But it also left no way
             back at all except the browser button, so the brand and a return
             link live in the sticky bar instead. One sticky header, not two. */}
-        <div className="max-w-4xl mx-auto px-4 pt-2.5 flex items-center justify-between">
-          <Link
-            href={ROUTES.home}
-            className="font-display text-lg font-normal tracking-tight text-brand no-underline"
-          >
-            Zuri<span className="text-accent-ink">Drive</span>
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+          <Link href={ROUTES.home} className="no-underline" aria-label="ZuriDrive">
+            <Logo size="sm" />
           </Link>
+          <div className="hidden md:block">
+            <StepIndicator steps={STEPS.map((st) => ({ ...st, label: t(st.labelKey) }))} currentStep={currentStep} />
+          </div>
           <Link
             href={ROUTES.carDetail(car.id)}
-            className="flex items-center gap-1 text-xs font-semibold text-stone-500 no-underline hover:text-brand"
+            className="flex items-center gap-1 text-sm font-semibold text-ink-soft no-underline hover:text-brand"
           >
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft className="h-4 w-4" />
             {t("backToCar")}
           </Link>
         </div>
-
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-4">
+        <div className="max-w-5xl mx-auto px-4 pb-3 md:hidden">
+          <StepIndicator steps={STEPS.map((st) => ({ ...st, label: t(st.labelKey) }))} currentStep={currentStep} />
+        </div>
+        <div className="max-w-5xl mx-auto px-4 pb-3 flex items-center gap-4 lg:hidden">
           {car.coverPhotoUrl && (
             <Image
               loader={cloudinaryLoader}
@@ -425,28 +428,24 @@ export function BookingWizard({
             />
           )}
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-stone-900 truncate">
+            <p className="font-semibold text-ink truncate">
               {car.year} {car.make} {car.model}
             </p>
-            <p className="text-xs text-stone-500">{car.ownerName}</p>
+            <p className="text-xs text-ink-soft">{car.ownerName}</p>
           </div>
           {pricing && (
             <div className="text-right">
               <p className="font-bold text-brand">{formatMoney(pricing.subtotalBeforeDeposit)}</p>
-              <p className="text-xs text-stone-500">{t("tripPrice")}</p>
+              <p className="text-xs text-ink-soft">{t("tripPrice")}</p>
             </div>
           )}
         </div>
 
-        {/* Step indicator */}
-        <div className="max-w-4xl mx-auto px-4 pb-3">
-          <StepIndicator steps={STEPS.map((st) => ({ ...st, label: t(st.labelKey) }))} currentStep={currentStep} />
-        </div>
       </div>
 
       {/* ── Main content ── */}
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
 
           {/* Left: step content */}
           <div>
@@ -461,8 +460,8 @@ export function BookingWizard({
                   className="space-y-5"
                 >
                   {/* Rental type */}
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-stone-100">
-                    <h2 className="text-lg font-semibold text-stone-900 mb-4">{t("rentalType")}</h2>
+                  <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark">
+                    <h2 className="text-lg font-semibold text-ink mb-4">{t("rentalType")}</h2>
                     <RentalTypeSelector
                       value={form.rentalType}
                       onChange={(v) => update('rentalType', v)}
@@ -472,7 +471,7 @@ export function BookingWizard({
                     {/* Trip scope — hidden for monthly */}
                     {form.rentalType !== 'PER_MONTH' && (
                       <div className="mt-5">
-                        <p className="text-sm font-medium text-stone-700 mb-3">{t("tripScope")}</p>
+                        <p className="text-sm font-medium text-ink-muted mb-3">{t("tripScope")}</p>
                         <div className="grid grid-cols-2 gap-3">
                           {(['IN_CITY', 'OUTSIDE_CITY'] as const).map((scope) => (
                             <button
@@ -481,8 +480,8 @@ export function BookingWizard({
                               className={`
                                 px-4 py-3 rounded-xl border-2 text-sm font-medium transition-all
                                 ${form.tripScope === scope
-                                  ? 'border-brand bg-brand text-white'
-                                  : 'border-stone-200 text-stone-700 hover:border-brand/40'
+                                  ? 'border-brand bg-brand-wash text-brand'
+                                  : 'border-sand-dark text-ink hover:border-sand-darker'
                                 }
                               `}
                             >
@@ -494,15 +493,15 @@ export function BookingWizard({
                     )}
 
                     {form.rentalType === 'PER_MONTH' && (
-                      <p className="mt-4 text-sm text-brand bg-green-50 rounded-lg px-4 py-2 border border-green-200">
-                        Monthly rate — drive anywhere in Rwanda at no extra charge.
+                      <p className="mt-4 text-sm text-brand bg-brand-wash rounded-lg px-4 py-2 border border-brand/20">
+                        {t("monthlyAnywhere")}
                       </p>
                     )}
                   </div>
 
                   {/* Date range */}
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-stone-100">
-                    <h2 className="text-lg font-semibold text-stone-900 mb-4">{t("selectDates")}</h2>
+                  <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark">
+                    <h2 className="text-lg font-semibold text-ink mb-4">{t("selectDates")}</h2>
                     <DateRangePicker
                       startDate={form.startDate}
                       endDate={form.endDate}
@@ -517,7 +516,7 @@ export function BookingWizard({
 
                   {/* Driver option */}
                   {car.pricing?.driverEnabled && (
-                    <div className="bg-white rounded-2xl p-6 shadow-sm border border-stone-100">
+                    <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark">
                       <DriverToggle
                         enabled={form.withDriver}
                         onChange={(v) => update('withDriver', v)}
@@ -532,9 +531,9 @@ export function BookingWizard({
                   )}
 
                   {/* Pickup location */}
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-stone-100">
-                    <h2 className="text-lg font-semibold text-stone-900 mb-2">{t("pickupLocation")}</h2>
-                    <p className="text-sm text-stone-500 mb-4">{t("whereCollect")}</p>
+                  <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark">
+                    <h2 className="text-lg font-semibold text-ink mb-2">{t("pickupLocation")}</h2>
+                    <p className="text-sm text-ink-soft mb-4">{t("whereCollect")}</p>
                     <LocationPicker
                       platformLocations={locations.platformLocations}
                       ownerLocations={locations.ownerLocations}
@@ -556,10 +555,10 @@ export function BookingWizard({
 
                   {/* Fuel policy reminder */}
                   {car.fuelPolicy && (
-                    <div className="bg-white rounded-2xl p-5 shadow-sm border border-stone-100">
+                    <div className="bg-white rounded-[1.25rem] p-5 border border-sand-dark">
                       <div className="flex items-center gap-2 mb-2">
                         <Fuel size={16} className="text-accent" />
-                        <p className="text-sm font-medium text-stone-700">{t("fuelPolicy")}</p>
+                        <p className="text-sm font-medium text-ink-muted">{t("fuelPolicy")}</p>
                       </div>
                       <FuelPolicyBadge
                         type={car.fuelPolicy.type as 'FULL_TO_FULL' | 'SAME_LEVEL' | 'FREE_TANK' | 'OWNER_HANDLES'}
@@ -579,9 +578,9 @@ export function BookingWizard({
                   exit={{ opacity: 0, x: -20 }}
                   transition={{ duration: 0.25 }}
                 >
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-stone-100">
-                    <h2 className="text-lg font-semibold text-stone-900 mb-1">{t("yourDetails")}</h2>
-                    <p className="text-sm text-stone-500 mb-6">
+                  <div className="bg-white rounded-[1.25rem] p-6 border border-sand-dark">
+                    <h2 className="text-lg font-semibold text-ink mb-1">{t("yourDetails")}</h2>
+                    <p className="text-sm text-ink-soft mb-6">
                       {isLoggedIn
                         ? t('detailsPrefilled')
                         : t('detailsRequired')}
@@ -621,7 +620,7 @@ export function BookingWizard({
               {currentStep > 1 ? (
                 <button
                   onClick={prevStep}
-                  className="flex items-center gap-2 px-5 py-3 rounded-xl border border-stone-300 text-stone-700 font-medium hover:border-stone-400 transition-colors"
+                  className="btn btn-secondary"
                 >
                   <ChevronLeft size={18} />
                   {t("back")}
@@ -632,7 +631,7 @@ export function BookingWizard({
                    who opened it to check a price and changed their mind. */
                 <Link
                   href={`/cars/${car.id}`}
-                  className="flex items-center gap-2 px-5 py-3 rounded-xl border border-stone-300 text-stone-700 font-medium hover:border-stone-400 transition-colors"
+                  className="btn btn-secondary"
                 >
                   <ChevronLeft size={18} />
                   {t("backToCar")}
@@ -642,7 +641,7 @@ export function BookingWizard({
               {currentStep < STEPS.length ? (
                 <button
                   onClick={nextStep}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-brand text-white font-semibold hover:bg-brand-deep transition-colors shadow-sm"
+                  className="btn btn-primary"
                 >
                   {t("continue")}
                   <ChevronRight size={18} />
@@ -651,7 +650,7 @@ export function BookingWizard({
                 <button
                   onClick={createBookingAndPay}
                   disabled={isSubmitting}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-accent text-white font-semibold hover:bg-accent-deep transition-colors shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="btn btn-primary btn-lg"
                 >
                   {isSubmitting ? t('processing') : PAYMENTS_LIVE && feeDueNow > 0 ? t('payFeeAndSend') : t('sendRequest')}
                   {!isSubmitting && <ChevronRight size={18} />}
@@ -668,10 +667,10 @@ export function BookingWizard({
 
           {/* Right: sticky price summary */}
           <div className="hidden lg:block">
-            <div className="sticky top-36">
+            <div className="sticky top-24">
               <PriceBreakdown
                 pricing={pricing}
-                car={car}
+                car={{ ...car, coverPhotoUrl: car.coverPhotoUrl, ownerName: car.ownerName }}
                 form={{
                   rentalType: form.rentalType,
                   tripScope: form.tripScope,

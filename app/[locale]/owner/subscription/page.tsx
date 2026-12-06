@@ -66,7 +66,7 @@ export default async function OwnerSubscriptionPage({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-ink">{t("subscription")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("subscription")}</h1>
         <p className="text-sm text-ink-soft">{t("subscriptionSub")}</p>
       </div>
 

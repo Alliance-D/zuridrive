@@ -19,9 +19,11 @@ import { authOptions } from '@/lib/auth'
 import { loginPath } from '@/lib/navigation'
 import { db } from '@/lib/db'
 import { BookingDetailView } from '@/components/trip/BookingDetailView'
+import DashboardLayout from '@/components/dashboard/DashboardLayout'
 import CancelBookingButton from '@/components/trip/CancelBookingButton'
 import { cancelConsequence } from '@/lib/booking/cancel-consequence'
 import { rentalDueAtPickup } from '@/lib/booking/fee'
+import { contactShared } from '@/lib/booking/contact'
 
 export default async function BookingDetailPage({
   params,
@@ -108,6 +110,9 @@ export default async function BookingDetailPage({
   const feeCollected = booking.payments.some((p) => p.method !== 'DIRECT')
 
   // Serialize for client component
+  // Numbers are exchanged only once the owner accepts.
+  const shared = contactShared(booking.status)
+
   const data = {
     id: booking.id,
     reference: booking.reference,
@@ -139,12 +144,12 @@ export default async function BookingDetailPage({
       fuelRefuelFee: booking.car.fuelPolicy?.refuelingFee ?? null,
       ownerName: booking.car.owner.user.name ?? 'Owner',
       ownerId: ownerUserId,
-      ownerPhone: booking.car.owner.user.phone ?? '',
+      ownerPhone: shared ? booking.car.owner.user.phone ?? '' : '',
     },
     client: {
       id: booking.client.id,
       name: booking.client.name ?? '',
-      phone: booking.client.phone ?? '',
+      phone: shared ? booking.client.phone ?? '' : '',
     },
     pickupLocation:
       booking.location?.platformLocation?.name ??
@@ -200,19 +205,25 @@ export default async function BookingDetailPage({
   // A booking can still be called off until the car is handed over.
   const canCancel = ['PENDING_PAYMENT','PAYMENT_CONFIRMED','AWAITING_OWNER_CONFIRMATION','CONFIRMED'].includes(booking.status)
 
+  const unreadCount = await db.notification.count({
+    where: { userId: session.user.id, isRead: false },
+  })
+
   return (
-    <div>
-      <BookingDetailView booking={data} />
-      {canCancel && (
-        <div className="mx-auto max-w-3xl px-4 pb-8">
-          <CancelBookingButton
-            bookingId={booking.id}
-            viewerRole={isClient ? 'CLIENT' : 'OWNER'}
-            consequence={cancelConsequence(booking.status, isClient ? 'CLIENT' : 'OWNER', feeCollected)}
-            fee={booking.commissionAmount}
-          />
-        </div>
-      )}
-    </div>
+    <DashboardLayout notificationCount={unreadCount}>
+      <BookingDetailView
+        booking={data}
+        footer={
+          canCancel && (
+            <CancelBookingButton
+              bookingId={booking.id}
+              viewerRole={isClient ? 'CLIENT' : 'OWNER'}
+              consequence={cancelConsequence(booking.status, isClient ? 'CLIENT' : 'OWNER', feeCollected)}
+              fee={booking.commissionAmount}
+            />
+          )
+        }
+      />
+    </DashboardLayout>
   )
 }

@@ -80,7 +80,7 @@ export default function PasswordSection({
     "w-full rounded-lg border border-sand-dark bg-white px-3 py-2 text-sm text-ink outline-none focus:border-brand";
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-sand-dark">
+    <section className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink">
         <Lock className="h-4 w-4 text-ink-faint" />
         {hasPassword ? t("changePassword") : t("setPassword")}

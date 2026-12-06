@@ -22,27 +22,27 @@ export function DriverToggle({ enabled, onChange, surchargePerDay, durationDays 
 
   return (
     <div>
-      <h2 className="text-lg font-semibold text-stone-900 mb-1">{t("driverOption")}</h2>
-      <p className="text-sm text-stone-500 mb-4">
+      <h2 className="text-lg font-semibold text-ink mb-1">{t("driverOption")}</h2>
+      <p className="text-sm text-ink-soft mb-4">
         {t("driverHelp")}
       </p>
 
       <div
         className={`
           flex items-center justify-between p-4 rounded-xl border-2 cursor-pointer transition-all
-          ${enabled ? 'border-brand bg-brand/5' : 'border-stone-200 hover:border-stone-300'}
+          ${enabled ? 'border-brand bg-brand/5' : 'border-sand-dark hover:border-sand-darker'}
         `}
         onClick={() => onChange(!enabled)}
       >
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${enabled ? 'bg-brand text-white' : 'bg-stone-100 text-stone-500'}`}>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${enabled ? 'bg-brand text-white' : 'bg-sand text-ink-soft'}`}>
             <User size={18} />
           </div>
           <div>
-            <p className={`text-sm font-semibold ${enabled ? 'text-brand' : 'text-stone-700'}`}>
+            <p className={`text-sm font-semibold ${enabled ? 'text-brand' : 'text-ink-muted'}`}>
               {t("includeDriver")}
             </p>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-ink-soft">
               {formatMoney(surchargePerDay)}/day surcharge
               {totalSurcharge ? ` · ${formatMoney(totalSurcharge)} total` : ''}
             </p>
@@ -53,7 +53,7 @@ export function DriverToggle({ enabled, onChange, surchargePerDay, durationDays 
         <div
           className={`
             w-11 h-6 rounded-full transition-colors relative
-            ${enabled ? 'bg-brand' : 'bg-stone-300'}
+            ${enabled ? 'bg-brand' : 'bg-sand-darker'}
           `}
         >
           <div

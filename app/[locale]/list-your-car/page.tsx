@@ -24,6 +24,8 @@
  * Also dropped: "join thousands of car owners", which is not true.
  */
 
+import type { Metadata } from "next";
+import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import Navbar from "@/components/navbar";
@@ -41,11 +43,14 @@ import {
   Check,
 } from "lucide-react";
 
-export const metadata = {
-  title: "List your car — ZuriDrive",
-  description:
-    "Earn from your car when you are not using it. Choose a plan, list in minutes, and keep control of who drives it.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: { locale: string };
+}): Promise<Metadata> {
+  const t = await getTranslations({ locale: params.locale, namespace: "listYourCar" });
+  return { title: t("metaTitle"), description: t("metaDescription") };
+}
 
 // Keys, not text — module scope has no translator.
 const BENEFITS = [
@@ -98,101 +103,112 @@ export default async function BecomeAnOwnerPage({
     getPlatformSettings(),
   ]);
 
+  const check = <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />;
+
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
 
-      {/* Hero — light, so the nav renders its dark variant over it. */}
-      <section className="border-b border-sand-dark bg-sand/40 px-4 pb-16 pt-[calc(var(--nav-height)_+_4rem)] text-center">
-        <h1 className="mx-auto max-w-3xl font-display text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-          {t("heroTitle")}
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-base text-ink-muted">
-          {t("heroSub")}
-        </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/signup/owner"
-            className="rounded-full bg-brand px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
-          >
-            {t("ctaList")}
-          </Link>
-          <Link
-            href="/how-it-works"
-            className="rounded-full border border-sand-darker px-7 py-3 text-sm font-semibold text-ink transition-colors hover:bg-sand"
-          >
-            {t("ctaHowItWorks")}
-          </Link>
+      {/* Hero */}
+      <section className="bg-brand-darkest pb-16 pt-[calc(var(--nav-height)_+_3.5rem)]">
+        <div className="container grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
+          <div>
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.06em] text-accent">
+              {t("eyebrow")}
+            </p>
+            <h1 className="font-display text-[clamp(2.4rem,5vw,3.5rem)] font-bold leading-[1.05] tracking-[-0.02em] text-white">
+              {t("heroTitle")}
+            </h1>
+            <p className="mt-5 max-w-[52ch] text-[17px] leading-7 text-brand-tint">{t("heroSub")}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/signup/owner" className="btn btn-accent">
+                {t("ctaList")}
+              </Link>
+              <Link href="/how-it-works#owners" className="btn bg-white text-ink hover:bg-bone">
+                {t("ctaHowItWorks")}
+              </Link>
+            </div>
+          </div>
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem]">
+            <Image
+              src="/images/photos/prado-musanze.jpg"
+              alt=""
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 45vw"
+              className="object-cover"
+            />
+          </div>
         </div>
       </section>
 
       {/* Benefits */}
-      <section className="mx-auto max-w-5xl px-4 py-16">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="border-b border-sand-dark py-14">
+        <div className="container grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {BENEFITS.map((b) => {
             const Icon = b.icon;
             return (
-              <div
-                key={t(b.titleKey)}
-                className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand-dark"
-              >
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10">
-                  <Icon className="h-5 w-5 text-brand" />
-                </div>
-                <h3 className="mb-1.5 font-semibold text-ink">{t(b.titleKey)}</h3>
-                <p className="text-sm leading-relaxed text-ink-muted">
-                  {t(b.descKey)}
-                </p>
+              <div key={b.titleKey}>
+                <Icon className="mb-3 h-5 w-5 text-brand" aria-hidden />
+                <h3 className="mb-1 text-base font-bold text-ink">{t(b.titleKey)}</h3>
+                <p className="text-sm leading-[1.6] text-ink-soft">{t(b.descKey)}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* Plans — straight from the database */}
-      <section className="mx-auto max-w-5xl px-4 pb-16">
-        <h2 className="text-center font-display text-3xl font-semibold text-ink">
-          {t("choosePlan")}
-        </h2>
-        <p className="mx-auto mt-2 max-w-2xl text-center text-sm text-ink-muted">
-          {t("planNote")}
-        </p>
+      {/* Steps */}
+      <section className="py-14">
+        <div className="container">
+          <h2 className="mb-6 font-display text-[28px] font-bold text-ink">{t("stepsTitle")}</h2>
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {(["s1", "s2", "s3", "s4"] as const).map((k, i) => (
+              <li key={k} className="rounded-[1.25rem] border border-sand-dark bg-white p-5">
+                <span className="mb-3 flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+                  {i + 1}
+                </span>
+                <h3 className="mb-1 text-[15px] font-bold text-ink">{t(`${k}Title`)}</h3>
+                <p className="text-sm leading-[1.6] text-ink-soft">{t(`${k}Body`)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Plans — straight from the database */}
+      <section id="plans" className="container scroll-mt-24 pb-20">
+        <h2 className="font-display text-[28px] font-bold text-ink">{t("choosePlan")}</h2>
+        <p className="mt-1 max-w-[70ch] text-[15px] text-ink-soft">{t("planNote")}</p>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {/* The free tier is not a plan row. It is what an owner gets with no
               subscription at all, enforced by freeTierMaxListings in
               lib/subscriptions/limits.ts, so it is rendered from that setting
               rather than from a database row that could drift away from the
               limit actually applied. */}
-          <div className="flex flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-sand-dark">
-            <h3 className="font-display text-2xl font-semibold text-ink">
-              {t("freePlanName")}
-            </h3>
-            <p className="mt-2 text-3xl font-semibold text-brand">
-              {formatMoney(0)}
-            </p>
-            <ul className="mt-6 flex-1 space-y-2.5 text-sm text-ink-muted">
+          <div className="flex flex-col rounded-[1.25rem] border border-sand-dark bg-white p-6">
+            <h3 className="text-lg font-bold text-ink">{t("freePlanName")}</h3>
+            <p className="mt-2 text-[28px] font-bold leading-8 text-ink">{formatMoney(0)}</p>
+            <ul className="mt-5 flex-1 space-y-2.5 text-sm text-ink-soft">
               <li className="flex gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                {check}
                 {t("upToListings", { count: settings.freeTierMaxListings })}
               </li>
               <li className="flex gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                {check}
                 {t("standardPlacement")}
               </li>
               <li className="flex gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                {check}
                 {t("noMonthlyFee")}
               </li>
               <li className="flex gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                {check}
                 {t("commissionLine", { rate: settings.commissionRatePercent })}
               </li>
             </ul>
-            <Link
-              href="/signup/owner"
-              className="mt-6 block rounded-full border border-brand px-5 py-2.5 text-center text-sm font-semibold text-brand transition-colors hover:bg-brand/5"
-            >
+            <Link href="/signup/owner" className="btn btn-secondary mt-6 w-full">
               {t("startFree")}
             </Link>
           </div>
@@ -202,39 +218,33 @@ export default async function BecomeAnOwnerPage({
             return (
               <div
                 key={plan.id}
-                className={`flex flex-col rounded-2xl bg-white p-6 ${
-                  highlight
-                    ? "shadow-md ring-2 ring-brand"
-                    : "shadow-sm ring-1 ring-sand-dark"
+                className={`flex flex-col rounded-[1.25rem] border p-6 ${
+                  highlight ? "border-2 border-brand bg-brand-wash" : "border-sand-dark bg-white"
                 }`}
               >
-                {highlight && (
-                  <span className="mb-3 self-start rounded-full bg-brand px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                    {t("mostPopular")}
-                  </span>
-                )}
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-lg font-bold text-ink">{plan.name}</h3>
+                  {highlight && (
+                    <span className="rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white">
+                      {t("mostPopular")}
+                    </span>
+                  )}
+                </div>
 
-                <h3 className="font-display text-2xl font-semibold text-ink">
-                  {plan.name}
-                </h3>
-
-                <p className="mt-2 text-3xl font-semibold text-brand">
+                <p className="mt-2 text-[28px] font-bold leading-8 text-ink">
                   {formatMoney(plan.priceMonthly)}
-                  <span className="text-sm font-normal text-ink-soft">
-                    {" "}
-                    {t("perMonth")}
-                  </span>
+                  <span className="text-sm font-normal text-ink-soft"> {t("perMonth")}</span>
                 </p>
 
-                <ul className="mt-6 flex-1 space-y-2.5 text-sm text-ink-muted">
+                <ul className="mt-5 flex-1 space-y-2.5 text-sm text-ink-soft">
                   <li className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    {check}
                     {plan.maxListings === null
                       ? t("unlimitedListings")
                       : t("upToListings", { count: plan.maxListings })}
                   </li>
                   <li className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    {check}
                     {t("commissionLine", {
                       rate:
                         plan.commissionRatePercent ??
@@ -242,7 +252,7 @@ export default async function BecomeAnOwnerPage({
                     })}
                   </li>
                   <li className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                    {check}
                     {plan.analyticsLevel === "FULL"
                       ? t("analyticsFull")
                       : plan.analyticsLevel === "ADVANCED"
@@ -251,7 +261,7 @@ export default async function BecomeAnOwnerPage({
                   </li>
                   {plan.isFeatured && (
                     <li className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                      {check}
                       {plan.featuredPriority === 1
                         ? t("topPlacement")
                         : t("featuredInSearch")}
@@ -259,19 +269,19 @@ export default async function BecomeAnOwnerPage({
                   )}
                   {plan.hasVerifiedBadge && (
                     <li className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                      {check}
                       {t("verifiedBadge")}
                     </li>
                   )}
                   {plan.hasHomepageBanner && (
                     <li className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                      {check}
                       {t("homepageBanner")}
                     </li>
                   )}
                   {plan.hasPrioritySupport && (
                     <li className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                      {check}
                       {t("prioritySupport")}
                     </li>
                   )}
@@ -281,11 +291,7 @@ export default async function BecomeAnOwnerPage({
                     dead buttons on the one page a prospective owner lands on. */}
                 <Link
                   href={`/signup/owner?plan=${plan.tier}`}
-                  className={`mt-6 block rounded-full px-5 py-2.5 text-center text-sm font-semibold transition-colors ${
-                    highlight
-                      ? "bg-brand text-white hover:bg-brand-dark"
-                      : "border border-brand text-brand hover:bg-brand/5"
-                  }`}
+                  className={`btn mt-6 w-full ${highlight ? "btn-primary" : "btn-secondary"}`}
                 >
                   {t("getStarted")}
                 </Link>
@@ -296,13 +302,13 @@ export default async function BecomeAnOwnerPage({
 
         {/* The top plan has a ceiling now, so anyone above it needs somewhere
             to go rather than silently finding themselves capped. */}
-        <p className="mt-8 text-center text-sm text-ink-soft">
+        <p className="mt-8 text-sm text-ink-soft">
           <Link href="/contact" className="font-semibold text-brand underline">
             {t("needMore")}
           </Link>
         </p>
 
-        <p className="mx-auto mt-8 max-w-2xl text-center text-xs text-ink-faint">
+        <p className="mt-3 max-w-[80ch] text-xs text-ink-soft">
           {t("insuranceNotePre")}{" "}
           <Link href="/terms" className="underline hover:text-ink">
             {t("termsLink")}

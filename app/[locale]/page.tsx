@@ -2,13 +2,15 @@
 // ZuriDrive — Homepage (/)
 // Server Component — data fetched server-side, no client waterfalls
 //
-// Sections:
-//   1. Hero — full-screen parallax with search widget overlay
-//   2. Featured Cars — top picks, live from DB
-//   3. How It Works — 3-step explainer
-//   4. Why ZuriDrive — value props
-//   5. Become an Owner CTA — drives owner signups
-//   6. Footer
+// Sections, in the order of the design:
+//   1. Hero: headline, search bar, and a real listed car
+//   2. Category chips into /cars
+//   3. Featured cars (spotlight cars first)
+//   4. Visiting / living in Rwanda
+//   5. How renting works, with an owner switch
+//   6. Owner pitch with an earnings estimate
+//   7. Trust points
+//   8. First questions, answered from the help centre's own text
 // =============================================================================
 
 import { Link } from "@/i18n/navigation";
@@ -19,15 +21,15 @@ import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import HeroSearch from "@/components/hero-search";
 import CarCardGrid from "@/components/car-card-grid";
-import ScrollReveal from "@/components/scroll-reveal";
+import HowItWorksTabs from "@/components/home/HowItWorksTabs";
+import EarningsEstimate from "@/components/home/EarningsEstimate";
 import { prisma } from "@/lib/prisma";
-import { getPlatformSettings } from "@/lib/platform-settings";
 import { getBannerEligibleOwnerIds } from "@/lib/subscriptions/limits";
 import { formatMoney } from "@/lib/currency";
 import { ROUTES } from "@/lib/routes";
 import {
-  Shield, Clock, MapPin, Star, TrendingUp, Users,
-  ChevronRight, ArrowRight
+  ShieldCheck, Camera, Receipt, Phone, Star, Check, ArrowRight, Plus,
+  Plane, Home as HomeIcon,
 } from "lucide-react";
 
 /** Everything a car card needs. Shared by both homepage queries. */
@@ -74,17 +76,7 @@ async function getHomepageCars(excludeIds: string[]) {
         // Banner cars already have their own slot above — don't repeat them.
         ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
       },
-      include: {
-        photos: { orderBy: { order: "asc" }, take: 1 },
-        pricing: true,
-        owner: {
-          include: { user: { select: { name: true } } },
-        },
-        reviews: {
-          select: { overallRating: true },
-        },
-        _count: { select: { bookings: true } },
-      },
+      include: CAR_CARD_INCLUDE,
       orderBy: [
         { isFeatured: "desc" },              // Admin-featured cars first
         { owner: { searchPriority: "asc" } }, // Then by plan placement (1 = Premium)
@@ -96,29 +88,6 @@ async function getHomepageCars(excludeIds: string[]) {
     return cars;
   } catch {
     return [];
-  }
-}
-
-/**
- * Platform stats — shown in the hero.
- *
- * Returns null when the counts cannot be read, and the strip is not rendered.
- * This used to fall back to { carCount: 120, bookingCount: 850, ownerCount: 65 }
- * — numbers that were never true, shown to the public, in the one situation
- * where nobody would be looking at the logs to notice. A homepage with no
- * stats on it is a smaller problem than a homepage that invents them.
- */
-async function getStats() {
-  try {
-    const [carCount, bookingCount, ownerCount] = await Promise.all([
-      prisma.car.count({ where: { status: "LIVE" } }),
-      prisma.booking.count({ where: { status: "COMPLETED" } }),
-      prisma.carOwnerProfile.count(),
-    ]);
-    return { carCount, bookingCount, ownerCount };
-  } catch (error) {
-    console.error("[home] Could not read platform stats", error);
-    return null;
   }
 }
 
@@ -156,25 +125,40 @@ async function getListedPriceRange() {
     });
     if (rows.length === 0) return null;
 
-    const rates = rows.map((r) => r.perDayInCity);
-    return { min: Math.min(...rates), max: Math.max(...rates) };
+    const rates = rows.map((r) => r.perDayInCity).sort((x, y) => x - y);
+    return {
+      min: rates[0],
+      max: rates[rates.length - 1],
+      median: rates[Math.floor(rates.length / 2)],
+    };
   } catch (error) {
     console.error("[home] Could not read listed price range", error);
     return null;
   }
 }
 
-/**
- * "120+" reads as "at least 120, probably more". That is fair once a number is
- * large enough to have been rounded down to it, and misleading at "4+", where
- * the real figure is exactly four. Below the threshold the exact count is shown
- * instead. Lower or remove this once the numbers can carry themselves.
- */
-const PLUS_THRESHOLD = 10;
-
-function statValue(count: number): string {
-  return count >= PLUS_THRESHOLD ? `${count}+` : String(count);
+async function getLiveCarCount() {
+  try {
+    return await prisma.car.count({ where: { status: "LIVE", isActive: true } });
+  } catch {
+    return null;
+  }
 }
+
+/** Category chips: each one is a /cars filter that already exists. */
+const CHIPS = [
+  { key: "chipAll", href: "/cars" },
+  { key: "chipEveryday", href: "/cars?category=ECONOMY" },
+  { key: "chipSuv", href: "/cars?category=SUV" },
+  { key: "chipDriver", href: "/cars?driver=true" },
+  { key: "chipVans", href: "/cars?category=VAN" },
+  { key: "chipMinibus", href: "/cars?category=MINIBUS" },
+  { key: "chipLuxury", href: "/cars?category=LUXURY" },
+  { key: "chipLong", href: "/cars?type=week" },
+] as const;
+
+/** Help-centre questions shown on the home page, answered in its own words. */
+const FAQ = ["q11", "q1", "q5", "q13"] as const;
 
 export default async function HomePage({
   params,
@@ -182,310 +166,262 @@ export default async function HomePage({
   params: { locale: string };
 }) {
   const t = await getTranslations({ locale: params.locale, namespace: "home" });
+  const th = await getTranslations({ locale: params.locale, namespace: "help" });
   // Banner first — the main grid excludes whatever it takes, so no car
   // appears twice on the page.
   const bannerCars = await getBannerCars();
-  const [cars, stats, priceRange, settings, neighborhoods] = await Promise.all([
+  const [cars, priceRange, neighborhoods, liveCount] = await Promise.all([
     getHomepageCars(bannerCars.map((c) => c.id)),
-    getStats(),
     getListedPriceRange(),
-    getPlatformSettings(),
     getNeighborhoods(),
+    getLiveCarCount(),
   ]);
 
-  // The owner's share is the inverse of the commission, which an admin can
-  // change. Hardcoding "80%" left it to go quietly stale the first time
-  // somebody edited the rate in settings.
-  const ownerSharePercent = 100 - settings.commissionRatePercent;
-
-  // Nothing to say is better than something untrue: no stats when the read
-  // failed, and no entry for a count that is still zero.
-  const shownStats = stats
-    ? [
-        { count: stats.carCount, labelKey: "statCars" },
-        { count: stats.bookingCount, labelKey: "statTrips" },
-        { count: stats.ownerCount, labelKey: "statOwners" },
-      ].filter((s) => s.count > 0)
-    : [];
+  // The hero shows a real listed car with its real price, rather than a stock
+  // photograph. The first one with a photo, spotlight cars first.
+  const heroCar = [...bannerCars, ...cars].find((c) => c.photos.length > 0) ?? null;
+  const heroPlace = heroCar?.locations?.[0];
+  const heroArea = heroPlace?.neighborhood?.name ?? heroPlace?.name ?? null;
 
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
 
-      {/* ================================================================== */}
-      {/* SECTION 1: HERO                                                      */}
-      {/* Full-screen, parallax car image, semi-transparent search overlay    */}
-      {/* ================================================================== */}
-      <section className="relative flex h-[100svh] min-h-[640px] flex-col justify-end overflow-hidden bg-brand-darkest">
-        {/* Background image — parallax handled by CSS transform on scroll */}
-        <div className="absolute inset-0 z-0">
-          {/* Four-stop gradient for legibility over the photo. Kept as an
-              arbitrary value: Tailwind's gradient utilities cover two or three
-              stops, and forcing this through them would change the ramp. */}
-          <div className="absolute inset-0 z-[1] bg-[linear-gradient(to_bottom,rgba(10,20,15,0.25)_0%,rgba(10,20,15,0.1)_40%,rgba(10,20,15,0.65)_75%,rgba(10,20,15,0.92)_100%)]" />
-          {/* Hero image */}
-          <Image
-            src="/images/hero-car.svg"
-            alt=""
-            fill
-            priority
-            quality={90}
-            className="object-cover object-[center_60%]"
-          />
-        </div>
+      {/* 1. HERO */}
+      <section className="pb-10 pt-[calc(var(--nav-height)+2.5rem)] lg:pb-14 lg:pt-[calc(var(--nav-height)+3.5rem)]">
+        <div className="container grid items-center gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
+          <div>
+            <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-brand-wash px-3 py-1.5 text-xs font-semibold text-brand">
+              <ShieldCheck size={14} aria-hidden /> {t("heroBadge")}
+            </span>
+            <h1 className="mb-5 max-w-[13ch] text-[clamp(2.5rem,5vw,4rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
+              {t("heroTitle")}
+            </h1>
+            <p className="mb-7 max-w-[46ch] text-lg leading-7 text-ink-soft">{t("heroBody")}</p>
 
-        {/* Hero content */}
-        <div className="container relative z-[2] pb-[clamp(3rem,6vw,5rem)]">
-          {/* Stats strip — top-left. Absent entirely if the counts could not be
-              read, and a count of zero is left out rather than shown as "0". */}
-          {shownStats.length > 0 && (
-            <div className="mb-[clamp(1.5rem,3vw,2.5rem)] flex animate-[fadeIn_0.8s_ease_0.2s_both] gap-[clamp(1rem,4vw,3rem)]">
-              {shownStats.map((stat) => (
-                <div key={stat.labelKey}>
-                  <div className="font-display text-fluid-2xl font-semibold leading-[1.1] tracking-[-0.02em] text-white">
-                    {statValue(stat.count)}
-                  </div>
-                  <div className="mt-[0.15rem] font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/60">
-                    {t(stat.labelKey)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Main headline */}
-          <h1 className="mb-[clamp(1.5rem,3vw,2.5rem)] max-w-[14ch] animate-[slideUp_0.7s_ease_0.1s_both] font-display text-fluid-hero font-light leading-[0.92] tracking-[-0.04em] text-white [text-wrap:balance]">
-            {t("heroLine1")}{" "}
-            <em className="italic text-accent">{t("heroLine2")}</em>
-          </h1>
-
-          {/* Search widget — the main action */}
-          <div className="animate-[slideUp_0.7s_ease_0.3s_both]">
             <HeroSearch neighborhoods={neighborhoods} />
+
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+              {(["heroTick1", "heroTick2", "heroTick3"] as const).map((k) => (
+                <li key={k} className="flex items-center gap-1.5">
+                  <Check size={15} className="text-brand" aria-hidden /> {t(k)}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="relative aspect-[5/4] overflow-hidden rounded-[1.75rem] bg-brand">
+            {heroCar ? (
+              <>
+                <Image
+                  src={heroCar.photos[0].url}
+                  alt={`${heroCar.make} ${heroCar.model}`}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
+                <Link
+                  href={ROUTES.carDetail(heroCar.id)}
+                  className="absolute bottom-5 left-5 right-5 flex items-center justify-between gap-4 rounded-2xl bg-white px-4 py-3 shadow-[var(--shadow-lg)] no-underline sm:right-auto sm:min-w-[320px]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-ink">
+                      {heroCar.make} {heroCar.model}
+                      {heroArea ? ` · ${heroArea}` : ""}
+                    </p>
+                    {heroCar.owner.user.name && (
+                      <p className="truncate text-xs text-ink-soft">
+                        {t("hostedBy", { name: heroCar.owner.user.name.split(" ")[0] })}
+                      </p>
+                    )}
+                  </div>
+                  {heroCar.pricing && (
+                    <div className="shrink-0 text-right">
+                      <p className="text-base font-bold text-ink">{formatMoney(heroCar.pricing.perDayInCity)}</p>
+                      <p className="text-xs text-ink-soft">{t("perDayShort")}</p>
+                    </div>
+                  )}
+                </Link>
+              </>
+            ) : (
+              <Image
+                src="/images/photos/rav4-hills.jpg"
+                alt=""
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            )}
           </div>
         </div>
       </section>
 
-      {/* ================================================================== */}
-      {/* SECTION 2: FEATURED CARS                                            */}
-      {/* ================================================================== */}
-      <section className="bg-bone py-[clamp(4rem,8vw,7rem)]">
-        <div className="container">
-          <ScrollReveal>
-            <div className="mb-[clamp(2rem,4vw,3.5rem)] flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <span className="label mb-2 block text-brand">
-                  ◆ {t("availableNow")}
-                </span>
-                <h2 className="font-display text-fluid-3xl font-normal leading-[1.1] tracking-[-0.03em] text-ink">
-                  {t("carsHeading")}
-                </h2>
-              </div>
-              <Link
-                href={ROUTES.cars}
-                className="flex items-center gap-1.5 whitespace-nowrap border-b-[1.5px] border-brand pb-0.5 text-fluid-sm font-semibold tracking-[0.01em] text-brand no-underline"
-              >
-                {t("viewAllCars")} <ArrowRight size={14} />
-              </Link>
-            </div>
-          </ScrollReveal>
+      {/* 2. CATEGORY CHIPS */}
+      <div className="container">
+        <nav aria-label={t("browseByType")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
+          {CHIPS.map((c, i) => (
+            <Link
+              key={c.key}
+              href={c.href}
+              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold no-underline transition-colors ${
+                i === 0
+                  ? "border-ink bg-ink text-white"
+                  : "border-sand-dark bg-white text-ink hover:border-sand-darker"
+              }`}
+            >
+              {t(c.key)}
+            </Link>
+          ))}
+        </nav>
+      </div>
 
-          {/* Banner slot — Premium owners. Labelled, because a paid placement
-              that reads as an editorial pick is a dishonest one. */}
+      {/* 3. FEATURED CARS */}
+      <section className="py-10 lg:py-14">
+        <div className="container">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{t("carsHeading")}</h2>
+              <p className="mt-1 max-w-[70ch] text-base text-ink-soft">{t("carsSub")}</p>
+            </div>
+            <Link
+              href={ROUTES.cars}
+              className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-brand no-underline hover:underline"
+            >
+              {liveCount ? t("seeAllCount", { count: liveCount }) : t("viewAllCars")}
+              <ArrowRight size={15} aria-hidden />
+            </Link>
+          </div>
+
+          {/* Spotlight: paid placement, labelled as such. */}
           {bannerCars.length > 0 && (
-            <ScrollReveal>
-              <div className="mb-[clamp(2rem,4vw,3rem)]">
-                <div className="mb-4 flex items-center gap-2">
-                  <Star size={14} className="text-accent" />
-                  <span className="label text-ink-soft">
-                    {t("spotlight")}
-                  </span>
-                </div>
-                <CarCardGrid cars={bannerCars} locale={params.locale} />
-              </div>
-            </ScrollReveal>
+            <div className="mb-8">
+              <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">
+                <Star size={13} className="text-accent" fill="currentColor" aria-hidden /> {t("spotlight")}
+              </p>
+              <CarCardGrid cars={bannerCars} locale={params.locale} />
+            </div>
           )}
 
           <CarCardGrid cars={cars} locale={params.locale} />
         </div>
       </section>
 
-      {/* ================================================================== */}
-      {/* SECTION 3: HOW IT WORKS                                             */}
-      {/* Alternating layout — not a boring 3-card grid                       */}
-      {/* ================================================================== */}
-      <section className="relative overflow-hidden bg-brand py-[clamp(4rem,8vw,7rem)]">
-        {/* Decorative texture — two radial washes. Arbitrary value because
-            Tailwind has no utility for layered radial gradients. */}
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(212,160,23,0.08)_0%,transparent_50%),radial-gradient(circle_at_80%_20%,rgba(255,255,255,0.04)_0%,transparent_40%)]" />
-
-        <div className="container relative">
-          <ScrollReveal>
-            <div className="mb-[clamp(2.5rem,5vw,4.5rem)] text-center">
-              <span className="label mb-3 block text-accent">
-                ◆ {t("simpleProcess")}
-              </span>
-              <h2 className="font-display text-fluid-3xl font-normal leading-[1.1] tracking-[-0.03em] text-white">
-                {t("searchToKeys")}
-              </h2>
-            </div>
-          </ScrollReveal>
-
-          {/* Steps — horizontal on desktop, vertical on mobile */}
-          <div className="relative grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[clamp(1.5rem,3vw,2.5rem)]">
-            {[
-              { step: "01", key: "step1", delay: 0 },
-              { step: "02", key: "step2", delay: 100 },
-              { step: "03", key: "step3", delay: 200 },
-            ].map((item) => (
-              <ScrollReveal key={item.step} delay={item.delay}>
-                {/* Hover styling lives in globals.css — this is a server
-                    component, so it cannot pass event handlers. */}
-                <div className="step-card rounded-3xl p-[clamp(1.5rem,3vw,2.5rem)] backdrop-blur-[8px]">
-                  <div className="mb-4 font-mono text-[clamp(2.5rem,5vw,4rem)] font-normal leading-none text-accent opacity-70">
-                    {item.step}
-                  </div>
-                  <h3 className="mb-3 font-display text-fluid-xl font-normal tracking-[-0.02em] text-white">
-                    {t(`${item.key}Title`)}
-                  </h3>
-                  <p className="text-fluid-base leading-[1.65] text-white/65">
-                    {t(`${item.key}Body`)}
-                  </p>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-
-          <ScrollReveal delay={300}>
-            <div className="mt-[clamp(2rem,4vw,3.5rem)] text-center">
-              <Link href={ROUTES.howItWorks} className="btn btn-ghost btn-lg">
-                {t("fullGuide")} <ChevronRight size={16} />
+      {/* 4. VISITING / LIVING */}
+      <section className="pb-14 lg:pb-20">
+        <div className="container grid gap-5 lg:grid-cols-2">
+          {([
+            { key: "visit", eyebrow: "visitEyebrow", title: "visitTitle", icon: Plane, photo: "/images/photos/prado-musanze.jpg", items: ["visit1", "visit2", "visit3"], cta: "visitCta" },
+            { key: "live", eyebrow: "liveEyebrow", title: "liveTitle", icon: HomeIcon, photo: "/images/photos/hiace-hotel.jpg", items: ["live1", "live2", "live3"], cta: "liveCta" },
+          ] as const).map(({ key, eyebrow, title, icon: Icon, photo, items, cta }) => (
+            <div key={key} className="grid overflow-hidden rounded-[1.25rem] border border-sand-dark bg-white sm:grid-cols-[0.8fr_1.2fr]">
+              <div className="relative min-h-[180px] bg-sand">
+                <Image src={photo} alt="" fill sizes="(max-width: 640px) 100vw, 20vw" className="object-cover" />
+              </div>
+              <div className="flex flex-col p-6">
+              <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-brand">
+                <Icon size={14} aria-hidden /> {t(eyebrow)}
+              </p>
+              <h3 className="mb-4 text-xl font-bold leading-7 text-ink">{t(title)}</h3>
+              <ul className="mb-6 flex flex-col gap-2.5">
+                {items.map((k) => (
+                  <li key={k} className="flex items-start gap-2 text-[15px] leading-6 text-ink">
+                    <Check size={17} className="mt-0.5 shrink-0 text-brand" aria-hidden /> {t(k)}
+                  </li>
+                ))}
+              </ul>
+              <Link href={ROUTES.cars} className="btn btn-secondary btn-sm mt-auto self-start">
+                {t(cta)}
               </Link>
+              </div>
             </div>
-          </ScrollReveal>
+          ))}
         </div>
       </section>
 
-      {/* ================================================================== */}
-      {/* SECTION 4: WHY ZURIDRIVE — value props in editorial layout          */}
-      {/* ================================================================== */}
-      <section className="bg-sand py-[clamp(4rem,8vw,7rem)]">
+      {/* 5. HOW IT WORKS */}
+      <section className="border-y border-sand-dark bg-white py-14 lg:py-20">
         <div className="container">
-          {/* Header — left aligned, not centered */}
-          <ScrollReveal>
-            <div className="mb-[clamp(2.5rem,5vw,4rem)] max-w-[36ch]">
-              <span className="label mb-3 block text-brand">
-                ◆ {t("whyZuriDrive")}
-              </span>
-              <h2 className="font-display text-fluid-3xl font-normal leading-[1.1] tracking-[-0.03em] text-ink">
-                {t("builtForRwanda")}
-              </h2>
-            </div>
-          </ScrollReveal>
+          <HowItWorksTabs />
+          <div className="mt-8">
+            <Link href={ROUTES.howItWorks} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline">
+              {t("fullGuide")} <ArrowRight size={15} aria-hidden />
+            </Link>
+          </div>
+        </div>
+      </section>
 
-          {/* Props — six cards, so fixed columns that divide six: auto-fit
-              put four on the first row and two on the second, leaving a gap. */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { icon: <Shield size={22} />, key: "prop1", delay: 0 },
-              { icon: <Clock size={22} />, key: "prop2", delay: 80 },
-              { icon: <MapPin size={22} />, key: "prop3", delay: 160 },
-              { icon: <Star size={22} />, key: "prop4", delay: 240 },
-              { icon: <TrendingUp size={22} />, key: "prop5", delay: 320 },
-              { icon: <Users size={22} />, key: "prop6", delay: 400 },
-            ].map((prop) => (
-              <ScrollReveal key={prop.key} delay={prop.delay}>
-                {/* Hover styling lives in globals.css — see note above. */}
-                <div className="prop-card rounded-3xl p-6">
-                  <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-sand text-brand">
-                    {prop.icon}
-                  </div>
-                  <h3 className="mb-2 font-sans text-fluid-base font-bold tracking-[-0.01em] text-ink">
-                    {t(`${prop.key}Title`)}
-                  </h3>
-                  <p className="text-fluid-sm leading-[1.65] text-ink-soft">
-                    {t(`${prop.key}Body`)}
-                  </p>
-                </div>
-              </ScrollReveal>
+      {/* 6. OWNER PITCH */}
+      <section className="py-14 lg:py-20">
+        <div className="container">
+          <div className="grid items-center gap-10 rounded-[1.75rem] bg-brand-darkest p-7 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:p-14">
+            <div>
+              <p className="mb-4 text-xs font-bold uppercase tracking-[0.06em] text-accent">{t("forCarOwners")}</p>
+              <h2 className="mb-5 max-w-[18ch] text-[clamp(2rem,3.5vw,2.75rem)] font-bold leading-[1.1] text-white">
+                {t("ownerTitle")}
+              </h2>
+              <p className="mb-8 max-w-[52ch] text-base leading-7 text-brand-tint">{t("ownerPitch")}</p>
+              <div className="flex flex-wrap gap-3">
+                <Link href={ROUTES.becomeAnOwner} className="btn btn-accent btn-lg">
+                  {t("startEarning")}
+                </Link>
+                <Link href={ROUTES.howItWorks} className="btn btn-ghost btn-lg">
+                  {t("learnMore")}
+                </Link>
+              </div>
+            </div>
+            <EarningsEstimate typicalRate={priceRange?.median ?? 40000} />
+          </div>
+        </div>
+      </section>
+
+      {/* 7. TRUST */}
+      <section className="pb-14 lg:pb-20">
+        <div className="container">
+          <h2 className="mb-8 text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{t("trustTitle")}</h2>
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {([
+              { title: "trust1Title", body: "trust1Body", icon: ShieldCheck },
+              { title: "trust2Title", body: "trust2Body", icon: Camera },
+              { title: "trust3Title", body: "trust3Body", icon: Receipt },
+              { title: "trust4Title", body: "trust4Body", icon: Phone },
+            ] as const).map(({ title, body, icon: Icon }) => (
+              <div key={title}>
+                <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-sand-dark bg-white text-brand">
+                  <Icon size={18} aria-hidden />
+                </span>
+                <h3 className="mb-1.5 text-base font-bold text-ink">{t(title)}</h3>
+                <p className="text-sm leading-5 text-ink-soft">{t(body)}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ================================================================== */}
-      {/* SECTION 5: BECOME AN OWNER CTA                                      */}
-      {/* Asymmetric split — left text, right visual                          */}
-      {/* ================================================================== */}
-      <section className="bg-bone py-[clamp(4rem,8vw,7rem)]">
-        <div className="container">
-          <ScrollReveal>
-            <div className="relative grid grid-cols-[1fr_auto] gap-0 overflow-hidden rounded-3xl bg-brand">
-              {/* Left — text content */}
-              <div className="relative z-[1] p-[clamp(2.5rem,5vw,4.5rem)]">
-                <span className="label mb-4 block text-accent">
-                  ◆ {t("forCarOwners")}
-                </span>
-                <h2 className="mb-5 max-w-[20ch] font-display text-fluid-3xl font-normal leading-[1.1] tracking-[-0.03em] text-white [text-wrap:balance]">
-                  {t("earnsWhileYouSleep")}
-                </h2>
-                <p className="mb-8 max-w-[48ch] text-fluid-base leading-[1.7] text-white/[0.72]">
-                  {t("ownerPitch")}
+      {/* 8. FAQ */}
+      <section className="pb-16 lg:pb-24">
+        <div className="container grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-14">
+          <div>
+            <h2 className="mb-3 text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{t("faqTitle")}</h2>
+            <p className="mb-4 text-base text-ink-soft">{t("faqSub")}</p>
+            <Link href="/help" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline">
+              {t("faqMore")} <ArrowRight size={15} aria-hidden />
+            </Link>
+          </div>
+          <div className="divide-y divide-sand-dark border-y border-sand-dark">
+            {FAQ.map((q) => (
+              <details key={q} className="group py-1">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                  {th(q)}
+                  <Plus size={18} className="shrink-0 text-ink-soft transition-transform group-open:rotate-45" aria-hidden />
+                </summary>
+                <p className="pb-5 pr-8 text-[15px] leading-6 text-ink-soft">
+                  {th.rich(`a${q.slice(1)}`, { b: (c) => <strong className="text-ink">{c}</strong> })}
                 </p>
-
-                {/* What cars list for, and what the owner keeps. Both read
-                    from live data — see getListedPriceRange. The price half
-                    disappears when nothing is listed rather than showing an
-                    empty range. */}
-                <div className="mb-8 inline-flex flex-wrap gap-6 rounded-3xl border border-white/15 bg-white/[0.08] px-6 py-4">
-                  {priceRange && (
-                    <>
-                      <div>
-                        <div className="font-display text-fluid-2xl font-semibold leading-none text-accent">
-                          {priceRange.min === priceRange.max
-                            ? formatMoney(priceRange.min)
-                            : t("priceRange", {
-                                min: formatMoney(priceRange.min),
-                                max: formatMoney(priceRange.max),
-                              })}
-                        </div>
-                        <div className="mt-1 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/75">
-                          {t("listedPerDay")}
-                        </div>
-                      </div>
-                      <div className="w-px self-stretch bg-white/15" />
-                    </>
-                  )}
-                  <div>
-                    <div className="font-display text-fluid-2xl font-semibold leading-none text-white">
-                      {ownerSharePercent}%
-                    </div>
-                    <div className="mt-1 font-mono text-fluid-xs uppercase tracking-[0.08em] text-white/75">
-                      {t("youKeep")}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-3">
-                  <Link href={ROUTES.signupOwner} className="btn btn-accent btn-lg">
-                    {t("startEarning")}
-                  </Link>
-                  <Link href={ROUTES.becomeAnOwner} className="btn btn-ghost btn-lg">
-                    {t("learnMore")}
-                  </Link>
-                </div>
-              </div>
-
-              {/* Right — decorative pattern */}
-              {/* The layered gradient + hatch pattern stays an arbitrary value:
-                  Tailwind has no repeating-linear-gradient utility, and
-                  approximating it would change the texture. */}
-              <div className="hide-mobile relative w-[280px] overflow-hidden bg-[linear-gradient(135deg,rgba(212,160,23,0.15)_0%,transparent_60%),repeating-linear-gradient(45deg,rgba(255,255,255,0.02)_0px,rgba(255,255,255,0.02)_1px,transparent_1px,transparent_12px)]">
-                <div className="absolute -bottom-10 -right-10 h-[300px] w-[300px] rounded-full border border-accent/20" />
-                <div className="absolute bottom-5 right-5 h-[200px] w-[200px] rounded-full border border-accent/15" />
-              </div>
-            </div>
-          </ScrollReveal>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 

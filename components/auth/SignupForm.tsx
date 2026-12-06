@@ -120,12 +120,12 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
     name.trim().length >= 2 && phone.trim().length >= 10 && agreed && !busy;
 
   return (
-    <div className="w-full max-w-md">
-      <div className="rounded-2xl bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-bold text-ink">
+    <div className="w-full">
+      <div>
+        <h1 className="text-[32px] font-bold leading-10 text-ink">
           {isOwner ? t("listYourCarOnZuriDrive") : t("createYourAccount")}
         </h1>
-        <p className="mt-1 text-sm text-ink-soft">
+        <p className="mt-1.5 text-[15px] text-ink-soft">
           {isOwner ? t("ownerIntro") : t("renterIntro")}
         </p>
 
@@ -143,8 +143,8 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
                       onClick={() => setOwnerType(option)}
                       className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
                         ownerType === option
-                          ? "border-brand bg-brand text-white"
-                          : "border-sand-edge bg-white text-ink-muted hover:border-brand"
+                          ? "border-brand bg-brand-wash text-brand"
+                          : "border-sand-darker bg-white text-ink hover:border-ink"
                       }`}
                     >
                       {option === "INDIVIDUAL" ? t("myself") : t("aBusiness")}
@@ -341,7 +341,7 @@ function Field({
     <div>
       <label
         htmlFor={htmlFor}
-        className="mb-1 flex items-center gap-1.5 text-xs font-medium text-ink-muted"
+        className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-ink"
       >
         {Icon && <Icon className="h-3 w-3 text-ink-faint" />}
         {label}

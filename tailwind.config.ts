@@ -27,7 +27,7 @@ const config: Config = {
         // styles. As real Tailwind families they gain the variants everything
         // else has (lg:font-display, hover:, and so on) and stop being a
         // separate system to remember.
-        display: ["var(--font-display)", "Georgia", "serif"],
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       fontSize: {

@@ -16,7 +16,10 @@ import CarsFilterSidebar from "@/components/cars-filter-sidebar";
 import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import type { CarCategory, TransmissionType } from "@prisma/client";
-import { SlidersHorizontal } from "lucide-react";
+import { MapPin, Calendar, X } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { CAR_CARD_INCLUDE } from "@/lib/car-card";
+import { formatDate } from "@/lib/dates";
 import { OCCUPYING_BOOKING_STATUSES } from "@/lib/booking/availability";
 
 export const metadata: Metadata = {
@@ -172,13 +175,7 @@ async function getCars(filters: FilterParams) {
     const [cars, total] = await Promise.all([
       prisma.car.findMany({
         where,
-        include: {
-          photos: { orderBy: { order: "asc" }, take: 1 },
-          pricing: true,
-          owner: { include: { user: { select: { name: true } } } },
-          reviews: { select: { overallRating: true } },
-          _count: { select: { bookings: true } },
-        },
+        include: CAR_CARD_INCLUDE,
         orderBy: [
           { isFeatured: "desc" },
           { publishedAt: "desc" },
@@ -232,33 +229,29 @@ export default async function CarsPage({ params, searchParams }: CarsPageProps) 
     <div className="min-h-screen bg-bone">
       <Navbar />
 
-      {/* Page header */}
-      <div className="border-b border-sand-light bg-sand pb-[clamp(1.5rem,3vw,2.5rem)] pt-[calc(var(--nav-height)_+_clamp(2rem,4vw,3rem))]">
-        <div className="container">
-          <h1 className="mb-2 font-display text-fluid-3xl font-normal tracking-[-0.03em] text-ink">
-            {/* Same naive capitalise that rendered SUV as "Suv" on the detail
-                page — formatEnumLabel keeps acronyms intact. */}
-            {filters.category
-              ? t("categoryTitle", { category: (await getEnumLabeller(params.locale))("category", filters.category) })
-              : t("title")}
-          </h1>
-          <p className="text-fluid-sm text-ink-soft">
-            {t("found", { count: total })}{" "}
-            {locationName
-              ? t("near", { location: locationName })
-              : t("acrossRwanda")}
-          </p>
+      {/* Search summary: where and when, as chosen on the home page. */}
+      <div className="border-b border-sand-dark bg-white pt-[var(--nav-height)]">
+        <div className="container flex flex-wrap items-center gap-2 py-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-full border border-sand-dark px-3.5 py-2 text-sm font-semibold text-ink no-underline hover:border-sand-darker"
+          >
+            <MapPin size={15} aria-hidden /> {locationName ?? t("anyArea")}
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-full border border-sand-dark px-3.5 py-2 text-sm font-semibold text-ink no-underline hover:border-sand-darker"
+          >
+            <Calendar size={15} aria-hidden />
+            {filters.from && filters.to
+              ? `${formatDate(new Date(filters.from), params.locale)} – ${formatDate(new Date(filters.to), params.locale)}`
+              : t("anyDates")}
+          </Link>
         </div>
       </div>
 
-      {/* Main layout — sidebar + grid */}
-      {/* cars-layout drops this to a single column under 900px. The class is
-          required: the columns are set inline, and an inline style beats a
-          stylesheet rule unless that rule is !important — which is why the
-          media query in globals.css carries it. Without the class the sidebar
-          kept its 280px track on a phone and pushed the results off-screen. */}
-      <div className="container cars-layout grid grid-cols-[280px_1fr] items-start gap-[clamp(1.5rem,3vw,2.5rem)] pb-[clamp(3rem,6vw,5rem)] pt-[clamp(2rem,4vw,3rem)]">
-        {/* Filter sidebar — sticky on desktop, static once stacked */}
+      {/* cars-layout drops this to a single column under 1024px (globals.css). */}
+      <div className="container cars-layout grid grid-cols-[260px_1fr] items-start gap-8 pb-16 pt-8">
         <aside className="cars-sidebar sticky top-[calc(var(--nav-height)_+_1rem)]">
           <Suspense fallback={<FilterSidebarSkeleton />}>
             <CarsFilterSidebar
@@ -269,21 +262,25 @@ export default async function CarsPage({ params, searchParams }: CarsPageProps) 
           </Suspense>
         </aside>
 
-        {/* Results */}
         <div>
-          {/* Active filter chips */}
-          <ActiveFilterChips filters={filters} />
+          <h1 className="mb-3 text-[26px] font-bold leading-8 text-ink sm:text-[28px]">
+            {t("resultsCount", { count: total })}{" "}
+            {locationName ? t("near", { location: locationName }) : t("acrossRwanda")}
+            {filters.from && filters.to ? ` ${t("forYourDates")}` : ""}
+          </h1>
+
+          <ActiveFilterChips filters={filters} locale={params.locale} />
 
           <Suspense fallback={<CarCardGrid cars={[]} locale={params.locale} showSkeleton columns={3} />}>
             <CarCardGrid cars={cars} locale={params.locale} columns={3} />
           </Suspense>
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
               filters={filters}
+              labels={{ prev: t("prev"), next: t("next") }}
             />
           )}
         </div>
@@ -299,29 +296,52 @@ export default async function CarsPage({ params, searchParams }: CarsPageProps) 
 // Shows applied filters as dismissible chips
 // --------------------------------------------------------------------------
 
-function ActiveFilterChips({ filters }: { filters: FilterParams }) {
+async function ActiveFilterChips({ filters, locale }: { filters: FilterParams; locale: string }) {
+  const t = await getTranslations({ locale, namespace: "cars" });
+  const label = await getEnumLabeller(locale);
   const chips: { label: string; removeParam: string }[] = [];
 
-  if (filters.category) chips.push({ label: filters.category, removeParam: "category" });
-  if (filters.transmission) chips.push({ label: filters.transmission, removeParam: "transmission" });
-  if (filters.driver) chips.push({ label: "Driver included", removeParam: "driver" });
-  if (filters.minPrice) chips.push({ label: `From ${formatMoney(filters.minPrice)}`, removeParam: "minPrice" });
-  if (filters.maxPrice) chips.push({ label: `Up to ${formatMoney(filters.maxPrice)}`, removeParam: "maxPrice" });
+  if (filters.category) chips.push({ label: label("category", filters.category), removeParam: "category" });
+  if (filters.transmission) chips.push({ label: label("transmission", filters.transmission), removeParam: "transmission" });
+  if (filters.fuelType) chips.push({ label: label("fuelType", filters.fuelType as never), removeParam: "fuelType" });
+  if (filters.driver) chips.push({ label: t("comesWithDriver"), removeParam: "driver" });
+  if (filters.minPrice) chips.push({ label: t("chipFrom", { amount: formatMoney(filters.minPrice) }), removeParam: "minPrice" });
+  if (filters.maxPrice) chips.push({ label: t("chipUpTo", { amount: formatMoney(filters.maxPrice) }), removeParam: "maxPrice" });
 
-  if (chips.length === 0) return null;
+  if (chips.length === 0) return <div className="mb-5" />;
+
+  // Each chip is a link to the same search without that one filter.
+  const without = (key: string) => {
+    const params = new URLSearchParams();
+    const all: Record<string, string | undefined> = {
+      country: filters.country,
+      location: filters.location,
+      type: filters.type,
+      from: filters.from,
+      to: filters.to,
+      category: filters.category,
+      transmission: filters.transmission,
+      fuelType: filters.fuelType,
+      driver: filters.driver ? "true" : undefined,
+      minPrice: filters.minPrice ? String(filters.minPrice) : undefined,
+      maxPrice: filters.maxPrice ? String(filters.maxPrice) : undefined,
+    };
+    for (const [k, v] of Object.entries(all)) if (v && k !== key) params.set(k, v);
+    const qs = params.toString();
+    return qs ? `/cars?${qs}` : "/cars";
+  };
 
   return (
     <div className="mb-5 flex flex-wrap items-center gap-2">
-      <span className="flex items-center gap-1 text-fluid-sm text-ink-soft">
-        <SlidersHorizontal size={13} /> Filters:
-      </span>
       {chips.map((chip) => (
-        <span
-          key={chip.label}
-          className="badge badge-green cursor-pointer"
+        <Link
+          key={chip.removeParam}
+          href={without(chip.removeParam)}
+          aria-label={t("removeFilter", { filter: chip.label })}
+          className="inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-ink no-underline hover:bg-sand-dark"
         >
-          {chip.label} ×
-        </span>
+          {chip.label} <X size={12} aria-hidden />
+        </Link>
       ))}
     </div>
   );
@@ -335,10 +355,12 @@ function Pagination({
   currentPage,
   totalPages,
   filters,
+  labels,
 }: {
   currentPage: number;
   totalPages: number;
   filters: FilterParams;
+  labels: { prev: string; next: string };
 }) {
   const buildPageUrl = (page: number) => {
     const params = new URLSearchParams();
@@ -349,6 +371,9 @@ function Pagination({
     if (filters.category) params.set("category", filters.category);
     if (filters.transmission) params.set("transmission", filters.transmission);
     if (filters.driver) params.set("driver", "true");
+    if (filters.fuelType) params.set("fuelType", filters.fuelType);
+    if (filters.minPrice) params.set("minPrice", String(filters.minPrice));
+    if (filters.maxPrice) params.set("maxPrice", String(filters.maxPrice));
     params.set("page", page.toString());
     return `/cars?${params.toString()}`;
   };
@@ -358,7 +383,7 @@ function Pagination({
       {/* Prev */}
       {currentPage > 1 && (
         <a href={buildPageUrl(currentPage - 1)} className="btn btn-secondary btn-sm">
-          ← Prev
+          ← {labels.prev}
         </a>
       )}
 
@@ -372,7 +397,7 @@ function Pagination({
             className={`btn btn-sm border-[1.5px] ${
               page === currentPage
                 ? "border-brand bg-brand text-white"
-                : "border-sand-edge bg-sand text-ink"
+                : "border-sand-dark bg-white text-ink"
             }`}
           >
             {page}
@@ -383,7 +408,7 @@ function Pagination({
       {/* Next */}
       {currentPage < totalPages && (
         <a href={buildPageUrl(currentPage + 1)} className="btn btn-secondary btn-sm">
-          Next →
+          {labels.next} →
         </a>
       )}
     </div>
@@ -396,7 +421,7 @@ function Pagination({
 
 function FilterSidebarSkeleton() {
   return (
-    <div className="rounded-3xl border border-sand-light bg-white p-5">
+    <div className="rounded-[1.25rem] border border-sand-dark bg-white p-5">
       {[140, 100, 120, 100, 140].map((w, i) => (
         <div key={i} className="skeleton mb-4 h-4" style={{ width: w }} />
       ))}

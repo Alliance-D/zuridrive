@@ -2,7 +2,7 @@
 
 import SignupForm from "@/components/auth/SignupForm";
 import { getTranslations } from "next-intl/server";
-import Navbar from "@/components/navbar";
+import AuthShell from "@/components/auth/AuthShell";
 
 export async function generateMetadata({
   params,
@@ -13,13 +13,19 @@ export async function generateMetadata({
   return { title: `${t("becomeOwnerTitle")} — ZuriDrive` };
 }
 
-export default function OwnerSignupPage() {
+export default async function OwnerSignupPage({
+  params,
+}: {
+  params: { locale: string };
+}) {
+  const t = await getTranslations({ locale: params.locale, namespace: "auth" });
   return (
-    <div className="min-h-screen bg-bone">
-      <Navbar />
-      <div className="flex justify-center px-4 pb-10 pt-[calc(var(--nav-height)_+_2.5rem)]">
-        <SignupForm role="OWNER" />
-      </div>
-    </div>
+    <AuthShell
+      photo="/images/photos/prado-musanze.jpg"
+      headline={t("ownerPanelTitle")}
+      points={[t("ownerPanelPoint1"), t("ownerPanelPoint2"), t("ownerPanelPoint3")]}
+    >
+      <SignupForm role="OWNER" />
+    </AuthShell>
   );
 }

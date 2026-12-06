@@ -96,7 +96,7 @@ export default function OwnerProfileForm({ initial }: Props) {
   return (
     <div className="space-y-4">
       {/* Identity */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <div className="mb-3 flex items-center gap-2">
           <User className="h-4 w-4 text-brand" />
           <h2 className="text-sm font-semibold text-ink">{t("yourDetails")}</h2>
@@ -189,7 +189,7 @@ export default function OwnerProfileForm({ initial }: Props) {
       </section>
 
       {/* Payout details */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <div className="mb-1 flex items-center gap-2">
           <Smartphone className="h-4 w-4 text-brand" />
           <h2 className="text-sm font-semibold text-ink">

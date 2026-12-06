@@ -25,13 +25,13 @@ export function OverviewSkeleton({ label }: { label?: string } = {}) {
   return (
     <div className="space-y-6" aria-label={label}>
       {/* Welcome banner */}
-      <div className="rounded-2xl bg-white p-6 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-6">
         <Sk className="mb-2 h-7 w-48" />
         <Sk className="h-4 w-64" />
       </div>
 
       {/* Active trip card */}
-      <div className="rounded-2xl border-2 border-sand-warm bg-white p-6 shadow-sm">
+      <div className="rounded-[1.25rem] border-2 border-sand-warm bg-white p-6">
         <Sk className="mb-4 h-5 w-32" />
         <div className="flex gap-4">
           <Sk className="h-24 w-32 rounded-xl flex-shrink-0" />
@@ -50,7 +50,7 @@ export function OverviewSkeleton({ label }: { label?: string } = {}) {
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="rounded-2xl bg-white p-4 shadow-sm">
+          <div key={i} className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
             <Sk className="mb-3 h-8 w-8 rounded-full" />
             <Sk className="mb-1 h-7 w-16" />
             <Sk className="h-3 w-24" />
@@ -60,7 +60,7 @@ export function OverviewSkeleton({ label }: { label?: string } = {}) {
 
       {/* Upcoming + Recent */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl bg-white p-5 shadow-sm">
+        <div className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
           <Sk className="mb-4 h-5 w-40" />
           <div className="space-y-3">
             {[...Array(2)].map((_, i) => (
@@ -75,7 +75,7 @@ export function OverviewSkeleton({ label }: { label?: string } = {}) {
             ))}
           </div>
         </div>
-        <div className="rounded-2xl bg-white p-5 shadow-sm">
+        <div className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
           <Sk className="mb-4 h-5 w-40" />
           <div className="space-y-3">
             {[...Array(3)].map((_, i) => (
@@ -109,7 +109,7 @@ export function BookingsListSkeleton({ label }: { label?: string } = {}) {
 
       {/* Cards */}
       {[...Array(4)].map((_, i) => (
-        <div key={i} className="rounded-2xl bg-white p-4 shadow-sm">
+        <div key={i} className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
           <div className="flex gap-4">
             <Sk className="h-20 w-28 rounded-xl flex-shrink-0 sm:h-24 sm:w-32" />
             <div className="flex-1 min-w-0">
@@ -137,7 +137,7 @@ export function ProfileSkeleton({ label }: { label?: string } = {}) {
   return (
     <div className="space-y-6" aria-label={label}>
       {/* Photo section */}
-      <div className="rounded-2xl bg-white p-6 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-6">
         <div className="flex items-center gap-5">
           <Sk className="h-20 w-20 rounded-full flex-shrink-0" />
           <div className="space-y-2">
@@ -149,7 +149,7 @@ export function ProfileSkeleton({ label }: { label?: string } = {}) {
       </div>
 
       {/* Personal info form */}
-      <div className="rounded-2xl bg-white p-6 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-6">
         <Sk className="mb-5 h-5 w-36" />
         <div className="grid gap-4 sm:grid-cols-2">
           {[...Array(6)].map((_, i) => (
@@ -163,7 +163,7 @@ export function ProfileSkeleton({ label }: { label?: string } = {}) {
       </div>
 
       {/* License upload */}
-      <div className="rounded-2xl bg-white p-6 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-6">
         <Sk className="mb-4 h-5 w-44" />
         <Sk className="h-32 w-full rounded-xl" />
       </div>
@@ -177,7 +177,7 @@ export function BookingDetailSkeleton({ label }: { label?: string } = {}) {
   return (
     <div className="space-y-5" aria-label={label}>
       {/* Status timeline */}
-      <div className="rounded-2xl bg-white p-5 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
         <Sk className="mb-4 h-5 w-32" />
         <div className="flex gap-2">
           {[...Array(6)].map((_, i) => (
@@ -190,7 +190,7 @@ export function BookingDetailSkeleton({ label }: { label?: string } = {}) {
       </div>
 
       {/* Car info */}
-      <div className="rounded-2xl bg-white p-5 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
         <div className="flex gap-4">
           <Sk className="h-28 w-40 rounded-xl flex-shrink-0" />
           <div className="flex-1 space-y-2">
@@ -202,7 +202,7 @@ export function BookingDetailSkeleton({ label }: { label?: string } = {}) {
       </div>
 
       {/* Price breakdown */}
-      <div className="rounded-2xl bg-white p-5 shadow-sm">
+      <div className="border border-sand-dark rounded-[1.25rem] bg-white p-5">
         <Sk className="mb-4 h-5 w-36" />
         {[...Array(4)].map((_, i) => (
           <div key={i} className="flex justify-between py-2 border-b border-sand last:border-0">

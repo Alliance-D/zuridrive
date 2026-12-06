@@ -103,7 +103,7 @@ export default function PricingEditor({
     "w-full rounded-lg border border-sand-dark px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
+    <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
       <div className="mb-1 flex items-center gap-2">
         <Wallet className="h-4 w-4 text-brand" />
         <h2 className="text-sm font-semibold text-ink">{t("pricing")}</h2>
@@ -211,11 +211,7 @@ export default function PricingEditor({
               onChange={(e) => setNumber("depositAmount", e.target.value)}
               className={inputCls}
             />
-            <p className="mt-0.5 text-[11px] text-ink-faint">
-              ZuriDrive holds this for the trip and releases it back to the
-              renter once you both confirm the return. Commission is never taken
-              on a deposit.
-            </p>
+            <p className="mt-1 text-xs text-ink-soft">{t("depositOwnerNote")}</p>
           </div>
         )}
       </div>

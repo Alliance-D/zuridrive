@@ -94,7 +94,7 @@ export default async function OwnerBookingsPage({
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-ink">{t("bookings")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("bookings")}</h1>
         <p className="text-sm text-ink-soft">{t("bookingsSub")}</p>
       </div>
 
@@ -116,7 +116,7 @@ export default async function OwnerBookingsPage({
       </div>
 
       {sorted.length === 0 ? (
-        <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div className="border border-sand-dark rounded-[1.25rem] bg-white p-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-sand">
             <Inbox className="h-5 w-5 text-ink-faint" />
           </div>
@@ -133,7 +133,7 @@ export default async function OwnerBookingsPage({
             <li key={b.id}>
               <Link
                 href={routes.ownerBookingDetail(b.id)}
-                className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-sm hover:shadow-md"
+                className="border border-sand-dark flex items-center gap-3 rounded-[1.25rem] bg-white p-3 hover:shadow-md"
               >
                 <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-sand">
                   {b.car.photos[0] ? (

@@ -16,6 +16,7 @@ import { BookingDetailView } from '@/components/trip/BookingDetailView'
 import { OwnerConfirmBanner } from '@/components/trip/OwnerConfirmBanner'
 import { cancelConsequence } from '@/lib/booking/cancel-consequence'
 import { rentalDueAtPickup } from '@/lib/booking/fee'
+import { contactShared } from '@/lib/booking/contact'
 import CancelBookingButton from '@/components/trip/CancelBookingButton'
 
 export default async function OwnerBookingDetailPage({
@@ -90,6 +91,9 @@ export default async function OwnerBookingDetailPage({
   // fee was never charged.
   const feeCollected = booking.payments.some((p) => p.method !== 'DIRECT')
 
+  // Numbers are exchanged only once the owner accepts.
+  const shared = contactShared(booking.status)
+
   const data = {
     id: booking.id,
     reference: booking.reference,
@@ -121,12 +125,12 @@ export default async function OwnerBookingDetailPage({
       fuelRefuelFee: booking.car.fuelPolicy?.refuelingFee ?? null,
       ownerName: booking.car.owner.user.name ?? 'You',
       ownerId: ownerUserId,
-      ownerPhone: booking.car.owner.user.phone ?? '',
+      ownerPhone: shared ? booking.car.owner.user.phone ?? '' : '',
     },
     client: {
       id: booking.client.id,
       name: booking.client.name ?? '',
-      phone: booking.client.phone ?? '',
+      phone: shared ? booking.client.phone ?? '' : '',
     },
     pickupLocation:
       booking.location?.platformLocation?.name ??
@@ -191,35 +195,40 @@ export default async function OwnerBookingDetailPage({
           startDate={booking.startDate.toISOString()}
           endDate={booking.endDate.toISOString()}
           totalAmount={data.rentalDueAtPickup + data.depositAmount}
+          deadline={new Date(
+            (booking.paymentConfirmedAt ?? booking.createdAt).getTime() + 2 * 60 * 60 * 1000,
+          ).toISOString()}
         />
       )}
       {/* What the renter asked the owner to know. Shown above the booking
           detail because it is the part with something to act on — a flight
           time is no use discovered after the handover. */}
       {booking.renterNote && (
-        <div className="mx-auto max-w-3xl px-4 pt-4">
-          <div className="rounded-xl border border-stone-200 bg-white p-4">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-stone-500">
+        <div className="mx-auto mb-5 max-w-6xl">
+          <div className="rounded-[1.25rem] border border-accent/40 bg-accent/10 p-4">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-ink-soft">
               {t('renterNoteHeading')}
             </p>
-            <p className="whitespace-pre-wrap text-sm text-stone-700">
+            <p className="whitespace-pre-wrap text-sm text-ink-muted">
               {booking.renterNote}
             </p>
           </div>
         </div>
       )}
 
-      <BookingDetailView booking={data} />
-      {['PENDING_PAYMENT','PAYMENT_CONFIRMED','AWAITING_OWNER_CONFIRMATION','CONFIRMED'].includes(booking.status) && (
-        <div className="mx-auto max-w-3xl px-4 pb-8">
-          <CancelBookingButton
-            bookingId={booking.id}
-            viewerRole="OWNER"
-            consequence={cancelConsequence(booking.status, 'OWNER', feeCollected)}
-            fee={booking.commissionAmount}
-          />
-        </div>
-      )}
+      <BookingDetailView
+        booking={data}
+        footer={
+          ['PENDING_PAYMENT','PAYMENT_CONFIRMED','AWAITING_OWNER_CONFIRMATION','CONFIRMED'].includes(booking.status) && (
+            <CancelBookingButton
+              bookingId={booking.id}
+              viewerRole="OWNER"
+              consequence={cancelConsequence(booking.status, 'OWNER', feeCollected)}
+              fee={booking.commissionAmount}
+            />
+          )
+        }
+      />
     </div>
   )
 }

@@ -74,7 +74,7 @@ export default function UpcomingBookingCard({
   return (
     <Link
       href={`/dashboard/bookings/${bookingId}`}
-      className="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-sand-dark hover:ring-brand hover:shadow-md transition-all duration-200"
+      className="border border-sand-dark group flex items-center gap-4 rounded-[1.25rem] bg-white p-4 hover:ring-brand hover:shadow-md transition-all duration-200"
     >
       {/* Label pill */}
       <div className="absolute" />

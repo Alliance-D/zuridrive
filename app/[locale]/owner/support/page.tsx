@@ -58,7 +58,7 @@ export default async function OwnerSupportPage({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-ink">{t("support")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("support")}</h1>
         <p className="text-xs text-ink-soft">{t("supportSub")}</p>
       </div>
 
@@ -116,7 +116,7 @@ export default async function OwnerSupportPage({
       />
 
       {tickets.length === 0 ? (
-        <p className="rounded-2xl bg-white px-4 py-10 text-center text-sm text-ink-soft shadow-sm">
+        <p className="border border-sand-dark rounded-[1.25rem] bg-white px-4 py-10 text-center text-sm text-ink-soft">
           {t("noTicketsYet")}
         </p>
       ) : (
@@ -125,7 +125,7 @@ export default async function OwnerSupportPage({
             <li key={ticket.id}>
               <Link
                 href={`/owner/support/${ticket.id}`}
-                className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm hover:ring-1 hover:ring-brand/20"
+                className="border border-sand-dark flex items-start gap-3 rounded-[1.25rem] bg-white p-4 hover:ring-1 hover:ring-brand/20"
               >
                 <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-ink-faint" />
 

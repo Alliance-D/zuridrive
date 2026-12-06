@@ -60,7 +60,7 @@ export default async function ReviewPage({
   if (booking.review) {
     return (
       <Shell bookingId={booking.id} backLabel={t("backToBooking")}>
-        <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div className="border border-sand-dark rounded-[1.25rem] bg-white p-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success-bg">
             <CheckCircle2 className="h-5 w-5 text-success" />
           </div>
@@ -85,7 +85,7 @@ export default async function ReviewPage({
   if (booking.status !== "COMPLETED") {
     return (
       <Shell bookingId={booking.id} backLabel={t("backToBooking")}>
-        <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div className="border border-sand-dark rounded-[1.25rem] bg-white p-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-sand">
             <Star className="h-5 w-5 text-ink-faint" />
           </div>
@@ -110,7 +110,7 @@ export default async function ReviewPage({
   return (
     <Shell bookingId={booking.id} backLabel={t("backToBooking")}>
       <div className="mb-4">
-        <h1 className="text-xl font-bold text-ink">{t("pageTitle")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("pageTitle")}</h1>
         <p className="text-sm text-ink-soft">
           {booking.reference}
           {booking.tripEndedAt &&

@@ -38,6 +38,7 @@ interface CarsFilterSidebarProps {
     minPrice?: number;
     maxPrice?: number;
     country?: string;
+    driver?: boolean;
   };
   /**
    * Markets currently trading.
@@ -73,6 +74,7 @@ export function CarsFilterSidebar({
     transmission: activeFilters?.transmission ?? "",
     fuelType: activeFilters?.fuelType ?? "",
     country: activeFilters?.country ?? "",
+    driver: activeFilters?.driver ?? false,
   });
 
   // Values must match the enums in schema.prisma exactly — anything else
@@ -112,6 +114,8 @@ export function CarsFilterSidebar({
     set("transmission", filters.transmission);
     set("fuelType", filters.fuelType);
     set("minPrice", filters.priceMin);
+    if (filters.driver) params.set("driver", "true");
+    else params.delete("driver");
     // Only send a maximum if it is actually a constraint.
     if (filters.priceMax >= PRICE_CEILING) params.delete("maxPrice");
     else params.set("maxPrice", String(filters.priceMax));
@@ -130,12 +134,13 @@ export function CarsFilterSidebar({
       transmission: "",
       fuelType: "",
       country: "",
+      driver: false,
     });
     startTransition(() => router.push("/cars"));
   }
 
   const hasActiveFilters =
-    Boolean(filters.category || filters.transmission || filters.fuelType) ||
+    Boolean(filters.category || filters.transmission || filters.fuelType || filters.driver) ||
     filters.priceMin > 0 ||
     filters.priceMax < PRICE_CEILING;
 
@@ -152,10 +157,11 @@ export function CarsFilterSidebar({
     (filters.transmission ? 1 : 0) +
     (filters.fuelType ? 1 : 0) +
     (filters.country ? 1 : 0) +
+    (filters.driver ? 1 : 0) +
     (filters.priceMin > 0 || filters.priceMax < PRICE_CEILING ? 1 : 0);
 
   return (
-    <div className="rounded-2xl bg-white shadow-sm ring-1 ring-sand-dark">
+    <div className="rounded-[1.25rem] border border-sand-dark bg-white">
       {/*
         Below lg the whole panel collapses behind this button. Expanded, it
         filled the entire first screen on a phone, so you scrolled past every
@@ -167,10 +173,10 @@ export function CarsFilterSidebar({
         onClick={() => setMobileOpen((o) => !o)}
         aria-expanded={mobileOpen}
         aria-controls="cars-filter-body"
-        className="flex w-full items-baseline justify-between p-6 text-left lg:pointer-events-none lg:cursor-default"
+        className="flex w-full items-baseline justify-between px-5 pb-4 pt-5 text-left lg:pointer-events-none lg:cursor-default"
       >
-        <span className="flex items-center gap-2 text-lg font-bold text-ink">
-          <SlidersHorizontal className="h-4 w-4 text-brand" />
+        <span className="flex items-center gap-2 text-base font-bold text-ink">
+          <SlidersHorizontal className="h-4 w-4 text-ink" />
           {t("filters")}
           {activeCount > 0 && (
             <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white lg:hidden">
@@ -195,12 +201,12 @@ export function CarsFilterSidebar({
 
       <div
         id="cars-filter-body"
-        className={`px-6 pb-6 ${mobileOpen ? "block" : "hidden"} lg:block`}
+        className={`px-5 pb-5 ${mobileOpen ? "block" : "hidden"} lg:block`}
       >
 
       {/* Price */}
       <fieldset className="mb-6">
-        <legend className="mb-3 font-semibold text-ink">{t("pricePerDay")}</legend>
+        <legend className="mb-3 text-sm font-bold text-ink">{t("pricePerDay")}</legend>
         <div className="space-y-3">
           <div>
             <label htmlFor="priceMin" className="text-sm text-ink-soft">
@@ -263,7 +269,21 @@ export function CarsFilterSidebar({
         options={categories}
         selected={filters.category}
         onSelect={(v) => toggle("category", v)}
+        pills
       />
+
+      <fieldset className="mb-6 border-b border-sand pb-6">
+        <legend className="mb-3 text-sm font-bold text-ink">{t("options")}</legend>
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={filters.driver}
+            onChange={() => setFilters((f) => ({ ...f, driver: !f.driver }))}
+            className="h-[18px] w-[18px] rounded border-sand-darker text-brand focus:ring-brand/30"
+          />
+          {t("comesWithDriver")}
+        </label>
+      </fieldset>
 
       <FilterGroup
         legend={t("transmission")}
@@ -283,7 +303,7 @@ export function CarsFilterSidebar({
       <button
         onClick={apply}
         disabled={isPending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-2.5 font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-60"
+        className="btn btn-primary w-full"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {isPending ? "…" : t("applyFilters")}
@@ -293,7 +313,7 @@ export function CarsFilterSidebar({
         <button
           onClick={clearAll}
           disabled={isPending}
-          className="mt-2 w-full py-2 text-sm text-ink-soft underline hover:text-brand"
+          className="mt-2 w-full py-2 text-sm font-semibold text-brand hover:underline"
         >
           {t("clearAll")}
         </button>
@@ -309,29 +329,59 @@ function FilterGroup({
   selected,
   onSelect,
   last = false,
+  pills = false,
 }: {
   legend: string;
   options: FilterOption[];
   selected: string;
   onSelect: (value: string) => void;
   last?: boolean;
+  /** Render as pill toggles, as the design does for car type. */
+  pills?: boolean;
 }) {
   const te = useTranslations("enum");
+  if (pills) {
+    return (
+      <fieldset className="mb-6 border-b border-sand pb-6">
+        <legend className="mb-3 text-sm font-bold text-ink">{legend}</legend>
+        <div className="flex flex-wrap gap-2">
+          {options.map((o) => {
+            const on = selected === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onSelect(o.value)}
+                className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors ${
+                  on
+                    ? "border-brand bg-brand-wash text-brand"
+                    : "border-sand-darker bg-white text-ink hover:border-ink"
+                }`}
+              >
+                {o.label ?? te(o.labelKey as never)}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+    );
+  }
   return (
     <fieldset className={last ? "mb-6" : "mb-6 border-b border-sand pb-6"}>
-      <legend className="mb-3 font-semibold text-ink">{legend}</legend>
-      <div className="space-y-2">
+      <legend className="mb-3 text-sm font-bold text-ink">{legend}</legend>
+      <div className="space-y-2.5">
         {options.map((o) => (
           <label
             key={o.value}
-            className="flex cursor-pointer items-center text-sm text-ink-muted hover:text-brand"
+            className="flex cursor-pointer items-center gap-2.5 text-sm text-ink hover:text-brand"
           >
             <input
               type="checkbox"
               value={o.value}
               checked={selected === o.value}
               onChange={() => onSelect(o.value)}
-              className="mr-2 accent-brand"
+              className="h-[18px] w-[18px] rounded border-sand-darker text-brand focus:ring-brand/30"
             />
             {o.label ?? te(o.labelKey as never)}
           </label>

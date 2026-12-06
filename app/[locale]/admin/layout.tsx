@@ -38,11 +38,16 @@ export default async function AdminAreaLayout({
   if (user.role !== "SUPER_ADMIN" && user.role !== "SUB_ADMIN")
     redirect(await localePath("/"));
 
+  const openDisputes = await prisma.dispute.count({
+    where: { status: { in: ["OPEN", "UNDER_REVIEW"] } },
+  });
+
   return (
     <AdminLayout
       isSuperAdmin={user.role === "SUPER_ADMIN"}
       roleModules={user.subAdminProfile?.roleModules ?? []}
       adminName={user.name ?? user.email ?? "Admin"}
+      openDisputes={openDisputes}
     >
       {children}
     </AdminLayout>

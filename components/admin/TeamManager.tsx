@@ -113,7 +113,7 @@ export default function TeamManager({ members }: { members: TeamMember[] }) {
 
       <div className="space-y-2">
         {members.length === 0 ? (
-          <p className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-ink-soft shadow-sm">
+          <p className="border border-sand-dark rounded-[1.25rem] bg-white px-4 py-8 text-center text-sm text-ink-soft">
             No sub-admins yet. Every section is Super Admin only until you add
             someone.
           </p>
@@ -189,7 +189,7 @@ function CreateForm({
     name.trim().length >= 2 && phone.trim().length >= 10 && selected.length > 0;
 
   return (
-    <section className="rounded-2xl bg-white p-4 shadow-sm">
+    <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
       <h2 className="mb-3 text-sm font-semibold text-ink">{t("newAdmin")}</h2>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -305,7 +305,7 @@ function MemberRow({
   }
 
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
+    <div className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">

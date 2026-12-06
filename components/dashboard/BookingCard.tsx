@@ -56,7 +56,7 @@ export const STATUS_CONFIG: Record<
   AWAITING_OWNER_CONFIRMATION: { labelKey: "statusAwaitingOwner",    bg: "bg-violet-50", text: "text-violet-700", dot: "bg-violet-500" },
   CONFIRMED:                   { labelKey: "statusConfirmed",         bg: "bg-emerald-50",text: "text-emerald-700",dot: "bg-emerald-500"},
   ACTIVE:                      { labelKey: "statusActive",       bg: "bg-brand", text: "text-white",      dot: "bg-accent"  },
-  COMPLETED:                   { labelKey: "statusCompleted",         bg: "bg-gray-100",  text: "text-gray-600",   dot: "bg-gray-400"   },
+  COMPLETED:                   { labelKey: "statusCompleted",         bg: "bg-sand",  text: "text-ink-soft",   dot: "bg-gray-400"   },
   CANCELLED:                   { labelKey: "statusCancelled",         bg: "bg-red-50",    text: "text-red-600",    dot: "bg-red-400"    },
   DISPUTED:                    { labelKey: "statusDisputed",          bg: "bg-orange-50", text: "text-orange-700", dot: "bg-orange-500" },
 };
@@ -114,7 +114,7 @@ export default function BookingCard({
   return (
     <Link
       href={`/dashboard/bookings/${id}`}
-      className="group block rounded-2xl bg-white shadow-sm ring-1 ring-sand-dark hover:ring-brand hover:shadow-md transition-all duration-200 overflow-hidden"
+      className="border border-sand-dark group block rounded-[1.25rem] bg-white hover:ring-brand hover:shadow-md transition-all duration-200 overflow-hidden"
     >
       {/* Photo reminder banner */}
       {showPhotoReminder && (

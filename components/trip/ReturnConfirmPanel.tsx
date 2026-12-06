@@ -119,10 +119,10 @@ export function ReturnConfirmPanel({
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden">
+    <div className="bg-white rounded-[1.25rem] border border-sand-dark overflow-hidden">
       <div className="bg-brand px-5 py-4">
         <p className="text-white font-semibold">{t('tripActions')}</p>
-        <p className="text-green-200 text-xs mt-0.5">
+        <p className="text-brand-tint text-xs mt-0.5">
           {t('bookingRefShort', { reference: bookingRef })}
         </p>
       </div>
@@ -135,7 +135,7 @@ export function ReturnConfirmPanel({
               key="success"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="flex items-center gap-3 bg-green-50 border border-green-200 rounded-xl p-4"
+              className="flex items-center gap-3 bg-brand-wash border border-brand/20 rounded-xl p-4"
             >
               <CheckCircle2 size={20} className="text-brand" />
               <p className="text-sm text-brand font-medium">{successMessage}</p>
@@ -226,7 +226,7 @@ export function ReturnConfirmPanel({
                 <p className="text-sm font-semibold text-red-700">{t('reportProblem')}</p>
                 <button
                   onClick={() => { setShowDisputeForm(false); setError(null) }}
-                  className="text-xs text-stone-400 hover:text-stone-600"
+                  className="text-xs text-ink-soft hover:text-ink"
                 >
                   {tc('cancel')}
                 </button>
@@ -234,7 +234,7 @@ export function ReturnConfirmPanel({
 
               {/* Category selector */}
               <div>
-                <p className="text-sm font-medium text-stone-700 mb-2">{t('whatTypeOfIssue')}</p>
+                <p className="text-sm font-medium text-ink-muted mb-2">{t('whatTypeOfIssue')}</p>
                 <div className="grid grid-cols-1 gap-2">
                   {DISPUTE_CATEGORIES.map((cat) => (
                     <button
@@ -244,7 +244,7 @@ export function ReturnConfirmPanel({
                         text-left px-3 py-2.5 rounded-lg border text-sm transition-all
                         ${disputeCategory === cat.id
                           ? 'border-red-400 bg-red-50 text-red-700 font-medium'
-                          : 'border-stone-200 text-stone-700 hover:border-stone-300'
+                          : 'border-sand-dark text-ink-muted hover:border-sand-darker'
                         }
                       `}
                     >
@@ -256,7 +256,7 @@ export function ReturnConfirmPanel({
 
               {/* Description */}
               <div>
-                <label htmlFor="returnconfirmpanel-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
+                <label htmlFor="returnconfirmpanel-field-1" className="block text-sm font-medium text-ink-muted mb-1.5">
                   {t('describeTheIssue')}
                 </label>
                 <textarea id="returnconfirmpanel-field-1"
@@ -264,9 +264,9 @@ export function ReturnConfirmPanel({
                   onChange={(e) => setDisputeDescription(e.target.value)}
                   placeholder={t('issueDetailPlaceholder')}
                   rows={4}
-                  className="w-full px-4 py-3 rounded-xl border border-stone-200 text-sm text-stone-900 resize-none focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition-all"
+                  className="w-full px-4 py-3 rounded-xl border border-sand-dark text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 transition-all"
                 />
-                <p className="text-xs text-stone-400 mt-1">
+                <p className="text-xs text-ink-soft mt-1">
                   {t('charCount', { count: disputeDescription.length })}
                 </p>
               </div>
@@ -285,7 +285,7 @@ export function ReturnConfirmPanel({
                 {loading ? t('submitting') : t('submitReport')}
               </button>
 
-              <p className="text-xs text-stone-400 text-center">
+              <p className="text-xs text-ink-soft text-center">
                 {t('depositHeldPending')}
               </p>
             </motion.div>

@@ -61,7 +61,7 @@ export default async function EditCarPage({
           <ChevronLeft className="h-3 w-3" />
           {t("backToFleet")}
         </Link>
-        <h1 className="text-xl font-bold text-ink">
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">
           {car.year} {car.make} {car.model}
         </h1>
         <p className="text-sm text-ink-soft">

@@ -8,7 +8,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import { getEnumLabeller } from "@/lib/enum-labels";
-import { Star, MapPin, Users, Fuel, Zap } from "lucide-react";
+import { Star, MapPin, Users, Fuel, Zap, Cog } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { ROUTES } from "@/lib/routes";
 import type { Car, CarPhoto, PricingMatrix, CarOwnerProfile, User, Review } from "@prisma/client";
@@ -22,6 +22,8 @@ type CarWithDetails = Car & {
   };
   reviews: Pick<Review, "overallRating">[];
   _count: { bookings: number };
+  /** First approved pickup point. Optional: not every query loads it. */
+  locations?: { name: string; neighborhood: { name: string; city: string } | null }[];
 };
 
 // The locale is threaded down rather than resolved here: these are server
@@ -58,30 +60,31 @@ export async function CarCard({ car, locale }: CarCardProps) {
   // Starting price — cheapest rate available
   const startingPrice = pricing?.perDayInCity ?? null;
 
-  // .card already sets the background, border, radius, overflow and transition
-  // — the inline style here used to restate all five with identical values.
-  // Only the three properties .card does NOT cover remain.
+  const place = car.locations?.[0];
+  const placeLabel = place
+    ? place.neighborhood
+      ? `${place.neighborhood.name}, ${place.neighborhood.city}`
+      : place.name
+    : null;
+
   return (
     <Link
       href={ROUTES.carDetail(car.id)}
-      className="card card-hover relative block no-underline"
+      className="card card-hover group relative block no-underline"
     >
       {/* Photo */}
-      <div className="relative aspect-[16/10] overflow-hidden bg-sand">
+      <div className="relative aspect-[16/11] overflow-hidden bg-sand">
         {coverPhoto ? (
           <Image
             src={coverPhoto.url}
             alt={`${car.make} ${car.model}`}
             fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            // The transition lives on .car-card-img in globals.css alongside
-            // the hover transform it belongs with; it was duplicated here.
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
             className="car-card-img object-cover"
           />
         ) : (
-          // Illustrated empty state for cars without photos
           <div className="flex h-full w-full items-center justify-center bg-sand">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden>
               <rect width="64" height="64" rx="12" fill="var(--color-surface-2)" />
               <path d="M14 38l6-14h24l6 14" stroke="var(--color-border)" strokeWidth="2" strokeLinecap="round" />
               <rect x="12" y="36" width="40" height="12" rx="4" fill="none" stroke="var(--color-border)" strokeWidth="2" />
@@ -91,83 +94,52 @@ export async function CarCard({ car, locale }: CarCardProps) {
           </div>
         )}
 
-        {/* Badges overlay */}
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          {car.isFeatured && (
-            <span className="badge badge-gold text-[10px]">
-              ★ {t("featured")}
-            </span>
-          )}
-          {car.pricing?.driverEnabled && (
-            <span className="badge badge-blue text-[10px]">
-              {t("withDriver")}
-            </span>
-          )}
-        </div>
+        {car.pricing?.driverEnabled && (
+          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink shadow-sm">
+            {t("withDriver")}
+          </span>
+        )}
+        {car.isFeatured && (
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-ink">
+            <Star size={11} fill="currentColor" aria-hidden /> {t("featured")}
+          </span>
+        )}
       </div>
 
-      {/* Card body */}
-      <div className="px-5 py-4">
-        {/* Car name */}
-        <div className="mb-2 flex items-start justify-between gap-2">
-          <div>
-            <h3 className="font-sans text-fluid-base font-bold leading-tight tracking-[-0.01em] text-ink">
-              {car.year} {car.make} {car.model}
-            </h3>
-            <p className="mt-0.5 font-mono text-fluid-xs tracking-[0.04em] text-ink-soft">
-              {label("category", car.category)} ·{" "}
-              {label("transmission", car.transmission)}
-            </p>
-          </div>
-
-          {/* Rating */}
+      <div className="flex flex-col gap-2.5 px-4 pb-4 pt-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-sans text-base font-bold leading-6 text-ink">
+            {car.make} {car.model} · {car.year}
+          </h3>
           {avgRating !== null && (
-            <div className="flex shrink-0 items-center gap-[0.2rem]">
-              <Star size={13} fill="var(--color-accent)" color="var(--color-accent)" />
-              <span className="text-fluid-sm font-semibold text-ink">
-                {avgRating.toFixed(1)}
-              </span>
-              <span className="text-fluid-xs text-ink-soft">
-                ({car.reviews.length})
-              </span>
-            </div>
+            <span className="flex shrink-0 items-center gap-1 pt-0.5 text-sm font-semibold text-ink">
+              <Star size={14} fill="var(--color-accent)" color="var(--color-accent)" aria-hidden />
+              {avgRating.toFixed(1)}
+              <span className="font-normal text-ink-soft">({car.reviews.length})</span>
+            </span>
           )}
         </div>
 
-        {/* Quick specs row */}
-        <div className="mb-4 flex gap-4">
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <SpecChip icon={<Users size={14} />} label={t("seats", { count: car.seatingCapacity })} />
+          <SpecChip icon={<Cog size={14} />} label={label("transmission", car.transmission)} />
           <SpecChip
-            icon={<Users size={12} />}
-            label={t("seats", { count: car.seatingCapacity })}
-          />
-          <SpecChip
-            icon={car.fuelType === "ELECTRIC" ? <Zap size={12} /> : <Fuel size={12} />}
+            icon={car.fuelType === "ELECTRIC" ? <Zap size={14} /> : <Fuel size={14} />}
             label={label("fuelType", car.fuelType)}
           />
         </div>
 
-        {/* Price + CTA */}
-        <div className="flex items-center justify-between border-t border-sand-light pt-3">
-          <div>
-            {startingPrice !== null ? (
-              <>
-                <span className="font-display text-fluid-xl font-semibold tracking-[-0.02em] text-brand">
-                  {formatMoney(startingPrice)}
-                </span>
-                <span className="ml-1 font-mono text-fluid-xs text-ink-soft">
-                  {t("perDay")}
-                </span>
-              </>
-            ) : (
-              <span className="text-fluid-sm text-ink-soft">
-                {t("contactForPricing")}
-              </span>
-            )}
-          </div>
+        {placeLabel && <SpecChip icon={<MapPin size={14} />} label={placeLabel} />}
 
-          <span className="flex items-center gap-1 text-fluid-sm font-semibold text-brand">
-            {t("view")} →
-          </span>
+        <div className="mt-1 border-t border-sand-dark pt-3">
+          {startingPrice !== null ? (
+            <p className="text-ink">
+              <span className="text-lg font-bold">{formatMoney(startingPrice)}</span>
+              <span className="ml-1 text-sm text-ink-soft">{t("perDay")}</span>
+            </p>
+          ) : (
+            <span className="text-sm text-ink-soft">{t("contactForPricing")}</span>
+          )}
         </div>
       </div>
     </Link>
@@ -180,7 +152,7 @@ export async function CarCard({ car, locale }: CarCardProps) {
 
 function SpecChip({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
-    <div className="flex items-center gap-1 text-fluid-xs text-ink-soft">
+    <div className="flex items-center gap-1.5 text-[13px] leading-5 text-ink-soft">
       {icon}
       <span>{label}</span>
     </div>
@@ -242,9 +214,9 @@ export default async function CarCardGrid({
 
 function CarCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-3xl border border-sand-light bg-white">
+    <div className="overflow-hidden rounded-[1.25rem] border border-sand-dark bg-white">
       {/* Photo skeleton */}
-      <div className="skeleton aspect-[16/10] w-full rounded-none" />
+      <div className="skeleton aspect-[16/11] w-full rounded-none" />
 
       {/* Content skeletons — these mirror CarCard's real layout, so the page
           does not jump when the data arrives. */}

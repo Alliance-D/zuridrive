@@ -96,7 +96,7 @@ export default function SettingsForm({
   return (
     <div className="space-y-4">
       {/* Finance */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-1 text-sm font-semibold text-ink">{t("finance")}</h2>
         <p className="mb-3 text-xs text-ink-soft">
           {t("financeFeeNote")}
@@ -138,7 +138,7 @@ export default function SettingsForm({
       </section>
 
       {/* Fleet */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold text-ink">{t("fleet")}</h2>
         <button
           type="button"
@@ -191,7 +191,7 @@ export default function SettingsForm({
       </section>
 
       {/* Booking fee credit and owner strikes */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-1 text-sm font-semibold text-ink">
           {t("creditAndStrikes")}
         </h2>
@@ -234,7 +234,7 @@ export default function SettingsForm({
       </section>
 
       {/* Timers */}
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
         <h2 className="mb-1 text-sm font-semibold text-ink">
           Timers &amp; retention
         </h2>

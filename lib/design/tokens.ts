@@ -17,80 +17,66 @@
 // =============================================================================
 
 export const colors = {
-  /** Deep forest green. The brand. */
+  /** Zuri Green. The brand: primary actions, links, the logo. */
   brand: {
-    DEFAULT: "#1B4332",
-    dark: "#163828", // hover/pressed
-    // The hero's backdrop, behind the car photograph. Matches
-    // --color-primary-dark in globals.css, which had no token — it was only
-    // reachable from an inline style.
-    darkest: "#0F2B1F",
-    deep: "#155228",
-    deepest: "#14532D",
-    light: "#2D6A4F",
-    /** Legible on a brand-coloured background. */
-    tint: "#A7D1BF",
-    /** Barely-there green wash for selected/hover rows. */
-    wash: "#F0F5F2",
+    DEFAULT: "#164A37",
+    dark: "#123D2D", // hover/pressed
+    /** Night Green: the hero and the footer. */
+    darkest: "#0B2A1E",
+    deep: "#12402F",
+    deepest: "#0E3426",
+    light: "#1F6B50",
+    /** Legible on a brand-coloured background (--color-text-on-brand-muted). */
+    tint: "#DCEFE5",
+    /** Mint: selected rows, success tint, soft panels. */
+    wash: "#EEF7F2",
   },
 
   /**
-   * Gold. Used sparingly — highlights, never large fills.
+   * Sun. Highlights, ratings and the marketing call to action on dark green.
    *
-   * DEFAULT is a fill colour: on a light background it manages 2.2:1, which is
-   * fine behind dark text and not fine as text. `ink` is the readable version
-   * for anywhere the gold carries words rather than decorates them.
+   * DEFAULT is a fill colour and fails as text on white. `ink` is the readable
+   * version for anywhere the yellow carries words rather than decorates them.
    */
   accent: {
-    DEFAULT: "#D4A017",
-    /** The gold as text on a light background — 4.25:1. */
-    ink: "#96700D",
-    light: "#E8BC3A",
-    dark: "#96700D",
-    strong: "#F0C040",
-    mid: "#E6B020",
-    deep: "#B8880E",
-    soft: "#F5D98B",
-    pale: "#FCD34D",
-    wash: "#FDF2D8",
+    DEFAULT: "#F5B700",
+    /** The sun as text on a light background: 5.0:1 on white. */
+    ink: "#8A6500",
+    light: "#FFC933",
+    dark: "#8A6500",
+    strong: "#FFC21A",
+    mid: "#F5B700",
+    deep: "#C79400",
+    soft: "#FBDB80",
+    pale: "#FFD54D",
+    wash: "#FFF6D6",
   },
 
-  /** Page background. Warm off-white, not pure white. */
-  bone: "#F7F5F0",
+  /** Mist: the page background. A cool, barely green grey. */
+  bone: "#F6F8F6",
 
   /** Raised and sunken surfaces, and borders. */
   sand: {
-    DEFAULT: "#F0EDE8",
-    // The lightest border, used where sand-dark reads too heavy. Matches
-    // --color-border-light in globals.css, which had no token at all — the
-    // marketing pages could only reach it through an inline style.
-    light: "#EDE7DC",
-    dark: "#E5E0D8", // default border
-    darker: "#D4CFC8",
-    // The default input/control border. Matches --color-border in globals.css,
-    // which had no token — the third such gap found during this migration,
-    // all of them colours only ever reachable from an inline style.
-    edge: "#DDD5C8",
-    warm: "#E8E4DD",
-    mute: "#C4BFB8",
+    DEFAULT: "#EEF1EF",
+    light: "#E8ECEA",
+    /** --color-border-default: hairlines and card borders. */
+    dark: "#E1E6E3",
+    /** --color-border-strong: inputs and secondary buttons. */
+    darker: "#C9D0CC",
+    edge: "#C9D0CC",
+    warm: "#E5E9E7",
+    mute: "#B5BDB9",
   },
 
-  /** Text. Four weights, darkest first. */
+  /** Text. Darkest first. All pass WCAG AA on white and on the page. */
   ink: {
-    DEFAULT: "#1C1C1C",
-    /** --color-black: the gallery backdrop, darker than ink. */
-    black: "#0A0A0A",
-    muted: "#374151",
-    /* soft and faint both failed WCAG AA as text: 4.14:1 on the surface and
-       2.33:1 on the page background, against a 4.5:1 requirement. Darkened
-       with headroom rather than to exactly 4.5, so a later change to a
-       background does not quietly push them back under. These mirror
-       --color-text-muted and --color-text-subtle in globals.css; the two files
-       must agree, because Tailwind utilities read from here and hand-written
-       CSS reads from there. */
-    soft: "#5B6472",  // 5.49:1 on bg, 5.12:1 on surface
-    faint: "#656B78", // 5.35:1 on white, 4.58:1 on surface
-    line: "#D1D5DB", // hairline dividers
+    DEFAULT: "#18201D",
+    black: "#0A0F0D",
+    muted: "#36403C",
+    /** --color-text-secondary: 5.5:1 on white, 5.2:1 on the page. */
+    soft: "#5F6B66",
+    faint: "#5F6B66",
+    line: "#E1E6E3",
   },
 
   /** Informational, distinct from the reserved status colours. */
@@ -100,7 +86,7 @@ export const colors = {
   },
 
   // Status colours are reserved. They never double as a chart series or a
-  // decorative fill — if green means "good" in one place it cannot mean
+  // decorative fill: if green means "good" in one place it cannot mean
   // "category 3" in another.
   success: {
     DEFAULT: "#166534",
@@ -108,7 +94,7 @@ export const colors = {
   },
 
   danger: {
-    /** --color-error: the warmer red used for form validation. */
+    /** The warmer red used for form validation. */
     error: "#C0392B",
     DEFAULT: "#991B1B",
     strong: "#B91C1C",

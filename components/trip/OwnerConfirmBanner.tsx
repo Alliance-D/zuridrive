@@ -22,6 +22,8 @@ interface OwnerConfirmBannerProps {
   startDate: string
   endDate: string
   totalAmount: number
+  /** When the booking confirms itself: payment confirmed + 2 hours. */
+  deadline: string
 }
 
 export function OwnerConfirmBanner({
@@ -31,6 +33,7 @@ export function OwnerConfirmBanner({
   startDate,
   endDate,
   totalAmount,
+  deadline,
 }: OwnerConfirmBannerProps) {
   const t = useTranslations('trip')
   const tc = useTranslations('common')
@@ -41,14 +44,14 @@ export function OwnerConfirmBanner({
   const [rejectReason, setRejectReason] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  // 2-hour countdown from page load (approximate — real cutoff is tracked server-side)
-  const [secondsLeft, setSecondsLeft] = useState(2 * 60 * 60)
+  // Counts down to the real cutoff, the one the auto-confirm job applies.
+  const left = () => Math.max(0, Math.floor((new Date(deadline).getTime() - Date.now()) / 1000))
+  const [secondsLeft, setSecondsLeft] = useState(left)
   useEffect(() => {
-    const interval = setInterval(() => {
-      setSecondsLeft((s) => Math.max(0, s - 1))
-    }, 1000)
+    const interval = setInterval(() => setSecondsLeft(left()), 1000)
     return () => clearInterval(interval)
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deadline])
 
   const hours = Math.floor(secondsLeft / 3600)
   const minutes = Math.floor((secondsLeft % 3600) / 60)
@@ -103,16 +106,16 @@ export function OwnerConfirmBanner({
     <motion.div
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="sticky top-0 z-50 bg-white border-b-2 border-accent shadow-md"
+      className="mx-auto mb-5 max-w-6xl rounded-[1.25rem] border-2 border-accent bg-white"
     >
-      <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+      <div className="px-5 py-4 space-y-3">
         {/* Header row */}
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <p className="font-bold text-stone-900">
+            <p className="font-bold text-ink">
               {t('newBookingRequest', { reference: bookingRef })}
             </p>
-            <p className="text-sm text-stone-600">
+            <p className="text-sm text-ink-soft">
               {clientName} · {formatDate(startDate)} → {formatDate(endDate)} · {formatMoney(totalAmount)}
             </p>
           </div>
@@ -129,7 +132,7 @@ export function OwnerConfirmBanner({
           </div>
         </div>
 
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-ink-soft">
           {t('autoConfirmNote')}
         </p>
 
@@ -165,7 +168,7 @@ export function OwnerConfirmBanner({
               className="overflow-hidden space-y-3"
             >
               <div>
-                <label htmlFor="ownerconfirmbanner-field-1" className="block text-sm font-medium text-stone-700 mb-1.5">
+                <label htmlFor="ownerconfirmbanner-field-1" className="block text-sm font-medium text-ink-muted mb-1.5">
                   {t('reasonForDeclining')}
                 </label>
                 <textarea id="ownerconfirmbanner-field-1"
@@ -173,7 +176,7 @@ export function OwnerConfirmBanner({
                   onChange={(e) => setRejectReason(e.target.value)}
                   placeholder={t('declinePlaceholder')}
                   rows={2}
-                  className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm text-stone-900 resize-none focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400"
+                  className="w-full px-3 py-2.5 rounded-xl border border-sand-dark text-sm text-ink resize-none focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400"
                 />
               </div>
               <div className="flex gap-3">
@@ -186,7 +189,7 @@ export function OwnerConfirmBanner({
                 </button>
                 <button
                   onClick={() => { setShowRejectForm(false); setError(null) }}
-                  className="px-4 py-2.5 rounded-xl border border-stone-300 text-stone-600 text-sm hover:border-stone-400 transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-sand-darker text-ink-soft text-sm hover:border-ink-soft transition-colors"
                 >
                   {tc('cancel')}
                 </button>

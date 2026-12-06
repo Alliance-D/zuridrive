@@ -49,7 +49,7 @@ export default async function OwnerProfilePage({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-ink">{t("profile")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("profile")}</h1>
         <p className="text-sm text-ink-soft">{t("profileSub")}</p>
       </div>
 
@@ -117,7 +117,7 @@ function MiniStat({
   label: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-3 text-center shadow-sm">
+    <div className="border border-sand-dark rounded-[1.25rem] bg-white p-3 text-center">
       <Icon className="mx-auto mb-1.5 h-4 w-4 text-brand" />
       <p className="text-lg font-bold text-ink">{value}</p>
       <p className="text-[11px] text-ink-soft">{label}</p>

@@ -11,6 +11,7 @@ import { notFound } from 'next/navigation'
 import { ownerDisplayName } from '@/lib/owner-identity'
 import { db } from '@/lib/db'
 import { ConfirmationScreen } from '@/components/booking/ConfirmationScreen'
+import Navbar from '@/components/navbar'
 
 interface Props {
   params: { carId: string }
@@ -71,7 +72,8 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
       year: booking.car.year,
       coverPhotoUrl: booking.car.photos[0]?.url ?? null,
       ownerName: ownerDisplayName(booking.car.owner, 'Owner'),
-      ownerPhone: booking.car.owner.user.phone ?? '',
+      // Not shared until the owner accepts (lib/booking/contact.ts).
+      ownerPhone: '',
     },
     client: {
       name: booking.client.name ?? '',
@@ -85,5 +87,10 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
       'To be confirmed',
   }
 
-  return <ConfirmationScreen booking={bookingData} />
+  return (
+    <div className="min-h-screen bg-bone">
+      <Navbar />
+      <ConfirmationScreen booking={bookingData} />
+    </div>
+  )
 }

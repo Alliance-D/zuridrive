@@ -45,11 +45,11 @@ export function ConditionPhotoGrid({ photos, deleteAt }: ConditionPhotoGridProps
   const isLocked = deleteAt === null && photos.length > 0 // null = locked by dispute
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-stone-100 overflow-hidden">
-      <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+    <div className="bg-white rounded-[1.25rem] border border-sand-dark overflow-hidden">
+      <div className="px-5 py-4 border-b border-sand-dark flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Camera size={15} className="text-stone-400" />
-          <p className="text-sm font-semibold text-stone-700">{t('conditionPhotos')}</p>
+          <Camera size={15} className="text-ink-soft" />
+          <p className="text-sm font-semibold text-ink-muted">{t('conditionPhotos')}</p>
         </div>
 
         {/* Deletion status */}
@@ -62,7 +62,7 @@ export function ConditionPhotoGrid({ photos, deleteAt }: ConditionPhotoGridProps
           <div className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${
             isDeletingSoon
               ? 'text-red-600 bg-red-50 border-red-200'
-              : 'text-stone-500 bg-stone-50 border-stone-200'
+              : 'text-ink-soft bg-bone border-sand-dark'
           }`}>
             <Clock size={11} />
             {daysUntilDeletion === 0
@@ -76,7 +76,7 @@ export function ConditionPhotoGrid({ photos, deleteAt }: ConditionPhotoGridProps
         {/* Pre-trip photos */}
         {prePhotos.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-3">
+            <p className="text-xs font-semibold text-ink-soft uppercase tracking-wider mb-3">
               {t('beforeTrip', { count: prePhotos.length })}
             </p>
             <PhotoGrid photos={prePhotos} onZoom={setLightboxUrl} />
@@ -86,7 +86,7 @@ export function ConditionPhotoGrid({ photos, deleteAt }: ConditionPhotoGridProps
         {/* Post-trip photos */}
         {postPhotos.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-3">
+            <p className="text-xs font-semibold text-ink-soft uppercase tracking-wider mb-3">
               {t('afterTrip', { count: postPhotos.length })}
             </p>
             <PhotoGrid photos={postPhotos} onZoom={setLightboxUrl} />
@@ -96,10 +96,10 @@ export function ConditionPhotoGrid({ photos, deleteAt }: ConditionPhotoGridProps
         {/* No photos state */}
         {photos.length === 0 && (
           <div className="py-6 text-center">
-            <div className="w-12 h-12 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 bg-sand rounded-full flex items-center justify-center mx-auto mb-3">
               <Camera size={20} className="text-stone-300" />
             </div>
-            <p className="text-sm text-stone-400">{t('noConditionPhotos')}</p>
+            <p className="text-sm text-ink-soft">{t('noConditionPhotos')}</p>
           </div>
         )}
 
@@ -157,7 +157,7 @@ function PhotoGrid({
         <button
           key={photo.id}
           onClick={() => onZoom(photo.url)}
-          className="relative aspect-square rounded-lg overflow-hidden bg-stone-100 group"
+          className="relative aspect-square rounded-lg overflow-hidden bg-sand group"
         >
           <Image
             loader={cloudinaryLoader}

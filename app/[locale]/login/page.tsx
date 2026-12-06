@@ -9,6 +9,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
+import AuthShell from "@/components/auth/AuthShell";
 import { Link } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -212,32 +213,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-[100svh] flex-col bg-bone">
-      {/* Top bar */}
-      <div className="flex items-center justify-between p-5">
-        <Link
-          href={ROUTES.home}
-          className="font-display text-[clamp(1.3rem,3vw,1.6rem)] font-semibold tracking-[-0.02em] text-brand no-underline"
-        >
-          Zuri<span className="text-accent-ink">Drive</span>
-        </Link>
-        <Link
-          href={ROUTES.home}
-          className="flex items-center gap-1.5 text-fluid-sm text-ink-soft no-underline"
-        >
-          <ArrowLeft size={14} /> {t("backToHome")}
-        </Link>
-      </div>
-
-      {/* Main card */}
-      <div className="flex flex-1 items-center justify-center p-5">
-        <div className="w-full max-w-[440px] animate-[scaleIn_0.2s_ease] rounded-3xl border border-sand-light bg-white p-[clamp(1.75rem,4vw,2.75rem)] shadow-[var(--shadow-lg)]">
+    <AuthShell photo="/images/photos/rav4-hills.jpg" headline={t("panelTitle")} points={[t("panelPoint1"), t("panelPoint2")]}>
+        <div className="animate-[fadeIn_0.2s_ease]">
           {/* Heading */}
           <div className="mb-6">
-            <h1 className="mb-2 font-display text-fluid-2xl font-normal tracking-[-0.03em] text-ink">
+            <h1 className="mb-2 text-[32px] font-bold leading-10 text-ink">
               {phoneStep === "enterOtp" ? t("enterYourCode") : t("welcomeBack")}
             </h1>
-            <p className="text-fluid-sm text-ink-soft">
+            <p className="text-[15px] text-ink-soft">
               {phoneStep === "enterOtp"
                 ? t("codeSentTo", { phone })
                 : mode === "phone"
@@ -316,7 +299,7 @@ export default function LoginPage() {
                   <button
                     onClick={handleSendOtp}
                     disabled={isLoading || phone.length < 9}
-                    className="mt-3 w-full bg-none text-fluid-sm text-ink-soft underline"
+                    className="mt-4 w-full bg-none text-sm font-semibold text-brand hover:underline"
                   >
                     {t("forgotOneTimeCode")}
                   </button>
@@ -335,7 +318,7 @@ export default function LoginPage() {
                   <input id="login-code"
                     type="text"
                     inputMode="numeric"
-                    className="input text-fluid-xl text-center font-mono tracking-[0.3em]"
+                    className="input text-2xl text-center font-bold tracking-[0.3em]"
                     placeholder={t("sixDigitCodePlaceholder")}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -423,7 +406,7 @@ export default function LoginPage() {
           )}
 
           {/* Toggle mode */}
-          <div className="mt-5 border-t border-sand-light pt-5 text-center">
+          <div className="mt-6 border-t border-sand-dark pt-5 text-center">
             <button
               onClick={() => { setMode(mode === "phone" ? "email" : "phone"); setError(null); setPhoneStep("enterPhone"); }}
               className="mx-auto flex cursor-pointer items-center gap-1.5 border-none bg-none font-sans text-fluid-sm font-semibold text-brand"
@@ -440,7 +423,6 @@ export default function LoginPage() {
             </Link>
           </p>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

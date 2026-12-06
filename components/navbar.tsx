@@ -2,13 +2,12 @@
 
 // =============================================================================
 // ZuriDrive — Navigation Bar
-// - Transparent over hero sections, becomes solid on scroll
 // - Shows role-appropriate links based on session
 // - Mobile: hamburger menu with slide-in drawer
 // - Always visible — position: fixed
 // =============================================================================
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import LanguageSwitcher from "@/components/i18n/LanguageSwitcher";
 import { Link } from "@/i18n/navigation";
@@ -16,41 +15,17 @@ import { useSession, signOut } from "next-auth/react";
 import { usePathname } from "@/i18n/navigation";
 import { Menu, X, ChevronDown, Car, User, LogOut, LayoutDashboard } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
-
-// Pages whose hero is DARK enough for white nav text to be legible on it.
-//
-// This is not "pages with a hero" — it is specifically pages with a dark one.
-// /how-it-works and /become-an-owner were listed here, but their heroes use
-// --color-surface (a light cream), so the nav rendered white text on an almost
-// white background and the links were effectively invisible until you scrolled.
-//
-// Only the home page has a full-bleed dark hero: --color-primary-dark behind a
-// car photograph. Anything added here must be checked the same way.
-const DARK_HERO_PAGES = ["/"];
+import Logo from "@/components/brand/Logo";
 
 export default function Navbar() {
   const t = useTranslations("nav");
   const { data: session, status } = useSession();
   const pathname = usePathname();
 
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-  // Determine if this page has a hero (nav starts transparent)
-  const isHeroPage = DARK_HERO_PAGES.includes(pathname);
-
-  // Track scroll position to switch nav style
-  const handleScroll = useCallback(() => {
-    setIsScrolled(window.scrollY > 40);
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [handleScroll]);
-
-  // Close mobile menu on route change
+  // Close menus on route change
   useEffect(() => {
     setIsMobileOpen(false);
     setIsUserMenuOpen(false);
@@ -64,93 +39,46 @@ export default function Navbar() {
     return () => document.removeEventListener("click", handler);
   }, [isUserMenuOpen]);
 
-  const isTransparent = isHeroPage && !isScrolled && !isMobileOpen;
-
   return (
     <>
-      <nav
-        className={`nav ${isTransparent ? "nav-transparent" : "nav-solid"}`}
-        style={{ zIndex: "var(--z-sticky)" }}
-      >
-        {/* .container sets its own max-width and padding in globals.css, which
-            is fine here — only the height/flex behaviour is added. */}
-        <div className="container flex h-[var(--nav-height)] items-center justify-between">
-
-          {/* ---------------------------------------------------------------- */}
-          {/* LOGO                                                              */}
-          {/* ---------------------------------------------------------------- */}
-          <Link href={ROUTES.home} className="flex items-center gap-2 no-underline">
-            {/* Wordmark — uses display font for the premium feel. The colour
-                flips with the transparent/solid variant, so it is conditional. */}
-            <span
-              className={`font-display text-[clamp(1.4rem,3vw,1.75rem)] font-semibold leading-[1.15] tracking-[-0.02em] transition-colors ${
-                isTransparent ? "text-white" : "text-brand"
-              }`}
-            >
-              Zuri
-              {/* The gold has to flip with the variant too. Over the dark hero
-                  it reads at better than 7:1; on the solid light bar it was
-                  managing 2.2:1, which is a decorative contrast, not a
-                  readable one — and this is the product's name. */}
-              <span className={isTransparent ? "text-accent" : "text-accent-ink"}>
-                Drive
-              </span>
-            </span>
+      {/* Always the white bar from the design. The old transparent-over-hero
+          variant is gone: the new home page opens on the light page colour. */}
+      <nav className="nav nav-solid" style={{ zIndex: "var(--z-sticky)" }}>
+        <div className="container flex h-[var(--nav-height)] items-center justify-between gap-6">
+          <Link href={ROUTES.home} className="no-underline" aria-label="ZuriDrive">
+            <Logo />
           </Link>
 
-          {/* ---------------------------------------------------------------- */}
-          {/* DESKTOP NAV LINKS                                                */}
-          {/* ---------------------------------------------------------------- */}
-          <div className="hide-mobile flex items-center gap-6">
-            {/* The logo links home too, but that is a convention people who
-                build sites know and people who use them often do not. */}
-            <NavLink href={ROUTES.home} transparent={isTransparent}>
-              {t("home")}
-            </NavLink>
-            <NavLink href={ROUTES.cars} transparent={isTransparent}>
-              {t("browseCars")}
-            </NavLink>
-            <NavLink href={ROUTES.howItWorks} transparent={isTransparent}>
-              {t("howItWorks")}
-            </NavLink>
-            <NavLink href={ROUTES.becomeAnOwner} transparent={isTransparent}>
-              {t("listYourCar")}
-            </NavLink>
+          <div className="hide-mobile flex items-center gap-8">
+            <NavLink href={ROUTES.cars}>{t("browseCars")}</NavLink>
+            <NavLink href={ROUTES.howItWorks}>{t("howItWorks")}</NavLink>
+            <NavLink href={ROUTES.becomeAnOwner}>{t("listYourCar")}</NavLink>
+            <NavLink href="/help">{t("help")}</NavLink>
           </div>
 
-          {/* ---------------------------------------------------------------- */}
-          {/* DESKTOP AUTH / USER MENU                                         */}
-          {/* ---------------------------------------------------------------- */}
           <div className="hide-mobile flex items-center gap-3">
-            {/* Permanent way to change language, for anyone who dismissed the
-                prompt or changed their mind later. */}
-            <LanguageSwitcher dark={isTransparent} />
+            <LanguageSwitcher />
             {status === "loading" ? (
-              // Skeleton while session loads
-              <div className="skeleton h-9 w-[120px] rounded-full" />
+              <div className="skeleton h-11 w-[200px] rounded-full" />
             ) : session ? (
-              // Logged in — user menu dropdown
               <div className="relative">
                 <button
                   onClick={(e) => { e.stopPropagation(); setIsUserMenuOpen(!isUserMenuOpen); }}
-                  className={`flex cursor-pointer items-center gap-2 rounded-full border-[1.5px] px-4 py-2 font-sans text-fluid-sm font-medium transition-all ${
-                    isTransparent
-                      ? "border-white/30 bg-white/[0.12] text-white backdrop-blur-[8px]"
-                      : "border-sand-edge bg-sand text-ink"
-                  }`}
+                  aria-expanded={isUserMenuOpen}
+                  className="flex h-11 cursor-pointer items-center gap-2 rounded-full border border-sand-darker bg-white pl-1.5 pr-4 text-[15px] font-semibold text-ink transition-colors hover:bg-sand"
                 >
-                  <User size={15} />
-                  <span>{session.user.name?.split(" ")[0] ?? "Account"}</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
+                    {(session.user.name ?? "?").trim().charAt(0).toUpperCase()}
+                  </span>
+                  <span>{session.user.name?.split(" ")[0] ?? t("account")}</span>
                   <ChevronDown
-                    size={13}
+                    size={14}
                     className={`transition-transform ${isUserMenuOpen ? "rotate-180" : "rotate-0"}`}
                   />
                 </button>
 
-                {/* Dropdown */}
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 top-[calc(100%_+_8px)] w-[220px] origin-top-right animate-[scaleIn_0.15s_ease_forwards] overflow-hidden rounded-3xl border border-sand-light bg-white shadow-[var(--shadow-lg)]">
-                    {/* Dashboard link — role-appropriate */}
+                  <div className="absolute right-0 top-[calc(100%_+_8px)] w-[220px] origin-top-right animate-[scaleIn_0.15s_ease_forwards] overflow-hidden rounded-2xl border border-sand-dark bg-white py-1 shadow-[var(--shadow-lg)]">
                     <DropdownItem
                       href={getDashboardPath(session.user.role)}
                       icon={<LayoutDashboard size={15} />}
@@ -168,13 +96,10 @@ export default function Navbar() {
                       icon={<User size={15} />}
                       label={t("profile")}
                     />
-                    <div className="my-1 h-px bg-sand-light" />
-                    {/* Hover was done imperatively with onMouseEnter/onMouseLeave
-                        writing to element.style. A hover: utility does the same
-                        thing declaratively, and does not fight the cascade. */}
+                    <div className="my-1 h-px bg-sand-dark" />
                     <button
                       onClick={() => signOut({ callbackUrl: "/" })}
-                      className="flex w-full cursor-pointer items-center gap-2.5 border-none bg-none px-4 py-2.5 text-left font-sans text-fluid-sm text-danger-error transition-colors hover:bg-danger-bg"
+                      className="flex w-full cursor-pointer items-center gap-2.5 border-none bg-none px-4 py-2.5 text-left font-sans text-sm text-danger-error transition-colors hover:bg-danger-bg"
                     >
                       <LogOut size={15} />
                       {t("signOut")}
@@ -183,51 +108,43 @@ export default function Navbar() {
                 )}
               </div>
             ) : (
-              // Not logged in
               <>
-                <Link
-                  href={ROUTES.login}
-                  className={`rounded-full border px-4 py-2 text-fluid-sm font-medium no-underline transition-all ${
-                    isTransparent
-                      ? "border-white/35 text-white/90 hover:bg-white/10"
-                      : "border-sand-darker text-ink hover:bg-sand"
-                  }`}
-                >
+                <Link href={ROUTES.login} className="btn btn-secondary no-underline">
                   {t("signIn")}
+                </Link>
+                <Link href={ROUTES.becomeAnOwner} className="btn btn-primary no-underline">
+                  {t("listYourCar")}
                 </Link>
               </>
             )}
           </div>
 
-          {/* ---------------------------------------------------------------- */}
-          {/* MOBILE HAMBURGER                                                 */}
-          {/* ---------------------------------------------------------------- */}
           <button
             onClick={() => setIsMobileOpen(!isMobileOpen)}
             aria-label={t("toggleMenu")}
-            className={`hide-desktop cursor-pointer border-none bg-none p-2 ${
-              isTransparent ? "text-white" : "text-ink"
-            }`}
+            aria-expanded={isMobileOpen}
+            className="hide-desktop cursor-pointer border-none bg-none p-2 text-ink"
           >
             {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
       </nav>
 
-      {/* -------------------------------------------------------------------- */}
-      {/* MOBILE DRAWER                                                         */}
-      {/* -------------------------------------------------------------------- */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 top-[var(--nav-height)] flex animate-[slideUp_0.25s_ease_forwards] flex-col gap-2 overflow-y-auto bg-bone px-5 py-6"
+          className="fixed inset-0 top-[var(--nav-height)] flex animate-[slideUp_0.25s_ease_forwards] flex-col gap-1 overflow-y-auto bg-white px-5 py-6"
           style={{ zIndex: "calc(var(--z-sticky) - 1)" }}
         >
-          <MobileNavLink href={ROUTES.home}>{t("home")}</MobileNavLink>
           <MobileNavLink href={ROUTES.cars}>{t("browseCars")}</MobileNavLink>
           <MobileNavLink href={ROUTES.howItWorks}>{t("howItWorks")}</MobileNavLink>
           <MobileNavLink href={ROUTES.becomeAnOwner}>{t("listYourCar")}</MobileNavLink>
+          <MobileNavLink href="/help">{t("help")}</MobileNavLink>
 
-          <div className="my-4 h-px bg-sand-edge" />
+          <div className="px-4 py-2">
+            <LanguageSwitcher />
+          </div>
+
+          <div className="my-3 h-px bg-sand-dark" />
 
           {session ? (
             <>
@@ -239,20 +156,18 @@ export default function Navbar() {
               )}
               <button
                 onClick={() => signOut({ callbackUrl: "/" })}
-                className="cursor-pointer rounded-2xl border-none bg-none p-4 text-left font-sans text-fluid-lg font-medium text-danger-error"
+                className="cursor-pointer rounded-2xl border-none bg-none p-4 text-left font-sans text-lg font-semibold text-danger-error"
               >
                 {t("signOut")}
               </button>
             </>
           ) : (
-            <div className="mt-4 flex flex-col gap-3">
-              {/* "List your car" used to sit here as well as in the links
-                  above — the same label twice, and pointing somewhere else
-                  (/signup/owner rather than /list-your-car). The link above is
-                  the one that survives, so Sign In is now the only button and
-                  takes the primary style. */}
-              <Link href={ROUTES.login} className="btn btn-primary btn-lg">
+            <div className="mt-2 flex flex-col gap-3">
+              <Link href={ROUTES.login} className="btn btn-secondary btn-lg">
                 {t("signIn")}
+              </Link>
+              <Link href={ROUTES.becomeAnOwner} className="btn btn-primary btn-lg">
+                {t("listYourCar")}
               </Link>
             </div>
           )}
@@ -266,23 +181,16 @@ export default function Navbar() {
 // SUB-COMPONENTS
 // --------------------------------------------------------------------------
 
-function NavLink({
-  href, children, transparent,
-}: { href: string; children: React.ReactNode; transparent: boolean }) {
+function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const pathname = usePathname();
-  const isActive = pathname === href;
+  const isActive = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
 
   return (
     <Link
       href={href}
-      className={`border-b-[1.5px] py-1 text-fluid-sm font-medium tracking-[0.01em] no-underline transition-all ${
-        transparent ? "text-white/85" : isActive ? "text-brand" : "text-ink"
-      } ${
-        isActive
-          ? transparent
-            ? "border-white/60"
-            : "border-brand"
-          : "border-transparent"
+      aria-current={isActive ? "page" : undefined}
+      className={`text-[15px] font-semibold leading-5 no-underline transition-colors hover:text-brand ${
+        isActive ? "text-brand" : "text-ink"
       }`}
     >
       {children}
@@ -294,7 +202,7 @@ function MobileNavLink({ href, children }: { href: string; children: React.React
   return (
     <Link
       href={href}
-      className="block rounded-2xl p-4 font-sans text-fluid-lg font-medium text-ink no-underline transition-colors hover:bg-sand"
+      className="block rounded-2xl p-4 font-sans text-lg font-semibold text-ink no-underline transition-colors hover:bg-sand"
     >
       {children}
     </Link>
@@ -307,7 +215,7 @@ function DropdownItem({
   return (
     <Link
       href={href}
-      className="flex items-center gap-2.5 px-4 py-2.5 text-fluid-sm text-ink no-underline transition-colors hover:bg-sand"
+      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-ink no-underline transition-colors hover:bg-sand"
     >
       <span className="text-ink-soft">{icon}</span>
       {label}

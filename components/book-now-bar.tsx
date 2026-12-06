@@ -26,10 +26,10 @@ export function BookNowBar({ carId, startingPrice }: BookNowBarProps) {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 md:hidden bg-white border-t border-gray-200 shadow-lg p-4">
+    <div className="fixed bottom-0 left-0 right-0 md:hidden bg-white border-t border-sand-dark shadow-lg p-4">
       <div className="flex gap-2">
         <div className="flex-1">
-          <div className="text-sm text-gray-600">{t("pricePerDayLabel")}</div>
+          <div className="text-sm text-ink-soft">{t("pricePerDayLabel")}</div>
           <div className="text-2xl font-bold text-blue-600">
             {startingPrice != null ? formatMoney(startingPrice) : "—"}
           </div>

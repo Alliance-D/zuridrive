@@ -51,7 +51,7 @@ export default async function ClientNotificationsPage({
   return (
     <DashboardLayout notificationCount={unreadCount}>
       <div className="mb-4">
-        <h1 className="text-xl font-bold text-ink">{t("notifications")}</h1>
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("notifications")}</h1>
         <p className="text-sm text-ink-soft">
           {t("notificationsSub")}
         </p>
