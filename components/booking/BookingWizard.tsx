@@ -17,7 +17,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useTranslations, useLocale } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Link } from "@/i18n/navigation";
 import { paymentsEnabledClient } from '@/lib/deposit-copy'
 import Image from "next/image";
@@ -29,7 +29,8 @@ import { formatMoney } from '@/lib/currency'
 import { ROUTES } from '@/lib/routes'
 import { calculateBookingPrice, calcDurationDays, rentalTypeForDays } from '@/lib/booking/pricing'
 import { noticeMet } from '@/lib/booking/notice'
-import { EVERY_DAY, WEEK_ORDER, isOpenWeekday, firstClosedDay, weekdayOfKey, weekdayName } from '@/lib/booking/weekdays'
+import { EVERY_DAY, WEEK_ORDER, isOpenWeekday, firstClosedDay, weekdayOfKey } from '@/lib/booking/weekdays'
+import { useDayNames } from '@/lib/booking/use-day-names'
 import Logo from '@/components/brand/Logo'
 import { StepIndicator } from './StepIndicator'
 import { RateTiers } from './RateTiers'
@@ -156,7 +157,7 @@ export function BookingWizard({
   prefill,
 }: BookingWizardProps) {
   const t = useTranslations('booking')
-  const locale = useLocale()
+  const dayNames = useDayNames()
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -236,12 +237,12 @@ export function BookingWizard({
   // Dates the car can't be out on: a weekday the owner doesn't rent, or a day
   // that is booked or blocked. Checked here so the renter hears it straight
   // away; the booking endpoint checks the same thing again.
-  const openDayNames = WEEK_ORDER.filter((d) => isOpenWeekday(openWeekdays, d)).map((d) => weekdayName(d, locale))
+  const openDayNames = WEEK_ORDER.filter((d) => isOpenWeekday(openWeekdays, d)).map((d) => dayNames.weekday(d))
   const dateConflict = (() => {
     if (!form.startDate || !form.endDate || form.endDate <= form.startDate) return null
     if (!noticeMet(form.startDate, noticeHours)) return t('datesNoticeTooShort', { count: noticeHours })
     const closed = firstClosedDay(openWeekdays, form.startDate, form.endDate)
-    if (closed) return t('datesClosedDay', { day: weekdayName(weekdayOfKey(closed), locale), days: openDayNames.join(', ') })
+    if (closed) return t('datesClosedDay', { day: dayNames.weekday(weekdayOfKey(closed)), days: openDayNames.join(', ') })
     const s = form.startDate, e = form.endDate
     if (blockedDates.some((b) => b.start <= e && b.end >= s)) return t('datesUnavailable')
     return null

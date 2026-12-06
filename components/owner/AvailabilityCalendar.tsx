@@ -14,12 +14,13 @@
  */
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import {
   EVERY_DAY, WEEKENDS, WEEKDAYS_ONLY, WEEK_ORDER,
-  dayKey, isOpenWeekday, weekdayName, weekdayOfKey,
+  dayKey, isOpenWeekday, weekdayOfKey,
 } from "@/lib/booking/weekdays";
+import { useDayNames } from "@/lib/booking/use-day-names";
 import { NOTICE_OPTIONS } from "@/lib/booking/notice";
 
 // ── Weekday picker ──────────────────────────────────────────────────────────
@@ -34,7 +35,7 @@ export function WeekdayPicker({
   disabled?: boolean;
 }) {
   const t = useTranslations("calendar");
-  const locale = useLocale();
+  const names = useDayNames();
   const presets = [
     { mask: EVERY_DAY, label: t("everyDay") },
     { mask: WEEKENDS, label: t("weekendsOnly") },
@@ -60,7 +61,7 @@ export function WeekdayPicker({
                 on ? "border-brand bg-brand text-white" : "border-sand-dark bg-white text-ink-soft hover:border-sand-darker"
               }`}
             >
-              {weekdayName(d, locale, "short")}
+              {names.weekday(d, "short")}
             </button>
           );
         })}
@@ -107,7 +108,7 @@ export function AvailabilityCalendar({
   large?: boolean;
 }) {
   const t = useTranslations("calendar");
-  const locale = useLocale();
+  const names = useDayNames();
   const today = dayKey(new Date());
   const [month, setMonth] = useState(today.slice(0, 7)); // "2026-12"
   const [busy, setBusy] = useState<string | null>(null);
@@ -124,9 +125,7 @@ export function AvailabilityCalendar({
     setMonth(d.toISOString().slice(0, 7));
   };
   const canGoBack = month > today.slice(0, 7);
-  const monthName = new Intl.DateTimeFormat(locale === "rw" ? "rw-RW" : "en-GB", {
-    month: "long", year: "numeric", timeZone: "UTC",
-  }).format(new Date(Date.UTC(y, m - 1, 1)));
+  const monthName = names.monthYear(m - 1, y);
 
   async function toggle(day: string, block: boolean) {
     setBusy(day);
@@ -157,7 +156,7 @@ export function AvailabilityCalendar({
       <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
         {WEEK_ORDER.map((d) => (
           <div key={d} className="pb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
-            {weekdayName(d, locale, "short")}
+            {names.weekday(d, "short")}
           </div>
         ))}
         {Array.from({ length: lead }, (_, i) => <div key={`lead-${i}`} />)}

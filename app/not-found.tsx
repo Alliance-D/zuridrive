@@ -16,7 +16,8 @@
  * depend on providers that only exist inside the [locale] tree.
  */
 
-import { Link } from "@/i18n/navigation";
+// A plain link: the language-aware one needs the intl provider, which this page sits outside.
+import Link from "next/link";
 
 export const metadata = {
   title: "Page not found — ZuriDrive",

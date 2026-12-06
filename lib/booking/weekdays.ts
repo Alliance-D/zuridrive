@@ -62,14 +62,3 @@ export function firstClosedDay(mask: number, start: Date, end: Date): string | n
   if ((mask & EVERY_DAY) === EVERY_DAY) return null
   return tripDayKeys(start, end).find((k) => !isOpenWeekday(mask, weekdayOfKey(k))) ?? null
 }
-
-/** "Saturday" in the reader's language, from a getDay() number. */
-export function weekdayName(weekday: number, locale: string, style: 'long' | 'short' = 'long'): string {
-  // 4 Jan 2026 was a Sunday, so 4 + weekday lands on the right day.
-  const d = new Date(Date.UTC(2026, 0, 4 + weekday, 12))
-  try {
-    return new Intl.DateTimeFormat(locale === 'rw' ? 'rw-RW' : 'en-GB', { weekday: style, timeZone: 'UTC' }).format(d)
-  } catch {
-    return new Intl.DateTimeFormat('en-GB', { weekday: style, timeZone: 'UTC' }).format(d)
-  }
-}

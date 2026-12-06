@@ -267,7 +267,9 @@
     "datesUnavailable": "This car isn't available for some of these dates. Please try other dates.",
     "openDaysOnly": "The owner rents this car on {days} only.",
     "noticeNeeded": "The owner needs {count, plural, =1 {# hour} other {# hours}} notice before pickup.",
-    "datesNoticeTooShort": "That pickup is too soon. The owner needs {count, plural, =1 {# hour} other {# hours}} notice, so please choose a later day."
+    "datesNoticeTooShort": "That pickup is too soon. The owner needs {count, plural, =1 {# hour} other {# hours}} notice, so please choose a later day.",
+    "driverRate": "{rate}/day surcharge",
+    "driverRateTotal": "{rate}/day surcharge · {total} total"
   },
   "deposit": {
     "labelPlatform": "Refundable deposit, paid to the owner",
@@ -3005,5 +3007,34 @@
     "noticeNone": "No notice needed",
     "noticeHours": "{count, plural, =1 {# hour} other {# hours}}",
     "noticeDays": "{count, plural, =1 {# day} other {# days}}"
+  },
+  "days": {
+    "sunday": "Sunday",
+    "monday": "Monday",
+    "tuesday": "Tuesday",
+    "wednesday": "Wednesday",
+    "thursday": "Thursday",
+    "friday": "Friday",
+    "saturday": "Saturday",
+    "sun": "Sun",
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat",
+    "january": "January",
+    "february": "February",
+    "march": "March",
+    "april": "April",
+    "may": "May",
+    "june": "June",
+    "july": "July",
+    "august": "August",
+    "september": "September",
+    "october": "October",
+    "november": "November",
+    "december": "December",
+    "monthYear": "{month} {year}"
   }
 }

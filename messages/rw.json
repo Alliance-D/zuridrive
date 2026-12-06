@@ -267,7 +267,9 @@
     "datesUnavailable": "Iyi modoka ntiboneka kuri zimwe muri izi tariki. Gerageza izindi tariki.",
     "openDaysOnly": "Nyirayo akodesha iyi modoka gusa: {days}.",
     "noticeNeeded": "Nyirayo akeneye kumenyeshwa {count, plural, =1 {isaha #} other {amasaha #}} mbere yo gufata imodoka.",
-    "datesNoticeTooShort": "Icyo gihe cyo gufata imodoka kiri hafi cyane. Nyirayo akeneye kumenyeshwa {count, plural, =1 {isaha #} other {amasaha #}} mbere, hitamo undi munsi."
+    "datesNoticeTooShort": "Icyo gihe cyo gufata imodoka kiri hafi cyane. Nyirayo akeneye kumenyeshwa {count, plural, =1 {isaha #} other {amasaha #}} mbere, hitamo undi munsi.",
+    "driverRate": "{rate}/umunsi y'inyongera",
+    "driverRateTotal": "{rate}/umunsi y'inyongera · {total} yose hamwe"
   },
   "deposit": {
     "labelPlatform": "Ingwate isubizwa, ihabwa nyir'imodoka",
@@ -3005,5 +3007,34 @@
     "noticeNone": "Nta gihe gikenewe",
     "noticeHours": "{count, plural, =1 {isaha #} other {amasaha #}}",
     "noticeDays": "{count, plural, =1 {umunsi #} other {iminsi #}}"
+  },
+  "days": {
+    "sunday": "Ku cyumweru",
+    "monday": "Kuwa mbere",
+    "tuesday": "Kuwa kabiri",
+    "wednesday": "Kuwa gatatu",
+    "thursday": "Kuwa kane",
+    "friday": "Kuwa gatanu",
+    "saturday": "Kuwa gatandatu",
+    "sun": "Cyu",
+    "mon": "Mbe",
+    "tue": "Kab",
+    "wed": "Gtu",
+    "thu": "Kan",
+    "fri": "Gnu",
+    "sat": "Gnd",
+    "january": "Mutarama",
+    "february": "Gashyantare",
+    "march": "Werurwe",
+    "april": "Mata",
+    "may": "Gicurasi",
+    "june": "Kamena",
+    "july": "Nyakanga",
+    "august": "Kanama",
+    "september": "Nzeri",
+    "october": "Ukwakira",
+    "november": "Ugushyingo",
+    "december": "Ukuboza",
+    "monthYear": "{month} {year}"
   }
 }

@@ -43,8 +43,9 @@ export function DriverToggle({ enabled, onChange, surchargePerDay, durationDays 
               {t("includeDriver")}
             </p>
             <p className="text-xs text-ink-soft">
-              {formatMoney(surchargePerDay)}/day surcharge
-              {totalSurcharge ? ` · ${formatMoney(totalSurcharge)} total` : ''}
+              {totalSurcharge
+                ? t("driverRateTotal", { rate: formatMoney(surchargePerDay), total: formatMoney(totalSurcharge) })
+                : t("driverRate", { rate: formatMoney(surchargePerDay) })}
             </p>
           </div>
         </div>
