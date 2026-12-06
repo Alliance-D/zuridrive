@@ -20,9 +20,10 @@ import BookNowBar from "@/components/book-now-bar";
 import { prisma } from "@/lib/prisma";
 import { formatMoney } from "@/lib/currency";
 import { perDayRates } from "@/lib/booking/pricing";
+import { EVERY_DAY, WEEKENDS, WEEKDAYS_ONLY, WEEK_ORDER, isOpenWeekday } from "@/lib/booking/weekdays";
 import { ROUTES } from "@/lib/routes";
 import {
-  Star, Users, Fuel, Zap, Settings2, CalendarX,
+  Star, Users, Fuel, Zap, Settings2, CalendarX, CalendarDays,
   MapPin, Clock, Shield, ChevronRight, Car
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -93,6 +94,27 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
   const saving = (perDay: number, daily: number) =>
     daily > 0 && perDay > 0 && perDay < daily ? t("savePct", { pct: Math.round(((daily - perDay) / daily) * 100) }) : null;
   const fuelPolicy = car.fuelPolicy;
+
+  // The owner's limits, said up front so renters know before choosing dates.
+  // Only shown when the owner has set any.
+  const tDays = await getTranslations({ locale: params.locale, namespace: "days" });
+  const dayLong = [
+    tDays("sunday"), tDays("monday"), tDays("tuesday"), tDays("wednesday"),
+    tDays("thursday"), tDays("friday"), tDays("saturday"),
+  ];
+  const limits = [
+    car.availableWeekdays === WEEKENDS
+      ? t("availWeekends")
+      : car.availableWeekdays === WEEKDAYS_ONLY
+        ? t("availWeekdays")
+        : (car.availableWeekdays & EVERY_DAY) !== EVERY_DAY
+          ? t("availDays", {
+              days: WEEK_ORDER.filter((d) => isOpenWeekday(car.availableWeekdays, d)).map((d) => dayLong[d]).join(", "),
+            })
+          : null,
+    car.minNoticeHours > 0 ? t("availNotice", { count: car.minNoticeHours }) : null,
+    (car.minBookingDays ?? 1) > 1 ? t("availMinDays", { count: car.minBookingDays ?? 1 }) : null,
+  ].filter((x): x is string => Boolean(x));
 
   // Calculate average ratings
   const reviews = car.reviews;
@@ -203,6 +225,12 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
             {pricing && rates && (
               <section className="mb-10 border-t border-sand-dark pt-8">
                 <SectionHeading>{t("pricing")}</SectionHeading>
+                {limits.length > 0 && (
+                  <p className="mb-4 flex items-start gap-2 rounded-xl bg-brand-wash px-4 py-3 text-sm font-medium text-brand">
+                    <CalendarDays size={16} className="mt-0.5 shrink-0" aria-hidden />
+                    <span>{limits.join(" · ")}</span>
+                  </p>
+                )}
                 <div className="overflow-hidden rounded-2xl border border-sand-dark bg-white">
                   <table className="w-full border-collapse">
                     <thead>
@@ -337,8 +365,10 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 // Shared cell classes. These were CSSProperties objects spread into every
 // cell, which is why the pricing table had to be migrated as one unit — the
 // constants and their call sites only make sense together.
-const TH = "border-b border-sand-dark px-5 py-3 text-left text-xs font-semibold text-ink-soft";
-const TD = "border-b border-sand-dark px-5 py-3.5 text-sm text-ink";
+const TH = "border-b border-sand-dark px-3 py-3 text-left text-xs font-semibold text-ink-soft sm:px-5";
+const TD = "border-b border-sand-dark px-3 py-3.5 text-sm text-ink sm:px-5";
+/** Lets "RWF 50,000/umunsi" wrap before the slash on a narrow phone. */
+const wrapAtSlash = (s: string) => s.replace("/", "\u200b/");
 
 function PricingRow({
   period, hint, inCity, inCityHint, outside, outsideHint,
@@ -357,11 +387,11 @@ function PricingRow({
         {hint && <span className="mt-0.5 block text-xs text-ink-soft">{hint}</span>}
       </td>
       <td className={TD}>
-        <span className="font-bold">{inCity}</span>
+        <span className="font-bold">{wrapAtSlash(inCity)}</span>
         {inCityHint && <span className="mt-0.5 block text-xs text-brand">{inCityHint}</span>}
       </td>
       <td className={TD}>
-        <span className="font-bold">{outside}</span>
+        <span className="font-bold">{wrapAtSlash(outside)}</span>
         {outsideHint && <span className="mt-0.5 block text-xs text-brand">{outsideHint}</span>}
       </td>
     </tr>

@@ -7,7 +7,7 @@
  */
 
 import { db } from '@/lib/db'
-import { firstClosedDay } from '@/lib/booking/weekdays'
+import { firstClosedDay, dayKey, dayStart, tripDayKeys } from '@/lib/booking/weekdays'
 import { noticeMet } from '@/lib/booking/notice'
 
 /**
@@ -120,30 +120,33 @@ export async function checkCarAvailability(
 }
 
 /**
- * Get all blocked date ranges for a car (for calendar UI rendering).
- * Returns owner blocks + booked ranges merged into a single array.
+ * The Kigali days from today on that a renter can't have the car: each day an
+ * owner has blocked, and each day a booking touches (pickup and return days
+ * included). Returned as plain day keys, deliberately without saying which is
+ * which, so the public calendar never shows another renter's trip or an
+ * owner's private plans.
  */
-export async function getBlockedDates(
-  carId: string,
-): Promise<Array<{ start: Date; end: Date; reason: 'OWNER_BLOCKED' | 'BOOKED' }>> {
-  const now = new Date()
+export async function getUnavailableDays(carId: string): Promise<string[]> {
+  const from = dayStart(dayKey(new Date()))
   const [ownerBlocks, bookings] = await Promise.all([
     db.availabilityBlock.findMany({
-      where: { carId, endDate: { gte: now } },
+      where: { carId, endDate: { gte: from } },
       select: { startDate: true, endDate: true },
     }),
     db.booking.findMany({
       where: {
         carId,
         status: { in: [...OCCUPYING_BOOKING_STATUSES] },
-        endDate: { gte: now },
+        endDate: { gte: from },
       },
       select: { startDate: true, endDate: true },
     }),
   ])
 
-  return [
-    ...ownerBlocks.map((b) => ({ start: b.startDate, end: b.endDate, reason: 'OWNER_BLOCKED' as const })),
-    ...bookings.map((b) => ({ start: b.startDate, end: b.endDate, reason: 'BOOKED' as const })),
-  ]
+  const today = dayKey(new Date())
+  const days = new Set<string>()
+  for (const r of [...ownerBlocks, ...bookings]) {
+    for (const k of tripDayKeys(r.startDate, r.endDate)) if (k >= today) days.add(k)
+  }
+  return [...days].sort()
 }

@@ -134,7 +134,12 @@
     "tierWeek": "7 to 29 days",
     "rateSlashDay": "{amount}/day",
     "tierMonthAnywhere": "30 days or more · anywhere in Rwanda",
-    "savePct": "Save {pct}%"
+    "savePct": "Save {pct}%",
+    "availWeekends": "Rented at weekends only",
+    "availWeekdays": "Rented Monday to Friday only",
+    "availDays": "Rented on {days} only",
+    "availNotice": "Book at least {count, plural, =1 {# hour} other {# hours}} ahead",
+    "availMinDays": "Shortest trip {count, plural, =1 {# day} other {# days}}"
   },
   "booking": {
     "configure": "Configure",
@@ -269,7 +274,17 @@
     "noticeNeeded": "The owner needs {count, plural, =1 {# hour} other {# hours}} notice before pickup.",
     "datesNoticeTooShort": "That pickup is too soon. The owner needs {count, plural, =1 {# hour} other {# hours}} notice, so please choose a later day.",
     "driverRate": "{rate}/day surcharge",
-    "driverRateTotal": "{rate}/day surcharge · {total} total"
+    "driverRateTotal": "{rate}/day surcharge · {total} total",
+    "calTapPickup": "Tap your pickup day.",
+    "calTapReturn": "Now tap your return day.",
+    "calNotChosen": "Not chosen yet",
+    "calClear": "Clear dates",
+    "calLegendTrip": "Your trip",
+    "calLegendUnavailable": "Not available",
+    "calDayUnavailable": "{date}, not available",
+    "calBlockedInRange": "The car isn't available on {date}. Choose a return day before it, or another pickup day.",
+    "calTooShort": "This car is rented for at least {count, plural, =1 {# day} other {# days}}. Choose a later return day.",
+    "calLoading": "Loading availability…"
   },
   "deposit": {
     "labelPlatform": "Refundable deposit, paid to the owner",
@@ -3035,6 +3050,7 @@
     "october": "October",
     "november": "November",
     "december": "December",
-    "monthYear": "{month} {year}"
+    "monthYear": "{month} {year}",
+    "dayMonth": "{weekday} {day} {month}"
   }
 }

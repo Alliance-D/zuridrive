@@ -29,7 +29,7 @@ import { formatMoney } from '@/lib/currency'
 import { ROUTES } from '@/lib/routes'
 import { calculateBookingPrice, calcDurationDays, rentalTypeForDays } from '@/lib/booking/pricing'
 import { noticeMet } from '@/lib/booking/notice'
-import { EVERY_DAY, WEEK_ORDER, isOpenWeekday, firstClosedDay, weekdayOfKey } from '@/lib/booking/weekdays'
+import { EVERY_DAY, WEEK_ORDER, isOpenWeekday, firstClosedDay, weekdayOfKey, tripDayKeys, dayKey, dayNoon } from '@/lib/booking/weekdays'
 import { useDayNames } from '@/lib/booking/use-day-names'
 import Logo from '@/components/brand/Logo'
 import { StepIndicator } from './StepIndicator'
@@ -148,6 +148,13 @@ const STEPS = [
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
+/** A date from the URL as noon Kigali on that day, or null if it isn't a date. */
+function prefillDay(value: string | undefined): Date | null {
+  if (!value) return null
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? null : dayNoon(dayKey(d))
+}
+
 export function BookingWizard({
   car,
   locations,
@@ -164,7 +171,9 @@ export function BookingWizard({
   const [bookingId, setBookingId] = useState<string | null>(null)
   const [paymentId, setPaymentId] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [blockedDates, setBlockedDates] = useState<Array<{ start: Date; end: Date }>>([])
+  // Kigali day keys the car is booked or blocked on (not which).
+  const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set())
+  const [availabilityLoading, setAvailabilityLoading] = useState(true)
   // Days of the week the owner rents the car (bitmask, bit 0 = Sunday).
   const [openWeekdays, setOpenWeekdays] = useState(EVERY_DAY)
   // Hours of notice the owner needs before a pickup.
@@ -173,8 +182,9 @@ export function BookingWizard({
   // Form state
   const [form, setForm] = useState<BookingFormState>({
     tripScope: prefill?.tripScope ?? 'IN_CITY',
-    startDate: prefill?.startDate ? new Date(prefill.startDate) : null,
-    endDate: prefill?.endDate ? new Date(prefill.endDate) : null,
+    // Dates carried over from search, moved to noon Kigali like the calendar's.
+    startDate: prefillDay(prefill?.startDate),
+    endDate: prefillDay(prefill?.endDate),
     withDriver: false,
     locationId: null,
     customLocationText: '',
@@ -192,21 +202,17 @@ export function BookingWizard({
     momoPhone: clientProfile?.phone ?? '',
   })
 
-  // Load blocked dates for calendar
+  // Load the days the car can't be rented, for the calendar
   useEffect(() => {
     fetch(`/api/cars/${car.id}/availability`)
       .then((r) => r.json())
       .then((data) => {
-        setBlockedDates(
-          data.blocked?.map((b: { start: string; end: string }) => ({
-            start: new Date(b.start),
-            end: new Date(b.end),
-          })) ?? [],
-        )
+        if (Array.isArray(data.unavailable)) setUnavailable(new Set<string>(data.unavailable))
         if (typeof data.availableWeekdays === 'number') setOpenWeekdays(data.availableWeekdays)
         if (typeof data.minNoticeHours === 'number') setNoticeHours(data.minNoticeHours)
       })
       .catch(console.error)
+      .finally(() => setAvailabilityLoading(false))
   }, [car.id])
 
   // ─── Live price calculation ─────────────────────────────────────────────────
@@ -243,8 +249,7 @@ export function BookingWizard({
     if (!noticeMet(form.startDate, noticeHours)) return t('datesNoticeTooShort', { count: noticeHours })
     const closed = firstClosedDay(openWeekdays, form.startDate, form.endDate)
     if (closed) return t('datesClosedDay', { day: dayNames.weekday(weekdayOfKey(closed)), days: openDayNames.join(', ') })
-    const s = form.startDate, e = form.endDate
-    if (blockedDates.some((b) => b.start <= e && b.end >= s)) return t('datesUnavailable')
+    if (tripDayKeys(form.startDate, form.endDate).some((k) => unavailable.has(k))) return t('datesUnavailable')
     return null
   })()
 
@@ -478,10 +483,15 @@ export function BookingWizard({
                     <DateRangePicker
                       startDate={form.startDate}
                       endDate={form.endDate}
-                      onStartChange={(d) => update('startDate', d)}
-                      onEndChange={(d) => update('endDate', d)}
-                      blockedDates={blockedDates}
+                      onChange={(start, end) => {
+                        update('startDate', start)
+                        update('endDate', end)
+                      }}
+                      unavailable={unavailable}
+                      openWeekdays={openWeekdays}
+                      noticeHours={noticeHours}
                       minBookingDays={car.minBookingDays ?? 1}
+                      loading={availabilityLoading}
                     />
                     {noticeHours > 0 && !dateConflict && (
                       <p className="mt-3 text-sm text-ink-soft">{t('noticeNeeded', { count: noticeHours })}</p>

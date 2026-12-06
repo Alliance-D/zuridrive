@@ -159,6 +159,36 @@ describe("open weekdays", () => {
     expect(res.status).toBe(400);
   });
 
+  it("tells the renter's calendar which days are unavailable, without saying why", async () => {
+    const owner = await makeOwner();
+    const car = await makeCar(owner.profile.id);
+    const client = await makeClient();
+    const blockedDay = inDays(4);
+    const tripStart = inDays(8);
+    await prisma.availabilityBlock.create({
+      data: { carId: car.id, startDate: at(blockedDay, "00:00"), endDate: at(blockedDay, "23:59") },
+    });
+    await prisma.booking.create({
+      data: {
+        reference: `ZD-AV-${Date.now()}`,
+        carId: car.id, clientId: client.id,
+        rentalType: "PER_DAY", tripScope: "IN_CITY",
+        startDate: at(tripStart, "12:00"), endDate: at(plus(tripStart, 2), "12:00"),
+        totalDays: 2, status: "CONFIRMED",
+        baseRatePerDay: 50_000, baseAmount: 100_000, driverTotal: 0, deliveryFee: 0,
+        subtotal: 100_000, commissionRate: 20, commissionAmount: 20_000, ownerEarnings: 80_000,
+        depositAmount: 0, licenceAttestedAt: new Date(),
+      },
+    });
+
+    const body = await (await GET(req("GET"), { params: { id: car.id } })).json();
+    // Pickup and return days of the booking are both taken.
+    expect(body.unavailable).toEqual([blockedDay, tripStart, plus(tripStart, 1), plus(tripStart, 2)]);
+    // Nothing says which days are someone's trip, or when it starts.
+    expect(body).not.toHaveProperty("blocked");
+    expect(JSON.stringify(body)).not.toMatch(/BOOKED|OWNER_BLOCKED|T\d\d:/);
+  });
+
   it("tells the date picker which weekdays are open", async () => {
     const owner = await makeOwner();
     const car = await makeCar(owner.profile.id);

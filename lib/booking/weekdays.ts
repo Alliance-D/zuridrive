@@ -62,3 +62,16 @@ export function firstClosedDay(mask: number, start: Date, end: Date): string | n
   if ((mask & EVERY_DAY) === EVERY_DAY) return null
   return tripDayKeys(start, end).find((k) => !isOpenWeekday(mask, weekdayOfKey(k))) ?? null
 }
+
+/** The day key n days after (or before, if negative) the given one. */
+export function addDays(key: string, n: number): string {
+  return dayKey(new Date(dayStart(key).getTime() + n * 86_400_000 + 12 * 3_600_000))
+}
+
+/**
+ * Noon in Kigali on that day. The renter's calendar books pickup and return at
+ * noon, which keeps a trip's length a whole number of days.
+ */
+export function dayNoon(key: string): Date {
+  return new Date(dayStart(key).getTime() + 12 * 3_600_000)
+}

@@ -67,3 +67,12 @@ describe("notice", () => {
     expect(noticeMet(new Date("2026-12-12T08:30:00+02:00"), 0, now)).toBe(true);
   });
 });
+
+describe("day arithmetic for the renter's calendar", () => {
+  it("moves across month ends and lands on noon Kigali", async () => {
+    const { addDays, dayNoon } = await import("@/lib/booking/weekdays");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+    expect(dayNoon("2026-12-12").toISOString()).toBe("2026-12-12T10:00:00.000Z");
+  });
+});

@@ -28,5 +28,11 @@ export function useDayNames() {
   return {
     weekday: (day: number, style: "long" | "short" = "long") => (style === "short" ? short : long)[day],
     monthYear: (monthIndex: number, year: number) => t("monthYear", { month: months[monthIndex], year: String(year) }),
+    /** "Sat 12 December" for a day key like "2026-12-12". */
+    date: (key: string, style: "long" | "short" = "short") => {
+      const [y, m, d] = key.split("-").map(Number);
+      const weekday = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay();
+      return t("dayMonth", { weekday: (style === "short" ? short : long)[weekday], day: String(d), month: months[m - 1] });
+    },
   };
 }

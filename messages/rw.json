@@ -134,7 +134,12 @@
     "tierWeek": "Iminsi 7 kugeza kuri 29",
     "rateSlashDay": "{amount}/umunsi",
     "tierMonthAnywhere": "Iminsi 30 cyangwa irenga · hose mu Rwanda",
-    "savePct": "Uzigama {pct}%"
+    "savePct": "Uzigama {pct}%",
+    "availWeekends": "Ikodeshwa mu mpera z'icyumweru gusa",
+    "availWeekdays": "Ikodeshwa kuva kuwa mbere kugeza kuwa gatanu gusa",
+    "availDays": "Ikodeshwa {days} gusa",
+    "availNotice": "Bika nibura {count, plural, =1 {isaha #} other {amasaha #}} mbere",
+    "availMinDays": "Urugendo rugufi cyane: {count, plural, =1 {umunsi #} other {iminsi #}}"
   },
   "booking": {
     "configure": "Hitamo",
@@ -269,7 +274,17 @@
     "noticeNeeded": "Nyirayo akeneye kumenyeshwa {count, plural, =1 {isaha #} other {amasaha #}} mbere yo gufata imodoka.",
     "datesNoticeTooShort": "Icyo gihe cyo gufata imodoka kiri hafi cyane. Nyirayo akeneye kumenyeshwa {count, plural, =1 {isaha #} other {amasaha #}} mbere, hitamo undi munsi.",
     "driverRate": "{rate}/umunsi y'inyongera",
-    "driverRateTotal": "{rate}/umunsi y'inyongera · {total} yose hamwe"
+    "driverRateTotal": "{rate}/umunsi y'inyongera · {total} yose hamwe",
+    "calTapPickup": "Kanda ku munsi uzafatiraho imodoka.",
+    "calTapReturn": "Noneho kanda ku munsi uzayigaruraho.",
+    "calNotChosen": "Ntibirahitwamo",
+    "calClear": "Siba amatariki",
+    "calLegendTrip": "Urugendo rwawe",
+    "calLegendUnavailable": "Ntiboneka",
+    "calDayUnavailable": "{date}, ntiboneka",
+    "calBlockedInRange": "Imodoka ntiboneka ku itariki ya {date}. Hitamo umunsi wo kuyigarura uri mbere yaho, cyangwa undi munsi wo kuyifata.",
+    "calTooShort": "Iyi modoka ikodeshwa nibura {count, plural, =1 {umunsi #} other {iminsi #}}. Hitamo umunsi wo kuyigarura uri nyuma.",
+    "calLoading": "Turimo kureba iminsi iboneka…"
   },
   "deposit": {
     "labelPlatform": "Ingwate isubizwa, ihabwa nyir'imodoka",
@@ -3035,6 +3050,7 @@
     "october": "Ukwakira",
     "november": "Ugushyingo",
     "december": "Ukuboza",
-    "monthYear": "{month} {year}"
+    "monthYear": "{month} {year}",
+    "dayMonth": "{weekday} {day} {month}"
   }
 }

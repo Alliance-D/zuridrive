@@ -1,8 +1,9 @@
 /**
  * app/api/cars/[id]/availability/route.ts
  *
- * GET   — public. Upcoming blocked ranges (owner blocks and bookings) and the
- *         car's open weekdays, for the renter's date picker.
+ * GET   — public. The upcoming days the car can't be rented (owner blocks and
+ *         bookings, without saying which), its open weekdays, notice and
+ *         shortest trip, for the renter's calendar.
  * PATCH — owner. The car's open weekdays, shortest trip and notice needed.
  * POST  — owner. Block or unblock one Kigali calendar day.
  *
@@ -16,7 +17,7 @@ import { getServerSession } from 'next-auth'
 import { z } from 'zod'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { getBlockedDates, OCCUPYING_BOOKING_STATUSES } from '@/lib/booking/availability'
+import { getUnavailableDays, OCCUPYING_BOOKING_STATUSES } from '@/lib/booking/availability'
 import { dayStart, dayEnd, dayKey } from '@/lib/booking/weekdays'
 import { requireModuleAccess } from '@/lib/api-guard'
 import { NOTICE_OPTIONS } from '@/lib/booking/notice'
@@ -26,16 +27,20 @@ export async function GET(
   { params }: { params: { id: string } },
 ) {
   try {
-    const [blocked, car] = await Promise.all([
-      getBlockedDates(params.id),
-      db.car.findUnique({ where: { id: params.id }, select: { availableWeekdays: true, minNoticeHours: true } }),
+    const [unavailable, car] = await Promise.all([
+      getUnavailableDays(params.id),
+      db.car.findUnique({
+        where: { id: params.id },
+        select: { availableWeekdays: true, minNoticeHours: true, minBookingDays: true },
+      }),
     ])
-    // Open weekdays as a bitmask (bit 0 = Sunday), so the date picker can
-    // grey out the days the owner never rents.
+    // Open weekdays as a bitmask (bit 0 = Sunday), so the calendar can grey
+    // out the days the owner never rents.
     return NextResponse.json({
-      blocked,
+      unavailable,
       availableWeekdays: car?.availableWeekdays ?? 127,
       minNoticeHours: car?.minNoticeHours ?? 0,
+      minBookingDays: car?.minBookingDays ?? 1,
     })
   } catch {
     return NextResponse.json({ error: 'Could not load availability.' }, { status: 500 })
