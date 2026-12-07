@@ -50,6 +50,7 @@ interface BookingDetailViewProps {
     bookingFee: number
     /** Part of the fee paid with earlier credit. */
     feeCreditApplied: number
+    promoDiscount: number
     /** False while online payments are off: the fee is not charged. */
     feeCollected: boolean
     /** Rental the renter pays the owner at pickup, deposit aside. */
@@ -250,9 +251,16 @@ export function BookingDetailView({ booking, footer }: BookingDetailViewProps) {
               <PriceRow
                 label={
                   booking.feeCollected
-                    ? booking.feeCreditApplied > 0
-                      ? t('bookingFeePaidWithCredit', { credit: formatMoney(booking.feeCreditApplied) })
-                      : t('bookingFeePaidOnline')
+                    ? booking.promoDiscount > 0 && booking.feeCreditApplied > 0
+                      ? t('bookingFeePaidWithPromoAndCredit', {
+                          promo: formatMoney(booking.promoDiscount),
+                          credit: formatMoney(booking.feeCreditApplied),
+                        })
+                      : booking.promoDiscount > 0
+                        ? t('bookingFeePaidWithPromo', { promo: formatMoney(booking.promoDiscount) })
+                        : booking.feeCreditApplied > 0
+                          ? t('bookingFeePaidWithCredit', { credit: formatMoney(booking.feeCreditApplied) })
+                          : t('bookingFeePaidOnline')
                     : t('bookingFeeNotCharged')
                 }
                 value={`−${formatMoney(booking.bookingFee)}`}

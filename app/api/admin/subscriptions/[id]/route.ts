@@ -16,6 +16,7 @@
  * out a paid plan for free is not.
  */
 
+import { syncFeaturedQuietly } from '@/lib/featured'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions, hasAdminModule } from '@/lib/auth'
@@ -268,6 +269,7 @@ export async function PATCH(
     // Falls back to the free tier, which may take cars offline. Booked cars
     // are protected inside applyPlanChange().
     const change = await applyPlanChange(prisma, subscription.owner.id)
+    await syncFeaturedQuietly()
 
     await logAdminAction({
       actorId: session.user.id,

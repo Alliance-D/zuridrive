@@ -25,6 +25,7 @@ import { createNotification } from '@/lib/notifications'
 import { formatMoney } from '@/lib/currency'
 import { NotificationType } from '@prisma/client'
 import { applyPlanChange } from '@/lib/subscriptions/limits'
+import { syncFeaturedQuietly } from '@/lib/featured'
 
 const CRON_SECRET = process.env.CRON_SECRET!
 
@@ -160,6 +161,8 @@ export async function GET(req: NextRequest) {
     `[cron/subscription-reminders] Reminders: ${remindersSent}, lapsed: ${lapsed}, cars unlisted: ${carsUnlisted}`,
   )
 
+  // Lapsed plans may have featured cars; take them out now.
+  await syncFeaturedQuietly()
   return NextResponse.json({
     ok: true,
     remindersSent,

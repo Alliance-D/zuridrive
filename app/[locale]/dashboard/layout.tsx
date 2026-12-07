@@ -21,6 +21,8 @@ import { redirect } from "next/navigation";
 import { localePath, loginPath } from "@/lib/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { InvitesProvider } from "@/components/referrals/InvitesContext";
 
 export default async function DashboardLayout({
   children,
@@ -39,5 +41,6 @@ export default async function DashboardLayout({
     redirect(await localePath("/"));
   }
 
-  return <>{children}</>;
+  const { referralsEnabled } = await getPlatformSettings();
+  return <InvitesProvider on={referralsEnabled}>{children}</InvitesProvider>;
 }

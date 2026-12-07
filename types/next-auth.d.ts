@@ -5,6 +5,7 @@
 // =============================================================================
 
 import { UserRole, AdminRoleModule } from "@prisma/client";
+import type { ViewedUser } from "@/lib/view-as";
 import "next-auth";
 import "next-auth/jwt";
 
@@ -25,6 +26,15 @@ declare module "next-auth" {
       // When this session began with a one-time code (ms) — see
       // lib/password-policy.ts canResetWithoutCurrent()
       codeSignInAt?: number;
+    };
+    /** Set while an admin is viewing as this user (lib/view-as.ts). */
+    viewAs?: {
+      sessionId: string;
+      mode: "VIEW" | "ACT";
+      expiresAt: number;
+      adminId: string;
+      adminName: string | null;
+      userName: string | null;
     };
   }
 
@@ -52,5 +62,8 @@ declare module "next-auth/jwt" {
     roleModules?: AdminRoleModule[];
     isOnboardingComplete?: boolean;
     codeSignInAt?: number;
+    /** An admin's live view as someone: the session id, its mode and end (ms). */
+    viewAs?: { sid: string; mode: "VIEW" | "ACT"; exp: number };
+    viewAsUser?: ViewedUser;
   }
 }

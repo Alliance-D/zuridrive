@@ -21,6 +21,7 @@ import { Smartphone, Landmark, Shield, Copy, Check } from 'lucide-react'
 import { formatMoney } from '@/lib/currency'
 import type { PricingBreakdown } from '@/lib/booking/pricing'
 import { useState } from 'react'
+import { PromoCodeField, type AppliedPromo } from './PromoCodeField'
 
 interface PaymentStepProps {
   form: {
@@ -33,6 +34,9 @@ interface PaymentStepProps {
   isLoggedIn: boolean
   /** ZuriDrive credit the renter can put toward the fee. */
   credit?: number
+  carId: string
+  promo: AppliedPromo | null
+  onPromoChange: (promo: AppliedPromo | null) => void
 }
 
 // Bank account details — loaded from env in production
@@ -44,14 +48,16 @@ const BANK_DETAILS = {
   reference: 'Your booking reference (shown after this step)',
 }
 
-export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: PaymentStepProps) {
+export function PaymentStep({ form, pricing, errors, onChange, credit = 0, carId, promo, onPromoChange }: PaymentStepProps) {
   // Client component, so read the browser-side mirror.
   const depositCopy = getDepositCopy({ client: true });
   const t = useTranslations('booking')
   const td = useTranslations('deposit')
   const live = depositCopy.heldBy === 'platform'
-  const creditUsed = pricing ? Math.min(credit, pricing.commissionAmount) : 0
-  const payNow = pricing ? pricing.commissionAmount - creditUsed : 0
+  // A promo code comes off the fee first, then credit goes toward the rest.
+  const promoOff = live && promo ? promo.discount : 0
+  const creditUsed = pricing ? Math.min(credit, pricing.commissionAmount - promoOff) : 0
+  const payNow = pricing ? pricing.commissionAmount - promoOff - creditUsed : 0
   const rentalAtPickup = pricing ? pricing.subtotalBeforeDeposit - pricing.commissionAmount : 0
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -86,6 +92,9 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
                 label={t("bookingFeeLine", { rate: pricing.commissionRate })}
                 value={formatMoney(pricing.commissionAmount)}
               />
+              {promoOff > 0 && promo && (
+                <SummaryLine label={t("promoLine", { code: promo.code })} value={`−${formatMoney(promoOff)}`} />
+              )}
               {live && creditUsed > 0 && (
                 <SummaryLine label={t("yourCredit")} value={`−${formatMoney(creditUsed)}`} />
               )}
@@ -96,6 +105,12 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0 }: Pay
                 </span>
               </div>
             </div>
+
+            {live && pricing.commissionAmount > 0 && (
+              <div className="pt-2">
+                <PromoCodeField carId={carId} fee={pricing.commissionAmount} applied={promo} onChange={onPromoChange} />
+              </div>
+            )}
 
             {/* Paid at pickup */}
             <div className="rounded-xl bg-bone border border-sand-dark px-3 py-2.5 mt-2 space-y-1.5">

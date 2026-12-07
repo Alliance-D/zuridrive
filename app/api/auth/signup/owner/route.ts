@@ -13,6 +13,7 @@ import { passwordSchema } from "@/lib/password-policy";
 import { localeFromRequest } from "@/lib/locale-cookie";
 import { z } from "zod";
 import { TERMS_VERSION } from "@/lib/legal";
+import { joinWithReferral } from "@/lib/referrals";
 
 const ownerSignupSchema = z.object({
   phone: z
@@ -30,6 +31,8 @@ const ownerSignupSchema = z.object({
   // later in the profile — signup stays short.
   ownerType: z.enum(['INDIVIDUAL', 'COMPANY']).optional(),
   businessName: z.string().max(150).optional(),
+  /** A friend's invite code, from their link or typed in. */
+  referralCode: z.string().max(40).optional(),
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: 'Please agree to the terms and privacy policy.' }),
   }),
@@ -132,6 +135,10 @@ export async function POST(req: NextRequest) {
 
       return newUser;
     });
+
+    // The person who invited them gets free plan months once this owner
+    // finishes a first booking. Never fails signup.
+    await joinWithReferral({ code: parsed.data.referralCode, refereeId: user.id, kind: "OWNER" });
 
     // Generate and send OTP to verify phone
     const otp = generateOtp();

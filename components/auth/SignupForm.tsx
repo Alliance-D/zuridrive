@@ -12,15 +12,35 @@
  * owner lists a car. See app/api/auth/signup/route.ts.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { signIn } from "next-auth/react";
 import { Link } from "@/i18n/navigation";
 import { routes } from "@/lib/routes";
-import { Loader2, AlertCircle, ArrowLeft, Phone, User, Mail, Building2, Lock, Eye, EyeOff } from "lucide-react";
+import { Loader2, AlertCircle, ArrowLeft, Phone, User, Mail, Building2, Lock, Eye, EyeOff, Gift } from "lucide-react";
 
-export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
+/** A friend's invite, checked on the server from the ?ref= in the link. */
+export interface SignupInvite {
+  code: string;
+  firstName: string;
+  /** "RWF 2,000", renters only, when there is welcome credit. */
+  welcome: string | null;
+}
+
+/** Kept between visits, so someone who browses before signing up keeps the invite. */
+const SAVED_INVITE = "zd_ref";
+
+export default function SignupForm({
+  role,
+  invite = null,
+  invitesOn = false,
+}: {
+  role: "CLIENT" | "OWNER";
+  invite?: SignupInvite | null;
+  /** Referrals are switched on, so the "invite code" field is offered. */
+  invitesOn?: boolean;
+}) {
   const t = useTranslations("auth");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -35,10 +55,28 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
   const [ownerType, setOwnerType] = useState<"INDIVIDUAL" | "COMPANY">("INDIVIDUAL");
   const [businessName, setBusinessName] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [inviteCode, setInviteCode] = useState(invite?.code ?? "");
+  const [showInvite, setShowInvite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isOwner = role === "OWNER";
+
+  useEffect(() => {
+    try {
+      if (invite) {
+        localStorage.setItem(SAVED_INVITE, invite.code);
+      } else if (invitesOn) {
+        const saved = localStorage.getItem(SAVED_INVITE);
+        if (saved) {
+          setInviteCode(saved);
+          setShowInvite(true);
+        }
+      }
+    } catch {
+      // Storage blocked: the code in the link still works on this visit.
+    }
+  }, [invite, invitesOn]);
 
   async function requestCode() {
     // Caught here so a mistyped confirmation does not cost an SMS to discover.
@@ -68,6 +106,7 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
             password,
             ownerType,
             businessName: ownerType === "COMPANY" ? businessName.trim() : undefined,
+            referralCode: inviteCode.trim() || undefined,
             acceptTerms: agreed,
           }
         : {
@@ -75,6 +114,7 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
             name: name.trim(),
             password,
             email: email.trim() || undefined,
+            referralCode: inviteCode.trim() || undefined,
             acceptTerms: agreed,
           };
 
@@ -98,6 +138,12 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
         password,
         redirect: false,
       });
+
+      try {
+        localStorage.removeItem(SAVED_INVITE);
+      } catch {
+        // Nothing to clear.
+      }
 
       if (result?.error) {
         // The account exists either way, so send them to sign in rather than
@@ -128,6 +174,17 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
         <p className="mt-1.5 text-[15px] text-ink-soft">
           {isOwner ? t("ownerIntro") : t("renterIntro")}
         </p>
+
+        {invite && (
+          <div className="mt-4 flex items-start gap-3 rounded-xl border border-accent/40 bg-accent-wash p-3">
+            <Gift className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+            <p className="text-sm text-ink">
+              {invite.welcome
+                ? t("invitedWithCredit", { name: invite.firstName, amount: invite.welcome })
+                : t("invitedBy", { name: invite.firstName })}
+            </p>
+          </div>
+        )}
 
           <div className="mt-5 space-y-3">
             {isOwner && (
@@ -243,6 +300,31 @@ export default function SignupForm({ role }: { role: "CLIENT" | "OWNER" }) {
                 autoComplete="new-password"
               />
             </Field>
+
+            {invitesOn && !invite && (
+              showInvite ? (
+                <Field label={t("inviteCode")} icon={Gift} htmlFor="inviteCode">
+                  <input
+                    id="inviteCode"
+                    className={`${input} uppercase`}
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    maxLength={20}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                  />
+                  <p className="mt-1 text-xs text-ink-faint">{t("inviteCodeHint")}</p>
+                </Field>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowInvite(true)}
+                  className="text-sm font-semibold text-brand hover:underline"
+                >
+                  {t("haveInviteCode")}
+                </button>
+              )
+            )}
 
             <label className="flex cursor-pointer items-start gap-2 text-xs text-ink-soft">
               <input

@@ -29,6 +29,8 @@ export const DEFAULT_FREE_TIER_MAX_LISTINGS = 1;
 export const DEFAULT_CREDIT_EXPIRY_DAYS = 30;
 /** Strikes an owner may have; one more suspends them. */
 export const DEFAULT_OWNER_STRIKE_LIMIT = 3;
+/** Most cars featured at once. */
+export const DEFAULT_FEATURED_MAX = 8;
 
 export interface PlatformSettings {
   commissionRatePercent: number;
@@ -40,6 +42,20 @@ export interface PlatformSettings {
   photoRetentionDays: number;
   ownerConfirmWindowHours: number;
   autoCompleteHours: number;
+  featuredInSearch: boolean;
+  featuredHomeRow: boolean;
+  featuredFromPlans: boolean;
+  featuredMax: number;
+  /** Most promo codes and referral credit may give in one Kigali month. Null: no limit. */
+  promoMonthlyCap: number | null;
+  /** Referrals, see lib/referrals.ts. Amounts are RWF. */
+  referralsEnabled: boolean;
+  referralWelcomeAmount: number;
+  referralRewardAmount: number;
+  referralOwnerFreeMonths: number;
+  referralQualifyDays: number;
+  referralMaxPerMonth: number;
+  referralCreditExpiryDays: number;
 }
 
 const DEFAULTS: PlatformSettings = {
@@ -52,6 +68,18 @@ const DEFAULTS: PlatformSettings = {
   photoRetentionDays: DEFAULT_PHOTO_RETENTION_DAYS,
   ownerConfirmWindowHours: DEFAULT_OWNER_CONFIRM_WINDOW_HOURS,
   autoCompleteHours: DEFAULT_AUTO_COMPLETE_HOURS,
+  featuredInSearch: true,
+  featuredHomeRow: true,
+  featuredFromPlans: true,
+  featuredMax: DEFAULT_FEATURED_MAX,
+  promoMonthlyCap: null,
+  referralsEnabled: false,
+  referralWelcomeAmount: 2000,
+  referralRewardAmount: 3000,
+  referralOwnerFreeMonths: 1,
+  referralQualifyDays: 90,
+  referralMaxPerMonth: 10,
+  referralCreditExpiryDays: 90,
 };
 
 /**
@@ -78,6 +106,18 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       photoRetentionDays: row.photoRetentionDays,
       ownerConfirmWindowHours: row.ownerConfirmWindowHours,
       autoCompleteHours: row.autoCompleteHours,
+      featuredInSearch: row.featuredInSearch,
+      featuredHomeRow: row.featuredHomeRow,
+      featuredFromPlans: row.featuredFromPlans,
+      featuredMax: row.featuredMax,
+      promoMonthlyCap: row.promoMonthlyCap,
+      referralsEnabled: row.referralsEnabled,
+      referralWelcomeAmount: row.referralWelcomeAmount,
+      referralRewardAmount: row.referralRewardAmount,
+      referralOwnerFreeMonths: row.referralOwnerFreeMonths,
+      referralQualifyDays: row.referralQualifyDays,
+      referralMaxPerMonth: row.referralMaxPerMonth,
+      referralCreditExpiryDays: row.referralCreditExpiryDays,
     };
   } catch (error) {
     // Never let a settings read break the operation that needed it.

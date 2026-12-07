@@ -28,6 +28,7 @@ import {
   User,
   BadgePercent,
   AlertCircle,
+  Gift,
 } from "lucide-react";
 
 interface OwnerLayoutProps {
@@ -36,6 +37,8 @@ interface OwnerLayoutProps {
   /** Requests waiting for the owner to accept or decline. */
   pendingCount?: number;
   isOnboardingComplete?: boolean;
+  /** Referrals are switched on: show "Invite". */
+  invitesOn?: boolean;
 }
 
 export default function OwnerLayout({
@@ -43,6 +46,7 @@ export default function OwnerLayout({
   notificationCount = 0,
   pendingCount = 0,
   isOnboardingComplete = true,
+  invitesOn = false,
 }: OwnerLayoutProps) {
   const t = useTranslations("owner");
   const { data: session } = useSession();
@@ -62,6 +66,7 @@ export default function OwnerLayout({
         { href: "/owner/analytics", label: t("analytics"), icon: BarChart3 },
         { href: "/owner/reviews", label: t("reviews"), icon: Star },
         { href: "/owner/subscription", label: t("navPlan"), icon: BadgePercent },
+        ...(invitesOn ? [{ href: "/owner/invite", label: t("navInvite"), icon: Gift }] : []),
       ],
     },
     {

@@ -3,7 +3,7 @@
  *
  * POST /api/upload
  * Handles file uploads to Cloudinary.
- * Used by: license photo upload, bank transfer proof, condition photos.
+ * Used by: bank transfer proof, car and condition photos, promotion images.
  *
  * Security:
  * - File type validated before upload
@@ -28,7 +28,9 @@ const ALLOWED_DOC_TYPES = [...ALLOWED_IMAGE_TYPES, 'application/pdf']
 const MAX_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
 
 // Folders mapped to upload contexts
-const ALLOWED_FOLDERS = ['bank_proofs', 'condition_photos', 'car_photos', 'profile_photos']
+const ALLOWED_FOLDERS = ['bank_proofs', 'condition_photos', 'car_photos', 'profile_photos', 'promotions']
+/** Folders only staff may upload to. */
+const ADMIN_FOLDERS = ['promotions']
 
 // Nothing is uploadable without a session any more. The 'licenses' folder was
 // the one exception - guests uploaded a driving licence during the booking
@@ -68,6 +70,14 @@ export async function POST(req: NextRequest) {
         { error: 'Please sign in to upload files.' },
         { status: 401 },
       )
+    }
+
+    if (
+      ADMIN_FOLDERS.includes(folder) &&
+      session.user.role !== 'SUPER_ADMIN' &&
+      session.user.role !== 'SUB_ADMIN'
+    ) {
+      return NextResponse.json({ error: 'Invalid upload destination.' }, { status: 403 })
     }
 
     // Per account, so one runaway client cannot fill the Cloudinary bill. Forty
@@ -115,7 +125,7 @@ export async function POST(req: NextRequest) {
             resource_type: file.type === 'application/pdf' ? 'raw' : 'image',
             // Auto-optimize images
             transformation:
-              folder === 'car_photos' || folder === 'condition_photos'
+              folder === 'car_photos' || folder === 'condition_photos' || folder === 'promotions'
                 ? [{ quality: 'auto', fetch_format: 'auto' }]
                 : undefined,
           },

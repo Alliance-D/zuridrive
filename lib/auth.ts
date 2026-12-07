@@ -234,6 +234,7 @@ export const MODULE_LABELS: Record<AdminRoleModule, string> = {
   COMMUNICATIONS: "Communications",
   ANALYTICS_VIEWER: "Analytics Viewer",
   SUPPORT_AGENT: "Support Agent",
+  VIEW_AS_USER: "View as user",
 };
 
 /**

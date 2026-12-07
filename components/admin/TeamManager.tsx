@@ -71,6 +71,12 @@ export const MODULES = [
     labelKey: "moduleSupportAgent",
     descKey: "modSupportAgentDesc",
   },
+  {
+    id: "VIEW_AS_USER",
+    labelKey: "moduleViewAsUser",
+    descKey: "modViewAsUserDesc",
+    sensitive: true,
+  },
 ] as const;
 
 type ModuleId = (typeof MODULES)[number]["id"];

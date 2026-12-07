@@ -25,12 +25,15 @@ import { passwordSchema } from '@/lib/password-policy'
 import { rateLimit, clientIp, rateLimitHeaders } from '@/lib/rate-limit'
 import { z } from 'zod'
 import { TERMS_VERSION } from '@/lib/legal'
+import { joinWithReferral } from '@/lib/referrals'
 
 const SignupSchema = z.object({
   phone: z.string().min(9).max(20),
   name: z.string().min(2).max(100),
   password: passwordSchema,
   email: z.string().email().optional(),
+  /** A friend's invite code, from their link or typed in. */
+  referralCode: z.string().max(40).optional(),
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: 'Please agree to the terms and privacy policy.' }),
   }),
@@ -107,6 +110,9 @@ export async function POST(req: NextRequest) {
       },
       select: { id: true, phone: true, name: true },
     })
+
+    // Welcome credit for joining with a friend's invite. Never fails signup.
+    await joinWithReferral({ code: parsed.data.referralCode, refereeId: user.id, kind: 'RENTER' })
 
     // No code is sent here, and the account works immediately.
     //

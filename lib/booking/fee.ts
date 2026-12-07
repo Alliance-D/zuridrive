@@ -27,6 +27,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import { createNotification } from "@/lib/notifications";
 import { sendSms } from "@/lib/sms";
 import { formatMoney } from "@/lib/currency";
+import { reversePromo } from "@/lib/promo";
 
 type Tx = Prisma.TransactionClient;
 
@@ -36,11 +37,13 @@ export interface FeeFields {
   commissionAmount: number;
   depositAmount: number;
   feeCreditApplied: number;
+  /** Promo code discount, paid by ZuriDrive. See lib/promo.ts. */
+  promoDiscount?: number;
 }
 
-/** What the renter pays ZuriDrive online, after credit. */
+/** What the renter pays ZuriDrive online, after any promo code and credit. */
 export function feeDueOnline(b: FeeFields): number {
-  return Math.max(0, b.commissionAmount - b.feeCreditApplied);
+  return Math.max(0, b.commissionAmount - (b.promoDiscount ?? 0) - b.feeCreditApplied);
 }
 
 /**
@@ -120,13 +123,15 @@ export async function applyCredit(
 
 /**
  * Gives back credit that was put toward a fee that was never paid, for
- * example when a renter abandons a booking at the payment step.
+ * example when a renter abandons a booking at the payment step. A promo code
+ * used on the booking can be used again too.
  */
 export async function returnUnusedCredit(
   tx: Tx,
   bookingId: string,
   now = new Date(),
 ): Promise<number> {
+  await reversePromo(tx, bookingId, now);
   const uses = await tx.creditUse.findMany({
     where: { bookingId, reversedAt: null },
   });
@@ -190,6 +195,10 @@ export async function feeToCredit(
     const creditReturned = await returnUnusedCredit(tx, booking.id, now);
     return { creditIssued: 0, creditExpiresAt: null, creditReturned };
   }
+
+  // The promo code can be used again. Its discount never becomes credit:
+  // the renter gets back what they paid, in money or in earlier credit.
+  await reversePromo(tx, booking.id, now);
 
   const existing = await tx.renterCredit.findUnique({
     where: { sourceBookingId: booking.id },

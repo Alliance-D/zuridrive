@@ -11,6 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { VIEW_AS_MESSAGES } from '@/lib/view-as-rules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
@@ -52,7 +53,7 @@ export async function PATCH(req: NextRequest) {
 
     const profile = await prisma.carOwnerProfile.findUnique({
       where: { userId: session.user.id },
-      select: { id: true },
+      select: { id: true, momoNumber: true, bankName: true, bankAccountName: true, bankAccountNumber: true },
     })
     if (!profile) {
       return NextResponse.json(
@@ -73,6 +74,21 @@ export async function PATCH(req: NextRequest) {
     }
 
     const d = parsed.data
+
+    // An admin viewing this account may fix other details, never where the
+    // owner's money goes (lib/view-as-rules.ts).
+    if (session.viewAs) {
+      const same = (a: string | null | undefined, b: string | null) => (a?.trim() || null) === b
+      if (
+        !same(d.momoNumber, profile.momoNumber) ||
+        !same(d.bankName, profile.bankName) ||
+        !same(d.bankAccountName, profile.bankAccountName) ||
+        !same(d.bankAccountNumber, profile.bankAccountNumber)
+      ) {
+        return NextResponse.json({ error: VIEW_AS_MESSAGES.never, viewAs: 'never' }, { status: 403 })
+      }
+    }
+
     const email = d.email?.trim() ? d.email.trim().toLowerCase() : null
 
     // email is @unique — surface a clear message rather than a Prisma error.

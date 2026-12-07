@@ -72,8 +72,8 @@ env:
 
 jobs:
   hourly:
-    # Trip activation, auto-completion, and confirming bookings an owner has
-    # not answered. Was every 15 minutes on Vercel; hourly still catches
+    # Trip activation, auto-completion, confirming bookings an owner has not
+    # answered, ending featured cars on their end date, and paying out referrals. Was every 15 minutes on Vercel; hourly still catches
     # everybody, since owners get two hours to respond.
     if: >-
       github.event.schedule == '0 * * * *' ||
@@ -81,11 +81,11 @@ jobs:
        (inputs.group == 'all' || inputs.group == 'hourly'))
     runs-on: ubuntu-latest
     steps:
-      - name: auto-confirm, activate-trips, auto-complete
+      - name: auto-confirm, activate-trips, auto-complete, featured, referrals
         run: |
           set -u
           failed=0
-          for job in auto-confirm activate-trips auto-complete; do
+          for job in auto-confirm activate-trips auto-complete featured referrals; do
             code=$(curl -sS --max-time 60 -o /tmp/out -w "%{http_code}" \
               -H "Authorization: Bearer $CRON_SECRET" \
               "$SITE_URL/api/cron/$job") || code="000"

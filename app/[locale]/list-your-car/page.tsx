@@ -24,6 +24,7 @@
  * Also dropped: "join thousands of car owners", which is not true.
  */
 
+import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
@@ -105,12 +106,15 @@ export default async function BecomeAnOwnerPage({
 
   const check = <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />;
 
+  const promos = await loadPromotions("owners", params.locale);
+
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
 
       {/* Hero */}
       <section className="bg-brand-darkest pb-16 pt-[calc(var(--nav-height)_+_3.5rem)]">
+        <PagePromotions banner={promos.banner} popup={promos.popup} className="container mb-8" />
         <div className="container grid items-center gap-10 lg:grid-cols-[1.05fr_1fr]">
           <div>
             <p className="mb-4 text-xs font-bold uppercase tracking-[0.06em] text-accent">

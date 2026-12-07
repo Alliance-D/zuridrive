@@ -12,6 +12,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import OwnerLayout from "@/components/owner/OwnerLayout";
+import { getPlatformSettings } from "@/lib/platform-settings";
 
 export default async function OwnerAreaLayout({
   children,
@@ -26,7 +27,7 @@ export default async function OwnerAreaLayout({
     redirect(await localePath("/"));
   }
 
-  const [profile, notificationCount, pendingCount] = await Promise.all([
+  const [profile, notificationCount, pendingCount, settings] = await Promise.all([
     prisma.carOwnerProfile.findUnique({
       where: { userId: session.user.id },
       select: { isOnboardingComplete: true },
@@ -40,6 +41,7 @@ export default async function OwnerAreaLayout({
         car: { owner: { userId: session.user.id } },
       },
     }),
+    getPlatformSettings(),
   ]);
 
   return (
@@ -47,6 +49,7 @@ export default async function OwnerAreaLayout({
       notificationCount={notificationCount}
       pendingCount={pendingCount}
       isOnboardingComplete={profile?.isOnboardingComplete ?? false}
+      invitesOn={settings.referralsEnabled}
     >
       {children}
     </OwnerLayout>

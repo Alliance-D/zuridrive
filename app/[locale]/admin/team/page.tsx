@@ -1,15 +1,14 @@
 /**
- * /admin/team — sub-admin management and the platform activity log
+ * /admin/team — sub-admin management
  *
- * Super Admin only. The activity log is the immutable AdminAction table — the
- * record of every privileged action anyone has taken.
+ * Super Admin only. The record of every admin action is on /admin/audit.
  */
 
 import { getTranslations } from "next-intl/server";
 import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { formatDateTime } from "@/lib/dates";
-import { PageHeader, Card, StatCard, EmptyRow } from "@/components/admin/ui";
+import { PageHeader, Card, StatCard } from "@/components/admin/ui";
+import { Link } from "@/i18n/navigation";
 import TeamManager, { type TeamMember } from "@/components/admin/TeamManager";
 import { ShieldCheck } from "lucide-react";
 
@@ -24,18 +23,13 @@ export async function generateMetadata({
 
 export default async function AdminTeamPage({
   params,
-  searchParams,
 }: {
   params: { locale: string };
-  searchParams: { page?: string };
 }) {
   const t = await getTranslations({ locale: params.locale, namespace: "admin" });
   await requireSuperAdmin();
 
-  const page = Math.max(1, Number(searchParams.page ?? 1));
-  const PAGE_SIZE = 30;
-
-  const [superAdmins, subAdmins, activity, activityTotal] = await Promise.all([
+  const [superAdmins, subAdmins, activityTotal] = await Promise.all([
     prisma.user.findMany({
       where: { role: "SUPER_ADMIN" },
       select: { id: true, name: true, email: true, phone: true },
@@ -54,12 +48,6 @@ export default async function AdminTeamPage({
       },
       orderBy: { createdAt: "desc" },
     }),
-    prisma.adminAction.findMany({
-      include: { actor: { select: { name: true, email: true, role: true } } },
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
     prisma.adminAction.count(),
   ]);
 
@@ -72,8 +60,6 @@ export default async function AdminTeamPage({
     roleModules: u.subAdminProfile?.roleModules ?? [],
     createdAt: u.createdAt.toISOString(),
   }));
-
-  const totalPages = Math.ceil(activityTotal / PAGE_SIZE);
 
   return (
     <div className="space-y-5">
@@ -116,65 +102,16 @@ export default async function AdminTeamPage({
         <TeamManager members={members} />
       </div>
 
-      {/* Activity log */}
-      <Card title={t("activityLog", { count: activityTotal })}>
-        {activity.length === 0 ? (
-          <EmptyRow>{t("noActionsYet")}</EmptyRow>
-        ) : (
-          <>
-            <ul className="divide-y divide-sand">
-              {activity.map((a) => (
-                <li key={a.id} className="py-2.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-ink">
-                        {a.description}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-ink-faint">
-                        {a.actor.name ?? a.actor.email ?? t("adminFallback")}
-                        {a.actor.role === "SUPER_ADMIN" && t("superSuffix")} ·{" "}
-                        {a.actionType.toLowerCase().replace(/_/g, " ")}
-                        {a.targetModel && ` · ${a.targetModel}`}
-                      </p>
-                      {a.reason && (
-                        <p className="mt-0.5 text-[11px] text-ink-soft">
-                          {t("reasonLabel", { reason: a.reason })}
-                        </p>
-                      )}
-                    </div>
-                    <span className="shrink-0 text-[11px] text-ink-faint">
-                      {formatDateTime(a.createdAt, params.locale)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-
-            {totalPages > 1 && (
-              <div className="mt-3 flex items-center justify-center gap-3 border-t border-sand pt-3">
-                {page > 1 && (
-                  <a
-                    href={`/admin/team?page=${page - 1}`}
-                    className="text-xs font-semibold text-brand hover:underline"
-                  >
-                    {t("previous")}
-                  </a>
-                )}
-                <span className="text-xs text-ink-soft">
-                  {t("pageOf", { page, total: totalPages })}
-                </span>
-                {page < totalPages && (
-                  <a
-                    href={`/admin/team?page=${page + 1}`}
-                    className="text-xs font-semibold text-brand hover:underline"
-                  >
-                    {t("next")}
-                  </a>
-                )}
-              </div>
-            )}
-          </>
-        )}
+      {/* The full record lives on its own page */}
+      <Card
+        title={t("auditCardTitle")}
+        action={
+          <Link href="/admin/audit" className="text-sm font-semibold text-brand hover:underline">
+            {t("auditOpen")}
+          </Link>
+        }
+      >
+        <p className="text-sm text-ink-soft">{t("auditCardBody", { count: activityTotal })}</p>
       </Card>
     </div>
   );

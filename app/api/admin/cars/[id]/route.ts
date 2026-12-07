@@ -18,6 +18,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { requireModuleAccess } from '@/lib/api-guard'
+import { syncFeaturedQuietly } from '@/lib/featured'
 import { logAdminAction } from '@/lib/admin-logger'
 import { sendSms } from '@/lib/sms'
 import { createNotification } from '@/lib/notifications'
@@ -136,6 +137,7 @@ export async function POST(
         actionUrl: '/owner/fleet',
       })
 
+      await syncFeaturedQuietly()
       return NextResponse.json({ success: true, status: 'LIVE' })
     }
 
@@ -167,6 +169,7 @@ export async function POST(
         actionUrl: `/owner/fleet/${car.id}/edit`,
       })
 
+      await syncFeaturedQuietly()
       return NextResponse.json({ success: true, status: 'DRAFT' })
     }
 
@@ -213,6 +216,7 @@ export async function POST(
         })
       }
 
+      await syncFeaturedQuietly()
       return NextResponse.json({ success: true, status: 'SUSPENDED' })
     }
 
@@ -243,6 +247,7 @@ export async function POST(
         actionUrl: '/owner/fleet',
       })
 
+      await syncFeaturedQuietly()
       return NextResponse.json({ success: true, status: 'LIVE' })
     }
 
@@ -255,14 +260,14 @@ export async function POST(
         )
       }
 
+      const until = parsed.data.featuredUntil ? new Date(parsed.data.featuredUntil) : null
+      if (until && until <= new Date()) {
+        return NextResponse.json({ error: 'The end date has to be in the future.' }, { status: 400 })
+      }
+      // An admin pick. Whether it shows depends on the limit; syncFeatured decides.
       await prisma.car.update({
         where: { id: car.id },
-        data: {
-          isFeatured: true,
-          featuredUntil: parsed.data.featuredUntil
-            ? new Date(parsed.data.featuredUntil)
-            : null,
-        },
+        data: { featuredByAdmin: true, featuredUntil: until },
       })
 
       await logAdminAction({
@@ -272,14 +277,19 @@ export async function POST(
         targetId: car.id,
         targetUserId: ownerUser.id,
         description: `Featured ${carName}`,
+        metadata: {
+          previous: { featured: car.featuredByAdmin, until: car.featuredUntil?.toISOString().slice(0, 10) ?? null },
+          next: { featured: true, until: until?.toISOString().slice(0, 10) ?? null },
+        },
       })
 
+      await syncFeaturedQuietly()
       return NextResponse.json({ success: true, isFeatured: true })
     }
 
     await prisma.car.update({
       where: { id: car.id },
-      data: { isFeatured: false, featuredUntil: null },
+      data: { featuredByAdmin: false, featuredUntil: null },
     })
 
     await logAdminAction({
@@ -291,6 +301,7 @@ export async function POST(
       description: `Unfeatured ${carName}`,
     })
 
+    await syncFeaturedQuietly()
     return NextResponse.json({ success: true, isFeatured: false })
   } catch (error) {
     console.error('[POST /api/admin/cars/[id]]', error)

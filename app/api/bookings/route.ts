@@ -27,6 +27,7 @@ import { calculateBookingPrice, calcDurationDays, rentalTypeForDays } from '@/li
 import { getCommissionRateForOwner } from '@/lib/subscriptions/limits'
 import { paymentsEnabled } from '@/lib/payments'
 import { applyCredit } from '@/lib/booking/fee'
+import { redeemPromoCode, PromoRefusedError } from '@/lib/promo'
 import { sendSms } from '@/lib/sms'
 import { localeFromRequest } from '@/lib/locale-cookie'
 import { formatMoney } from '@/lib/currency'
@@ -39,6 +40,19 @@ import { randomUUID } from 'crypto'
 
 // --- Input validation schema ---
 // Enum values mirror the Prisma enums exactly — do not introduce short aliases.
+/** English fallback; the booking form shows its own translated text. */
+const PROMO_REFUSAL_MESSAGE: Record<PromoRefusedError['reason'], string> = {
+  unknown: "That promo code doesn't exist.",
+  notStarted: "That promo code can't be used yet.",
+  expired: 'That promo code has ended.',
+  usedUp: 'That promo code has been used up.',
+  alreadyUsed: "You've already used that promo code.",
+  firstBookingOnly: 'That promo code is for a first booking only.',
+  currency: "That promo code can't be used on this car.",
+  budget: "That promo code isn't available right now. Please try again next month.",
+  noFee: 'There is no booking fee to take it off.',
+}
+
 const CreateBookingSchema = z.object({
   carId: z.string().cuid(),
   // Ignored: the rate follows the number of days (lib/booking/pricing).
@@ -85,6 +99,8 @@ const CreateBookingSchema = z.object({
    * context for one handover, not a message thread.
    */
   renterNote: z.string().max(500).optional(),
+  /** Promo code for the booking fee. Ignored while the fee isn't collected. */
+  promoCode: z.string().trim().max(40).optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -339,18 +355,31 @@ export async function POST(req: NextRequest) {
         },
       })
 
-      // 3. Credit from an earlier booking goes toward the fee first. Only when
-      //    the fee is actually collected: with nothing to pay, spending credit
-      //    would just make it disappear.
+      // 3. A promo code comes off the fee first, then credit from an earlier
+      //    booking goes toward what is left. Only when the fee is actually
+      //    collected: with nothing to pay, a code or credit would just be
+      //    used up for nothing. A code that no longer works stops the booking,
+      //    so the renter is never charged more than they were shown.
+      const promo =
+        !settlesDirectly && data.promoCode
+          ? await redeemPromoCode(tx, {
+              code: data.promoCode,
+              userId,
+              bookingId: booking.id,
+              fee: pricing.commissionAmount,
+              currency: car.country.currency,
+            })
+          : null
+      const promoDiscount = promo?.discount ?? 0
       const creditApplied = settlesDirectly
         ? 0
         : await applyCredit(tx, {
             userId,
             bookingId: booking.id,
-            fee: pricing.commissionAmount,
+            fee: pricing.commissionAmount - promoDiscount,
             currency: car.country.currency,
           })
-      const feeDue = settlesDirectly ? 0 : pricing.commissionAmount - creditApplied
+      const feeDue = settlesDirectly ? 0 : pricing.commissionAmount - promoDiscount - creditApplied
 
       // Nothing left to pay (fee not collected yet, or credit covered it):
       // the request goes straight to the owner.
@@ -360,6 +389,7 @@ export async function POST(req: NextRequest) {
         where: { id: booking.id },
         data: {
           feeCreditApplied: creditApplied,
+          promoDiscount,
           status: goesToOwner ? 'AWAITING_OWNER_CONFIRMATION' : 'PENDING_PAYMENT',
           paymentConfirmedAt: goesToOwner && !settlesDirectly ? now : null,
         },
@@ -397,7 +427,7 @@ export async function POST(req: NextRequest) {
         })
       }
 
-      return { booking: updated, payment, feeDue, creditApplied }
+      return { booking: updated, payment, feeDue, creditApplied, promoDiscount }
     })
 
     // --- Tell the owner ---
@@ -430,12 +460,22 @@ export async function POST(req: NextRequest) {
       status: result.booking.status,
       feeDue: result.feeDue,
       creditApplied: result.creditApplied,
+      promoDiscount: result.promoDiscount,
       dueAtPickup: pricing.subtotalBeforeDeposit - pricing.commissionAmount + pricing.depositAmount,
       subtotal: pricing.subtotalBeforeDeposit,
       depositAmount: pricing.depositAmount,
       paymentMethod: data.paymentMethod,
     })
   } catch (error) {
+    // The code stopped working between the check and the booking (used up,
+    // ended, the monthly limit reached). Nothing was written.
+    if (error instanceof PromoRefusedError) {
+      return NextResponse.json(
+        { error: PROMO_REFUSAL_MESSAGE[error.reason], promoReason: error.reason },
+        { status: 409 },
+      )
+    }
+
     // Someone else booked these dates in the moment between the availability
     // check and the write. The database refuses the overlap — see the
     // bookings_no_overlap constraint — and that is a conflict to explain, not

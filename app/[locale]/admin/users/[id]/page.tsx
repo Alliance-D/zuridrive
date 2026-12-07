@@ -30,6 +30,8 @@ import { PageHeader, Card, Badge } from "@/components/admin/ui";
 import { getAdminActionLog } from "@/lib/admin-logger";
 import ModerationActions from "@/components/admin/ModerationActions";
 import ExcuseStrikeButton from "@/components/admin/ExcuseStrikeButton";
+import ViewAsButton from "@/components/view-as/ViewAsButton";
+import { canViewAs } from "@/lib/view-as";
 import { getPlatformSettings } from "@/lib/platform-settings";
 
 export async function generateMetadata({
@@ -46,8 +48,9 @@ export default async function AdminUserDetailPage({
 }: {
   params: { id: string; locale: string };
 }) {
-  await requireAdminModule("USER_MANAGER");
+  const session = await requireAdminModule("USER_MANAGER");
   const t = await getTranslations({ locale: params.locale, namespace: "admin" });
+  const mayViewAs = await canViewAs(session.user.id);
 
   // Finance figures are a separate permission. A user manager can see that
   // somebody booked; what they paid is the finance team's business.
@@ -144,6 +147,10 @@ export default async function AdminUserDetailPage({
         title={user.name ?? t("unnamedUser")}
         subtitle={formatPhone(user.phone, user.country?.code ?? "RW")}
         action={
+          <div className="flex flex-wrap items-center gap-2">
+          {mayViewAs && (user.role === "CLIENT" || user.role === "OWNER") && (
+            <ViewAsButton userId={user.id} name={user.name ?? t("unnamedUser")} />
+          )}
           <ModerationActions
             endpoint={`/api/admin/users/${user.id}`}
             actions={[
@@ -159,6 +166,7 @@ export default async function AdminUserDetailPage({
                   },
             ]}
           />
+          </div>
         }
       />
 

@@ -4,6 +4,8 @@
 // Shows: filter sidebar, results grid, active filter chips
 // =============================================================================
 
+import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { formatMoney } from '@/lib/currency';
 import { Suspense } from "react";
 import { getEnumLabeller } from "@/lib/enum-labels";
@@ -192,10 +194,10 @@ async function getCars(filters: FilterParams) {
       prisma.car.findMany({
         where,
         include: CAR_CARD_INCLUDE,
-        orderBy: [
-          { isFeatured: "desc" },
-          { publishedAt: "desc" },
-        ],
+        // Featured cars first, unless that's switched off in Featured cars.
+        orderBy: (await getPlatformSettings()).featuredInSearch
+          ? [{ isFeatured: "desc" }, { publishedAt: "desc" }]
+          : [{ publishedAt: "desc" }],
         take: PAGE_SIZE,
         skip,
       }),
@@ -241,6 +243,8 @@ export default async function CarsPage({ params, searchParams }: CarsPageProps) 
   });
   const currentPage = filters.page ?? 1;
 
+  const promos = await loadPromotions("cars", params.locale);
+
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
@@ -265,6 +269,8 @@ export default async function CarsPage({ params, searchParams }: CarsPageProps) 
           </Link>
         </div>
       </div>
+
+      <PagePromotions banner={promos.banner} popup={promos.popup} className="container pt-6" />
 
       {/* cars-layout drops this to a single column under 1024px (globals.css). */}
       <div className="container cars-layout grid grid-cols-[260px_1fr] items-start gap-8 pb-16 pt-8">

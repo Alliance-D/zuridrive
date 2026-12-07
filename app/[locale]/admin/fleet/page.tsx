@@ -109,6 +109,7 @@ export default async function AdminFleetPage({
             count: countFor("PENDING_APPROVAL"),
           },
           { label: t("live"), href: "/admin/fleet?status=LIVE" },
+          { label: t("featuredTab"), href: "/admin/fleet/featured" },
           { label: t("draft"), href: "/admin/fleet?status=DRAFT" },
           { label: t("suspended"), href: "/admin/fleet?status=SUSPENDED" },
           { label: t("all"), href: "/admin/fleet?status=ALL" },
@@ -220,7 +221,7 @@ export default async function AdminFleetPage({
                   <div className="w-full lg:w-auto">
                     <ModerationActions
                       endpoint={carModerationEndpoint(car.id)}
-                      actions={actionsFor(car.status, car.isFeatured, t)}
+                      actions={actionsFor(car.status, car.featuredByAdmin, t)}
                     />
                   </div>
                 </div>

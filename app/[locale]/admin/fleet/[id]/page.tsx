@@ -72,6 +72,7 @@ export default async function AdminFleetDetailPage({
       status: true,
       isActive: true,
       isFeatured: true,
+      featuredByAdmin: true,
       publishedAt: true,
       createdAt: true,
       countryCode: true,
@@ -135,7 +136,7 @@ export default async function AdminFleetDetailPage({
         action={
           <ModerationActions
             endpoint={carModerationEndpoint(car.id)}
-            actions={carModerationActions(car.status, car.isFeatured, t)}
+            actions={carModerationActions(car.status, car.featuredByAdmin, t)}
           />
         }
       />

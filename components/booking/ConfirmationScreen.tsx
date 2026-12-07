@@ -33,6 +33,7 @@ interface ConfirmationScreenProps {
     depositAmount: number
     bookingFee: number
     feeCreditApplied: number
+    promoDiscount: number
     feeCollected: boolean
     rentalDueAtPickup: number
     paymentMethod: string
@@ -190,11 +191,7 @@ export function ConfirmationScreen({ booking }: ConfirmationScreenProps) {
         </div>
         <div className="my-2 flex items-center justify-between rounded-xl bg-brand-wash px-3 py-2.5">
           <span className="text-sm font-semibold text-brand">
-            {booking.feeCollected
-              ? booking.feeCreditApplied > 0
-                ? t('bookingFeePaidWithCredit', { credit: formatMoney(booking.feeCreditApplied) })
-                : t('bookingFeePaidOnline')
-              : t('bookingFeeNotCharged')}
+            {booking.feeCollected ? feeLabel(t, booking) : t('bookingFeeNotCharged')}
           </span>
           <span className="text-sm font-bold text-brand">{formatMoney(booking.bookingFee)}</span>
         </div>
@@ -257,4 +254,17 @@ function PriceLine({
       </span>
     </div>
   )
+}
+
+/** How the booking fee was paid: in money, and with any promo code or credit. */
+function feeLabel(
+  t: (key: string, values?: Record<string, string>) => string,
+  b: { feeCreditApplied: number; promoDiscount: number },
+): string {
+  const credit = formatMoney(b.feeCreditApplied)
+  const promo = formatMoney(b.promoDiscount)
+  if (b.promoDiscount > 0 && b.feeCreditApplied > 0) return t('bookingFeePaidWithPromoAndCredit', { promo, credit })
+  if (b.promoDiscount > 0) return t('bookingFeePaidWithPromo', { promo })
+  if (b.feeCreditApplied > 0) return t('bookingFeePaidWithCredit', { credit })
+  return t('bookingFeePaidOnline')
 }

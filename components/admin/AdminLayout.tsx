@@ -28,6 +28,8 @@ import {
   BarChart3,
   LifeBuoy,
   Settings,
+  History,
+  TicketPercent,
   Tags,
   UserCog,
 } from "lucide-react";
@@ -71,9 +73,11 @@ const NAV: { groupKey?: string; items: NavItem[] }[] = [
     items: [
       { labelKey: "support", href: "/admin/support", icon: LifeBuoy, module: "SUPPORT_AGENT" },
       { labelKey: "notifications", href: "/admin/notifications", icon: Megaphone, module: "COMMUNICATIONS" },
+      { labelKey: "promotions", href: "/admin/promotions", icon: TicketPercent, module: "COMMUNICATIONS" },
       { labelKey: "analytics", href: "/admin/analytics", icon: BarChart3, module: "ANALYTICS_VIEWER" },
       { labelKey: "navTeam", href: "/admin/team", icon: UserCog, module: null },
       { labelKey: "settings", href: "/admin/settings", icon: Settings, module: null },
+      { labelKey: "auditLog", href: "/admin/audit", icon: History, module: null },
     ],
   },
 ];

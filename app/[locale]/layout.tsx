@@ -13,6 +13,7 @@ import LanguagePrompt from "@/components/i18n/LanguagePrompt";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 import AuthProvider from "@/components/auth-provider";
+import ViewAsBanner from "@/components/view-as/ViewAsBanner";
 import "@/app/globals.css";
 
 export const metadata: Metadata = {
@@ -126,6 +127,8 @@ export default async function RootLayout({ children, params }: RootLayoutProps) 
             <LanguagePrompt />
             {/* Main content — each page renders here */}
             <main id="main-content">{children}</main>
+            {/* Only while an admin is viewing the site as someone. */}
+            <ViewAsBanner />
           </AuthProvider>
         </NextIntlClientProvider>
       </body>

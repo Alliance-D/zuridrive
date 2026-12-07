@@ -31,6 +31,7 @@ const DUMMY_HASH =
   "$2a$12$C6UzMDM.H6dfI/f/IKcEe.9pKvzGGCVCYq6Fh0lPMDGRxTa5RgQ7O";
 import { prisma } from "@/lib/prisma";
 import type { UserRole } from "@prisma/client";
+import { claimViewAs, endViewAs, resolveViewAs } from "@/lib/view-as";
 
 export const authOptions: NextAuthOptions = {
   // Use JWT strategy — no database sessions needed (faster, works on edge)
@@ -294,7 +295,7 @@ export const authOptions: NextAuthOptions = {
     // Called when JWT is created (sign in) or updated (session refresh)
     // We store our custom fields directly on the token
     // -------------------------------------------------------------------------
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, trigger, session }) {
       // On initial sign-in, user object is populated — copy our fields to token
       if (user) {
         token.id = user.id;
@@ -363,6 +364,33 @@ export const authOptions: NextAuthOptions = {
         }
       }
 
+      // ── View as user (lib/view-as.ts) ─────────────────────────────────────
+      //
+      // The admin starts or ends a view through the admin API, then calls
+      // update({ viewAs }) from the browser. That payload comes from the
+      // client, so it is only trusted after checking the row belongs to this
+      // admin and is still live. On every other request the row is checked
+      // again, so a view that ended or expired stops at once.
+      if (trigger === "update" && session && typeof session === "object" && "viewAs" in session) {
+        const sid = (session as { viewAs?: unknown }).viewAs;
+        if (typeof sid === "string" && token.id && (await claimViewAs(sid, token.id as string))) {
+          token.viewAs = { sid, mode: "VIEW", exp: 0 };
+        } else {
+          delete token.viewAs;
+          delete token.viewAsUser;
+        }
+      }
+      if (token.viewAs && token.id) {
+        const live = await resolveViewAs(token.viewAs.sid, token.id as string);
+        if (live) {
+          token.viewAs = { sid: live.sessionId, mode: live.mode, exp: live.expiresAt };
+          token.viewAsUser = live.user;
+        } else {
+          delete token.viewAs;
+          delete token.viewAsUser;
+        }
+      }
+
       return token;
     },
 
@@ -381,6 +409,34 @@ export const authOptions: NextAuthOptions = {
         session.user.roleModules = token.roleModules;
         session.user.isOnboardingComplete = token.isOnboardingComplete;
         session.user.codeSignInAt = token.codeSignInAt;
+
+        // Viewing as someone: pages see that person, and the banner sees who
+        // is really there.
+        if (token.viewAs && token.viewAsUser) {
+          const u = token.viewAsUser;
+          session.viewAs = {
+            sessionId: token.viewAs.sid,
+            mode: token.viewAs.mode,
+            expiresAt: token.viewAs.exp,
+            adminId: token.id,
+            adminName: (token.name as string | null | undefined) ?? null,
+            userName: u.name ?? null,
+          };
+          session.user = {
+            ...session.user,
+            id: u.id,
+            phone: u.phone,
+            email: u.email ?? null,
+            name: u.name ?? null,
+            role: u.role,
+            isSuspended: false,
+            isVerified: u.isVerified,
+            roleModules: [],
+            isOnboardingComplete: u.isOnboardingComplete,
+            // Never lets a password be changed without the current one.
+            codeSignInAt: undefined,
+          };
+        }
       }
       return session;
     },
@@ -395,6 +451,9 @@ export const authOptions: NextAuthOptions = {
     },
     async signOut({ token }) {
       console.log(`[Auth] Sign out: ${token?.id}`);
+      if (token?.viewAs && token.id) {
+        await endViewAs(token.viewAs.sid, token.id as string, "signed out").catch(() => {});
+      }
     },
   },
 };

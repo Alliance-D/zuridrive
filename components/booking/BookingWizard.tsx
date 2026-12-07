@@ -40,6 +40,7 @@ import { DriverToggle } from './DriverToggle'
 import { PriceBreakdown } from './PriceBreakdown'
 import { ClientInfoForm } from './ClientInfoForm'
 import { PaymentStep } from './PaymentStep'
+import { promoReasonKey, type AppliedPromo } from './PromoCodeField'
 import { FuelPolicyBadge } from '@/components/FuelPolicyBadge'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -178,6 +179,8 @@ export function BookingWizard({
   const [openWeekdays, setOpenWeekdays] = useState(EVERY_DAY)
   // Hours of notice the owner needs before a pickup.
   const [noticeHours, setNoticeHours] = useState(0)
+  // A promo code the server accepted for the booking fee shown on step 3.
+  const [promo, setPromo] = useState<AppliedPromo | null>(null)
 
   // Form state
   const [form, setForm] = useState<BookingFormState>({
@@ -256,8 +259,12 @@ export function BookingWizard({
   // What is charged now: the booking fee less credit. Nothing while online
   // payments are off.
   const credit = availableCredit ?? 0
+  // A code was checked against one fee; if the trip changes, check it again.
+  const activePromo = promo && pricing && promo.fee === pricing.commissionAmount ? promo : null
   const feeDueNow =
-    PAYMENTS_LIVE && pricing ? Math.max(0, pricing.commissionAmount - credit) : 0
+    PAYMENTS_LIVE && pricing
+      ? Math.max(0, pricing.commissionAmount - (activePromo?.discount ?? 0) - credit)
+      : 0
 
   // ─── Field updater ──────────────────────────────────────────────────────────
   const update = useCallback(<K extends keyof BookingFormState>(
@@ -356,12 +363,20 @@ export function BookingWizard({
           acceptTerms: form.termsAccepted,
           renterNote: form.renterNote.trim() || undefined,
           paymentMethod: form.paymentMethod,
+          promoCode: PAYMENTS_LIVE && activePromo ? activePromo.code : undefined,
         }),
       })
 
       const bookingData = await bookingRes.json()
 
       if (!bookingRes.ok) {
+        // The code stopped working since it was checked: take it off so the
+        // renter sees the real fee before trying again.
+        if (bookingData.promoReason) {
+          setPromo(null)
+          setErrors({ submit: t(promoReasonKey(bookingData.promoReason)) })
+          return
+        }
         setErrors({ submit: bookingData.error ?? 'Booking creation failed. Please try again.' })
         return
       }
@@ -634,6 +649,9 @@ export function BookingWizard({
                     onChange={update}
                     isLoggedIn={isLoggedIn}
                     credit={credit}
+                    carId={car.id}
+                    promo={activePromo}
+                    onPromoChange={setPromo}
                   />
                 </motion.div>
               )}

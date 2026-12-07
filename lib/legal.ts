@@ -20,7 +20,7 @@
  */
 
 /** The terms currently in force. ISO date. */
-export const TERMS_VERSION = "2026-12-05";
+export const TERMS_VERSION = "2026-12-07";
 
 /**
  * Whether an acceptance is still current.

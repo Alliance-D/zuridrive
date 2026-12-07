@@ -38,6 +38,7 @@ enum AdminRoleModule {
   COMMUNICATIONS // SMS/email broadcasts
   ANALYTICS_VIEWER // Read-only reports and analytics
   SUPPORT_AGENT // Answer support tickets
+  VIEW_AS_USER // See the site as a client or owner sees it, for support (lib/view-as.ts)
 }
 
 // Booking lifecycle statuses — in order of progression
@@ -209,6 +210,8 @@ enum NotificationType {
   /// The nightly books-balance check found a discrepancy.
   RECONCILIATION_MISMATCH
   SUPPORT_TICKET_REPLY
+  /// Referral credit or free plan months (lib/referrals.ts).
+  REFERRAL_REWARD
 }
 
 // What type of action an admin took — for immutable audit log
@@ -266,6 +269,14 @@ enum AdminActionType {
   RECONCILIATION_ALERT_ACKNOWLEDGED
   // Support
   SUPPORT_TICKET_UPDATED
+  // Marketing
+  PROMOTION_UPDATED
+  PROMO_CODE_UPDATED
+  REFERRAL_UPDATED
+  // View as user (lib/view-as.ts)
+  USER_VIEW_AS_STARTED
+  USER_VIEW_AS_ACTING
+  USER_VIEW_AS_ENDED
 }
 
 // Extra charge types applied post-trip
@@ -348,17 +359,28 @@ model User {
   // Relations
   carOwnerProfile  CarOwnerProfile?
   subAdminProfile  SubAdminProfile?
-  bookingsAsClient Booking[]        @relation("ClientBookings")
+  bookingsAsClient Booking[]            @relation("ClientBookings")
   notifications    Notification[]
   reviews          Review[]
   reviewReplies    ReviewReply[]
-  adminActions     AdminAction[]    @relation("AdminActorActions")
-  targetedActions  AdminAction[]    @relation("AdminTargetActions")
+  adminActions     AdminAction[]        @relation("AdminActorActions")
+  targetedActions  AdminAction[]        @relation("AdminTargetActions")
   smsLogs          SmsLog[]
-  supportTickets   SupportTicket[]  @relation("UserTickets")
-  assignedTickets  SupportTicket[]  @relation("AssignedTickets")
-  supportMessages  SupportMessage[] @relation("SupportMessages")
+  supportTickets   SupportTicket[]      @relation("UserTickets")
+  assignedTickets  SupportTicket[]      @relation("AssignedTickets")
+  supportMessages  SupportMessage[]     @relation("SupportMessages")
   credits          RenterCredit[]
+  promoRedemptions PromoRedemption[]
+  promotionsClosed PromotionDismissal[]
+
+  /// Code in this person's invite link. Made the first time they open the
+  /// invite page, so most accounts never have one.
+  referralCode  String?    @unique
+  referralsMade Referral[] @relation("ReferralsMade")
+  referredBy    Referral?  @relation("ReferredBy")
+
+  viewAsStarted ViewAsSession[] @relation("ViewAsAdmin")
+  viewedAs      ViewAsSession[] @relation("ViewAsTarget")
 
   /// Home market. Used to default a phone prefix and a starting country in
   /// search — never to restrict what someone can see or book, because hiring
@@ -470,8 +492,16 @@ model Car {
 
   // Meta
   status          CarStatus @default(DRAFT)
-  isFeatured      Boolean   @default(false) // Set by admin (Fleet Manager)
-  featuredUntil   DateTime? // Optional expiry for featured status
+  /// Featured right now: shown first and tagged. Derived by syncFeatured()
+  /// (lib/featured.ts) from the admin's picks, plans that include featuring,
+  /// the end date and the most allowed. Never set it directly.
+  isFeatured      Boolean   @default(false)
+  /// The admin picked this car to feature (until featuredUntil, if set).
+  featuredByAdmin Boolean   @default(false)
+  featuredUntil   DateTime? // Optional end of the admin's pick
+  /// Order among featured cars, 1 first. Set while the car is picked or its
+  /// plan includes featuring; the home row shows the first few.
+  featuredRank    Int?
   isActive        Boolean   @default(true) // Owner can toggle on/off
   adminNotes      String? // Internal notes from admin review
   rejectionReason String? // Shown to owner if rejected
@@ -481,16 +511,16 @@ model Car {
   unlistedByPlanAt DateTime?
 
   // Step 4 — Availability settings
-  minBookingDays  Int? // Owner's minimum booking duration
+  minBookingDays    Int? // Owner's minimum booking duration
   /// Days of the week the car can be out, as a bitmask over JavaScript's
   /// getDay() in Kigali time: bit 0 = Sunday … bit 6 = Saturday. 127 = every
   /// day. A trip may only touch days whose bit is set (lib/booking/availability).
-  availableWeekdays Int @default(127)
+  availableWeekdays Int     @default(127)
   /// How many hours before pickup a request must arrive ("notice you need").
   /// 0 = no notice needed. Checked against the pickup time when booking.
-  minNoticeHours    Int @default(0)
-  deliverAnywhere Boolean @default(false) // "I deliver anywhere in Kigali"
-  deliveryFee     Int? // RWF — flat fee if deliverAnywhere is true
+  minNoticeHours    Int     @default(0)
+  deliverAnywhere   Boolean @default(false) // "I deliver anywhere in Kigali"
+  deliveryFee       Int? // RWF — flat fee if deliverAnywhere is true
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -699,6 +729,9 @@ model Booking {
   /// renter pays commissionAmount - feeCreditApplied online; everything else
   /// goes to the owner at pickup. See lib/booking/fee.ts.
   feeCreditApplied Int @default(0)
+  /// Promo code discount on this booking's fee, paid by ZuriDrive. The owner
+  /// receives the same either way. See lib/promo.ts.
+  promoDiscount    Int @default(0)
 
   // Status
   status BookingStatus @default(PENDING_PAYMENT)
@@ -777,6 +810,7 @@ model Booking {
   supportTickets  SupportTicket[]
   creditIssued    RenterCredit?           @relation("CreditSource")
   creditUses      CreditUse[]
+  promoRedemption PromoRedemption?
   ownerStrike     OwnerStrike?
 
   /// Currency this record is denominated in, captured when it was created.
@@ -1376,6 +1410,12 @@ model PlatformSetting {
 
   // Fleet
   autoPublishListings Boolean @default(false) // Skip Fleet Manager review
+
+  // Featured cars (lib/featured.ts)
+  featuredInSearch    Boolean @default(true) // Featured cars come first in search
+  featuredHomeRow     Boolean @default(true) // The "Featured" row on the home page
+  featuredFromPlans   Boolean @default(true) // Plans with isFeatured feature their cars
+  featuredMax         Int     @default(8) // Most cars featured at once
   freeTierMaxListings Int     @default(1) // Allowed without an active plan
 
   // Late cancellation. A booking cancelled inside the window keeps a share of
@@ -1387,6 +1427,19 @@ model PlatformSetting {
   creditExpiryDays Int @default(30)
   /// Owner strikes allowed. One more than this suspends the owner.
   ownerStrikeLimit Int @default(3)
+
+  /// Most that promo codes and referral credit together may give in one
+  /// Kigali calendar month. Null means no limit.
+  promoMonthlyCap Int?
+
+  // Referrals (lib/referrals.ts). Amounts are RWF.
+  referralsEnabled         Boolean @default(false)
+  referralWelcomeAmount    Int     @default(2000) // Credit for the friend who joins
+  referralRewardAmount     Int     @default(3000) // Credit for the person who invited
+  referralOwnerFreeMonths  Int     @default(1) // For inviting an owner; 0 = none
+  referralQualifyDays      Int     @default(90) // Time the friend has to finish a trip
+  referralMaxPerMonth      Int     @default(10) // Rewards per person per month
+  referralCreditExpiryDays Int     @default(90)
 
   // Photo retention & timers
   photoRetentionDays      Int @default(3)
@@ -1602,6 +1655,8 @@ enum CreditReason {
   OWNER_NO_SHOW // Owner did not hand the car over (set by an admin)
   RENTER_CANCELLED_EARLY // Renter withdrew before the owner accepted
   ADMIN // Given by an admin
+  REFERRAL_WELCOME // Joined with a friend's invite (lib/referrals.ts)
+  REFERRAL_REWARD // A friend they invited finished a first trip
 }
 
 /// Credit a renter can put toward future booking fees. Belongs to this account
@@ -1623,6 +1678,8 @@ model RenterCredit {
   expiresAt       DateTime
   createdAt       DateTime     @default(now())
   uses            CreditUse[]
+  referralWelcome Referral?    @relation("ReferralWelcome")
+  referralReward  Referral?    @relation("ReferralReward")
 
   @@index([userId, expiresAt])
   @@map("renter_credits")
@@ -1661,4 +1718,211 @@ model OwnerStrike {
 
   @@index([ownerId])
   @@map("owner_strikes")
+}
+
+// =============================================================================
+// PROMOTIONS AND PROMO CODES
+//
+// ZuriDrive's own announcements only: never third-party ads. A promotion is a
+// banner across the top of the page, a card on the home page, or a popup that
+// each person sees at most once. A promo code takes money off the booking fee,
+// which ZuriDrive pays for: the owner receives the same. See lib/promo.ts and
+// lib/promotions.ts.
+// =============================================================================
+
+enum PromotionPlacement {
+  BANNER // Strip across the top of the page
+  HOME_CARD // Card on the home page
+  POPUP // Shown once per person
+}
+
+enum PromotionAudience {
+  EVERYONE
+  SIGNED_OUT // Visitors without an account, or not signed in
+  RENTERS
+  OWNERS
+}
+
+model Promotion {
+  id          String               @id @default(cuid())
+  /// Internal name, for the admin list only.
+  name        String
+  placement   PromotionPlacement
+  audience    PromotionAudience    @default(EVERYONE)
+  /// Where it shows: "home", "cars", "car", "owners". Empty means everywhere
+  /// promotions can show. Ignored for HOME_CARD, which is on the home page.
+  pages       String[]
+  titleEn     String
+  titleRw     String
+  bodyEn      String?
+  bodyRw      String?
+  ctaEn       String?
+  ctaRw       String?
+  /// A path on this site ("/cars") or a full https address.
+  linkUrl     String?
+  imageUrl    String?
+  /// Shown on the promotion, so people can copy it.
+  promoCode   String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  isActive    Boolean              @default(true)
+  createdById String
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  dismissals  PromotionDismissal[]
+
+  @@index([isActive, startsAt])
+  @@map("promotions")
+}
+
+/// A signed-in person closed a popup, so it never shows to them again on any
+/// device. Visitors who are not signed in are remembered in their browser.
+model PromotionDismissal {
+  promotionId String
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@id([promotionId, userId])
+  @@map("promotion_dismissals")
+}
+
+enum PromoDiscountType {
+  PERCENT // discountValue is a percentage of the booking fee
+  FIXED // discountValue is an amount, in currency
+}
+
+model PromoCode {
+  id               String            @id @default(cuid())
+  /// Upper case, letters and digits.
+  code             String            @unique
+  description      String?
+  discountType     PromoDiscountType
+  discountValue    Int
+  /// Most a PERCENT code takes off one booking fee.
+  maxDiscount      Int?
+  currency         String            @default("RWF")
+  /// Most bookings the code can be used on, by everyone together.
+  maxUses          Int?
+  /// Kept in step with redemptions that are not reversed; guarded so two
+  /// bookings at once cannot pass maxUses.
+  usedCount        Int               @default(0)
+  perUserLimit     Int               @default(1)
+  firstBookingOnly Boolean           @default(false)
+  startsAt         DateTime
+  endsAt           DateTime?
+  isActive         Boolean           @default(true)
+  createdById      String
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  redemptions      PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+/// A promo code used on a booking. Reversed, not deleted, when the booking
+/// falls through before or without the renter's fault, so the code can be
+/// used again.
+model PromoRedemption {
+  id          String    @id @default(cuid())
+  promoCodeId String
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  bookingId   String    @unique
+  booking     Booking   @relation(fields: [bookingId], references: [id])
+  amount      Int
+  currency    String    @default("RWF")
+  reversedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([promoCodeId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("promo_redemptions")
+}
+
+// =============================================================================
+// REFERRALS (lib/referrals.ts)
+// =============================================================================
+
+/// What the friend joined as. Decides the reward for the person who invited.
+enum ReferralKind {
+  RENTER // Reward: credit, after the friend's first finished trip
+  OWNER // Reward: free plan months, after the friend's first finished booking as an owner
+}
+
+enum ReferralStatus {
+  PENDING // Waiting for the friend's first finished trip
+  REWARDED
+  EXPIRED // No finished trip in time
+  BLOCKED // Looked like one person on both sides, or stopped by an admin
+}
+
+/// One person inviting another. Someone can be invited only once.
+model Referral {
+  id         String         @id @default(cuid())
+  referrerId String
+  referrer   User           @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade)
+  refereeId  String         @unique
+  referee    User           @relation("ReferredBy", fields: [refereeId], references: [id], onDelete: Cascade)
+  kind       ReferralKind
+  status     ReferralStatus @default(PENDING)
+  /// Why it was blocked, in plain words, for the admin list.
+  blockedReason String?
+
+  welcomeCreditId String?       @unique
+  welcomeCredit   RenterCredit? @relation("ReferralWelcome", fields: [welcomeCreditId], references: [id])
+  rewardCreditId  String?       @unique
+  rewardCredit    RenterCredit? @relation("ReferralReward", fields: [rewardCreditId], references: [id])
+  /// Owner referrals: the subscription the free months went on.
+  rewardSubscriptionId String?
+  rewardMonths         Int?
+
+  /// The finished trip that earned the reward. Unique, so one trip can never
+  /// pay out twice.
+  qualifyingBookingId String? @unique
+  /// The friend has until then to finish a first trip.
+  expiresAt           DateTime
+  rewardedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([referrerId, status])
+  @@index([status, expiresAt])
+  @@map("referrals")
+}
+
+// =============================================================================
+// VIEW AS USER (lib/view-as.ts)
+// =============================================================================
+
+enum ViewAsMode {
+  VIEW // Look only: every change is refused
+  ACT // Confirmed a second time: changes allowed, except the never-allowed list
+}
+
+/// An admin seeing the site as a client or owner. Ends after 30 minutes.
+/// Rows are never deleted: with the audit log, they are the record of who
+/// looked at whose account, when and why.
+model ViewAsSession {
+  id           String     @id @default(cuid())
+  adminId      String
+  admin        User       @relation("ViewAsAdmin", fields: [adminId], references: [id])
+  targetId     String
+  target       User       @relation("ViewAsTarget", fields: [targetId], references: [id])
+  reason       String
+  mode         ViewAsMode @default(VIEW)
+  actingReason String?
+  actingAt     DateTime?
+  startedAt    DateTime   @default(now())
+  expiresAt    DateTime
+  endedAt      DateTime?
+  /// "ended", "expired", "replaced" or "signed out".
+  endReason    String?
+
+  @@index([adminId, endedAt])
+  @@index([targetId])
+  @@map("view_as_sessions")
 }

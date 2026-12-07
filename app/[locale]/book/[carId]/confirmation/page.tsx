@@ -62,6 +62,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
     depositAmount: booking.depositAmount,
     bookingFee: booking.commissionAmount,
     feeCreditApplied: booking.feeCreditApplied,
+    promoDiscount: booking.promoDiscount,
     // Bookings made while online payments were off have only a DIRECT row.
     feeCollected: booking.payments.some((p) => p.method !== 'DIRECT'),
     rentalDueAtPickup: rentalDueAtPickup(booking),

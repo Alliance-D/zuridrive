@@ -32,6 +32,7 @@ const ALL_MODULES = [
   'COMMUNICATIONS',
   'ANALYTICS_VIEWER',
   'SUPPORT_AGENT',
+  'VIEW_AS_USER',
 ] as const
 
 const PatchSchema = z.discriminatedUnion('action', [

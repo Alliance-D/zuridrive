@@ -25,6 +25,7 @@ import {
   Camera,
   Megaphone,
   Loader2,
+  Gift,
 } from "lucide-react";
 
 export interface NotificationItem {
@@ -56,6 +57,7 @@ function iconFor(type: NotificationType) {
   if (type.startsWith("DISPUTE")) return Scale;
   if (type.startsWith("REVIEW")) return Star;
   if (type.includes("PHOTO")) return Camera;
+  if (type === "REFERRAL_REWARD") return Gift;
   return Megaphone;
 }
 

@@ -13,6 +13,10 @@
 //   8. First questions, answered from the help centre's own text
 // =============================================================================
 
+import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
+import { PromoCards } from "@/components/promotions/PromoCards";
+import { getPlatformSettings } from "@/lib/platform-settings";
+import { HOME_ROW_SIZE } from "@/lib/featured";
 import { Link } from "@/i18n/navigation";
 import { CAR_CARD_INCLUDE } from "@/lib/car-card";
 import Image from "next/image";
@@ -61,6 +65,24 @@ async function getBannerCars() {
       seen.add(car.ownerId);
       return true;
     }).slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The Featured row: the first few featured cars in the admin's order, when
+ * the row is switched on. Empty otherwise, and the section isn't shown.
+ */
+async function getFeaturedRowCars() {
+  try {
+    if (!(await getPlatformSettings()).featuredHomeRow) return [];
+    return await prisma.car.findMany({
+      where: { status: "LIVE", isActive: true, isFeatured: true },
+      include: CAR_CARD_INCLUDE,
+      orderBy: { featuredRank: "asc" },
+      take: HOME_ROW_SIZE,
+    });
   } catch {
     return [];
   }
@@ -170,8 +192,9 @@ export default async function HomePage({
   // Banner first — the main grid excludes whatever it takes, so no car
   // appears twice on the page.
   const bannerCars = await getBannerCars();
+  const featuredCars = (await getFeaturedRowCars()).filter((c) => !bannerCars.some((b) => b.id === c.id));
   const [cars, priceRange, neighborhoods, liveCount] = await Promise.all([
-    getHomepageCars(bannerCars.map((c) => c.id)),
+    getHomepageCars([...bannerCars, ...featuredCars].map((c) => c.id)),
     getListedPriceRange(),
     getNeighborhoods(),
     getLiveCarCount(),
@@ -183,12 +206,15 @@ export default async function HomePage({
   const heroPlace = heroCar?.locations?.[0];
   const heroArea = heroPlace?.neighborhood?.name ?? heroPlace?.name ?? null;
 
+  const promos = await loadPromotions("home", params.locale);
+
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
 
       {/* 1. HERO */}
       <section className="pb-10 pt-[calc(var(--nav-height)+2.5rem)] lg:pb-14 lg:pt-[calc(var(--nav-height)+3.5rem)]">
+        <PagePromotions banner={promos.banner} popup={promos.popup} className="container mb-8" />
         <div className="container grid items-center gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
           <div>
             <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-brand-wash px-3 py-1.5 text-xs font-semibold text-brand">
@@ -304,9 +330,28 @@ export default async function HomePage({
             </div>
           )}
 
+          {/* Featured: picked by ZuriDrive, or included in the owner's plan. */}
+          {featuredCars.length > 0 && (
+            <div className="mb-8">
+              <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">
+                <Star size={13} className="text-accent" fill="currentColor" aria-hidden /> {t("featuredRow")}
+              </p>
+              <CarCardGrid cars={featuredCars} locale={params.locale} />
+            </div>
+          )}
+
           <CarCardGrid cars={cars} locale={params.locale} />
         </div>
       </section>
+
+      {/* ZuriDrive's own announcements, when there are any. */}
+      {promos.cards.length > 0 && (
+        <section className="pb-6">
+          <div className="container">
+            <PromoCards cards={promos.cards} locale={params.locale} />
+          </div>
+        </section>
+      )}
 
       {/* 4. VISITING / LIVING */}
       <section className="pb-14 lg:pb-20">

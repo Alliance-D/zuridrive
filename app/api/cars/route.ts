@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { rateLimit, clientIp, rateLimitHeaders } from "@/lib/rate-limit";
@@ -37,10 +38,10 @@ export async function GET(request: NextRequest) {
         pricing: true,
         owner: { select: { hasVerifiedBadge: true, searchPriority: true } },
       },
-      // Admin featuring always wins; then the owner's plan priority
+      // Featured cars first (when that's on); then the owner's plan priority
       // (1 = Premium, 2 = Pro, 3 = standard); then recency.
       orderBy: [
-        { isFeatured: "desc" },
+        ...((await getPlatformSettings()).featuredInSearch ? [{ isFeatured: "desc" as const }] : []),
         { owner: { searchPriority: "asc" } },
         { publishedAt: "desc" },
       ],

@@ -149,7 +149,7 @@ export default function AppShell({
   return (
     <div className="min-h-screen bg-bone font-sans">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] border-r border-sand-dark bg-white lg:block">
+      <aside className="fixed bottom-[var(--view-as-bar,0px)] left-0 top-0 z-30 hidden w-[240px] border-r border-sand-dark bg-white lg:block">
         {sidebar}
       </aside>
 

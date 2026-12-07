@@ -128,6 +128,7 @@ export default async function BookingDetailPage({
     subtotal: booking.subtotal,
     bookingFee: booking.commissionAmount,
     feeCreditApplied: booking.feeCreditApplied,
+    promoDiscount: booking.promoDiscount,
     feeCollected,
     rentalDueAtPickup: rentalDueAtPickup(booking),
     depositAmount: booking.depositAmount,

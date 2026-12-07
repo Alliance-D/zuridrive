@@ -16,6 +16,7 @@ export const carModerationEndpoint = (carId: string) => `/api/admin/cars/${carId
 // hook context and no request locale of its own.
 export function carModerationActions(
   status: CarStatus,
+  /** The admin's own pick (Car.featuredByAdmin), not whether it shows right now. */
   isFeatured: boolean,
   t: (key: string) => string,
 ) {

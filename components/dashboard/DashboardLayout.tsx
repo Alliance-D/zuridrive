@@ -12,12 +12,14 @@
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import Navbar from "@/components/navbar";
-import { LayoutDashboard, CalendarDays, Wallet, Bell, User } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Wallet, Bell, User, Gift } from "lucide-react";
+import { useInvitesOn } from "@/components/referrals/InvitesContext";
 
 const TABS = [
   { labelKey: "overview", href: "/dashboard", icon: LayoutDashboard },
   { labelKey: "bookings", href: "/dashboard/bookings", icon: CalendarDays },
   { labelKey: "credit", href: "/dashboard/credit", icon: Wallet },
+  { labelKey: "invite", href: "/dashboard/invite", icon: Gift },
   { labelKey: "notifications", href: "/dashboard/notifications", icon: Bell },
   { labelKey: "myProfile", href: "/dashboard/profile", icon: User },
 ];
@@ -34,10 +36,13 @@ export default function DashboardLayout({
 }: DashboardLayoutProps) {
   const t = useTranslations("dashboard");
   const pathname = usePathname();
+  // The invite tab only while referrals are switched on.
+  const invitesOn = useInvitesOn();
+  const tabs = TABS.filter((tab) => invitesOn || tab.href !== "/dashboard/invite");
 
   // Longest matching href wins, so /dashboard/bookings/x highlights Bookings.
   const active =
-    [...TABS]
+    [...tabs]
       .sort((a, b) => b.href.length - a.href.length)
       .find((tab) => pathname === tab.href || pathname.startsWith(tab.href + "/"))?.href ??
     "/dashboard";
@@ -51,7 +56,7 @@ export default function DashboardLayout({
           className="container flex gap-1 overflow-x-auto py-2 scrollbar-none"
           aria-label={t("overview")}
         >
-          {TABS.map(({ labelKey, href, icon: Icon }) => {
+          {tabs.map(({ labelKey, href, icon: Icon }) => {
             const isActive = active === href;
             return (
               <Link

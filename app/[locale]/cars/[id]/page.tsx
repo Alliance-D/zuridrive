@@ -5,6 +5,7 @@
 //           owner profile snippet, reviews breakdown, sticky Book Now CTA
 // =============================================================================
 
+import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
 import { notFound } from "next/navigation";
 import { getEnumLabeller, type EnumLabeller } from "@/lib/enum-labels";
 import { getTranslations } from "next-intl/server";
@@ -133,11 +134,14 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
     ? `${firstPlace.neighborhood.name}, ${firstPlace.neighborhood.city}`
     : firstPlace?.name ?? null;
 
+  const promos = await loadPromotions("car", params.locale);
+
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
 
       <div className="container pb-16 pt-[calc(var(--nav-height)+1.5rem)]">
+        <PagePromotions banner={promos.banner} popup={promos.popup} className="mb-5" />
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-soft">
           <Link href={ROUTES.cars} className="hover:text-brand">{t("crumbCars")}</Link>

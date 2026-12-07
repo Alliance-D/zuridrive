@@ -14,7 +14,7 @@ import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import ProsePage, { Clause } from "@/components/marketing/ProsePage";
 
-const UPDATED = "1 August 2026";
+const UPDATED = "7 December 2026";
 const CONTACT = "dushimealliance3@gmail.com";
 
 export async function generateMetadata({
@@ -122,6 +122,7 @@ export default async function PrivacyPage({
 
       <Clause n={7} title={t("s7Title")}>
         <p>{t("s7p1")}</p>
+        <p>{t("s7p3")}</p>
         <p>{t("s7p2")}</p>
       </Clause>
 
