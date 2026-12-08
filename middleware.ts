@@ -45,5 +45,6 @@ export const config = {
   // two characters or more. The matcher therefore excluded everything except
   // "/", so no unprefixed path was ever redirected to a locale; /cars, /login
   // and /owner/onboarding all fell through to a 404 instead.
-  matcher: ["/((?!api|_next|_vercel|.*\..*).*)", "/api/:path*"],
+  // tests/unit/middleware-matcher.test.ts checks this stays escaped.
+  matcher: ["/((?!api|_next|_vercel|.*\\..*).*)", "/api/:path*"],
 };
