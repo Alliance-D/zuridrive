@@ -149,9 +149,12 @@ export default async function AdminUsersPage({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-ink">
+                      <Link
+                        href={`/admin/users/${u.id}`}
+                        className="text-sm font-semibold text-ink hover:text-brand hover:underline"
+                      >
                         {u.name ?? t("unnamed")}
-                      </span>
+                      </Link>
                       <Badge tone={u.role === "OWNER" ? "info" : "neutral"}>
                         {label("userRole", u.role)}
                       </Badge>
@@ -192,7 +195,14 @@ export default async function AdminUsersPage({
                     </p>
                   </div>
 
-                  <div className="w-full lg:w-auto">
+                  <div className="flex w-full flex-wrap items-center gap-1.5 lg:w-auto">
+                    {/* The account page has their bookings, the audit trail and "View as this user". */}
+                    <Link
+                      href={`/admin/users/${u.id}`}
+                      className="rounded-lg border border-sand-dark px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted hover:border-brand hover:text-brand"
+                    >
+                      {t("openAccount")}
+                    </Link>
                     <ModerationActions
                       endpoint={`/api/admin/users/${u.id}`}
                       actions={[

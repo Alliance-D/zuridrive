@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ImagePlus, Plus, X } from "lucide-react";
+import { completeLink } from "@/lib/promotion-link";
 import { Badge, EmptyRow, TableWrap, Th } from "@/components/admin/ui";
 import { TIME_ZONE } from "@/lib/booking/weekdays";
 
@@ -195,7 +196,9 @@ function PromotionEditor({
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
+  const [nameMissing, setNameMissing] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const set =<K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
 
   async function upload(file: File) {
     setUploading(true);
@@ -216,8 +219,14 @@ function PromotionEditor({
   }
 
   async function save() {
-    setBusy(true);
     setError(null);
+    if (!f.name.trim()) {
+      setNameMissing(true);
+      nameRef.current?.focus();
+      nameRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    setBusy(true);
     try {
       const res = await fetch(initial ? `/api/admin/promotions/${initial.id}` : "/api/admin/promotions", {
         method: initial ? "PUT" : "POST",
@@ -249,20 +258,37 @@ function PromotionEditor({
   const label = "mb-1.5 block text-sm font-semibold text-ink";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="promo-editor-title">
-      <div className="my-8 w-full max-w-2xl rounded-[1.25rem] bg-white p-6 shadow-xl">
-        <div className="mb-5 flex items-center justify-between">
+    // The panel never grows past the screen: the header and the buttons stay
+    // put and only the form between them scrolls, so no field is ever out of reach.
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby="promo-editor-title">
+      <div className="flex max-h-full w-full max-w-2xl flex-col rounded-[1.25rem] bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-sand-dark px-6 py-4">
           <h2 id="promo-editor-title" className="text-lg font-bold text-ink">{initial ? t("prEditTitle") : t("prNew")}</h2>
           <button type="button" onClick={onClose} aria-label={t("fcCancel")} className="text-ink-soft hover:text-ink">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
           <div>
             <label htmlFor="pr-name" className={label}>{t("prName")}</label>
-            <input id="pr-name" className={field} value={f.name} onChange={(e) => set("name", e.target.value)} maxLength={80} />
-            <p className="mt-1 text-xs text-ink-soft">{t("prNameHint")}</p>
+            <input
+              id="pr-name"
+              ref={nameRef}
+              className={field}
+              value={f.name}
+              onChange={(e) => {
+                set("name", e.target.value);
+                setNameMissing(false);
+              }}
+              maxLength={80}
+              placeholder={t("prNamePlaceholder")}
+              aria-invalid={nameMissing || undefined}
+              aria-describedby="pr-name-note"
+            />
+            <p id="pr-name-note" className={`mt-1 text-xs ${nameMissing ? "font-semibold text-danger" : "text-ink-soft"}`}>
+              {nameMissing ? t("prNameMissing") : t("prNameHint")}
+            </p>
           </div>
 
           <fieldset>
@@ -335,7 +361,7 @@ function PromotionEditor({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="pr-link" className={label}>{t("prLink")}</label>
-              <input id="pr-link" className={field} placeholder="/cars" value={f.linkUrl} onChange={(e) => set("linkUrl", e.target.value)} />
+              <input id="pr-link" className={field} placeholder="/cars" value={f.linkUrl} onChange={(e) => set("linkUrl", e.target.value)} onBlur={() => set("linkUrl", completeLink(f.linkUrl))} />
               <p className="mt-1 text-xs text-ink-soft">{t("prLinkHint")}</p>
             </div>
             <div>
@@ -394,13 +420,14 @@ function PromotionEditor({
           </label>
         </div>
 
-        {error && <p role="alert" className="mt-4 text-sm font-semibold text-danger">{error}</p>}
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>{t("fcCancel")}</button>
-          <button type="button" className="btn btn-primary" disabled={busy || uploading} onClick={save}>
-            {busy ? t("fcSaving") : t("fcSave")}
-          </button>
+        <div className="border-t border-sand-dark px-6 py-4">
+          {error && <p role="alert" className="mb-3 text-sm font-semibold text-danger">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>{t("fcCancel")}</button>
+            <button type="button" className="btn btn-primary" disabled={busy || uploading} onClick={save}>
+              {busy ? t("fcSaving") : t("fcSave")}
+            </button>
+          </div>
         </div>
       </div>
     </div>

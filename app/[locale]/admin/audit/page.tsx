@@ -11,7 +11,8 @@ import { Lock } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { TIME_ZONE } from "@/lib/booking/weekdays";
-import { AUDIT_CATEGORIES, actionName, actionsIn, beforeAfter, categoryOf, type AuditCategory } from "@/lib/audit-log";
+import { getEnumLabeller } from "@/lib/enum-labels";
+import { AUDIT_CATEGORIES, actionsIn, beforeAfter, categoryOf, type AuditCategory } from "@/lib/audit-log";
 import { PageHeader, Badge, EmptyRow, SubNav, TableWrap, Th } from "@/components/admin/ui";
 
 const PAGE_SIZE = 50;
@@ -34,6 +35,7 @@ export default async function AuditLogPage({
   searchParams: { cat?: string; page?: string };
 }) {
   const t = await getTranslations({ locale: params.locale, namespace: "admin" });
+  const enumLabel = await getEnumLabeller(params.locale);
   await requireSuperAdmin();
 
   const cat = (AUDIT_CATEGORIES as readonly string[]).includes(searchParams.cat ?? "")
@@ -136,7 +138,7 @@ export default async function AuditLogPage({
                 {entries.map((a) => {
                   const change = beforeAfter(a.metadata);
                   // Some entries' description is the change itself; then name the action instead.
-                  const what = change && change === a.description ? actionName(a.actionType) : a.description;
+                  const what = change && change === a.description ? enumLabel("adminAction", a.actionType) : a.description;
                   const c = categoryOf(a.actionType);
                   return (
                     <tr key={a.id} className="align-top">

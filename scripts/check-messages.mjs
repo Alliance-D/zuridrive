@@ -180,6 +180,7 @@ const ENUM_SOURCE = {
   rentalType: "RentalType",
   tripScope: "TripScope",
   creditReason: "CreditReason",
+  adminAction: "AdminActionType",
   // No Prisma enum behind these — they are our own vocabularies.
   analyticsLevel: null,
   disputeStatus: null,

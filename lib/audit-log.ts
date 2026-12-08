@@ -69,12 +69,6 @@ export function actionsIn(category: AuditCategory): AdminActionType[] {
   return (Object.keys(CATEGORY_OF) as AdminActionType[]).filter((a) => CATEGORY_OF[a] === category);
 }
 
-/** SUBSCRIPTION_PLAN_UPDATED → "Subscription plan updated" */
-export function actionName(action: AdminActionType): string {
-  const s = action.toLowerCase().replace(/_/g, " ");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
 /** "creditExpiryDays" → "Credit expiry days" */
 function humanKey(key: string): string {
   const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();

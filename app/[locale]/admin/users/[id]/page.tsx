@@ -22,6 +22,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ChevronLeft, User as UserIcon } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getEnumLabeller } from "@/lib/enum-labels";
 import { requireAdminModule, hasAdminModule } from "@/lib/auth";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/currency";
@@ -50,6 +51,7 @@ export default async function AdminUserDetailPage({
 }) {
   const session = await requireAdminModule("USER_MANAGER");
   const t = await getTranslations({ locale: params.locale, namespace: "admin" });
+  const enumLabel = await getEnumLabeller(params.locale);
   const mayViewAs = await canViewAs(session.user.id);
 
   // Finance figures are a separate permission. A user manager can see that
@@ -326,7 +328,7 @@ export default async function AdminUserDetailPage({
           <ul className="divide-y divide-sand text-xs">
             {actions.map((a) => (
               <li key={a.id} className="py-2">
-                <span className="text-ink">{a.actionType}</span>
+                <span className="font-semibold text-ink">{enumLabel("adminAction", a.actionType)}</span>
                 <span className="ml-2 text-ink-faint">
                   {a.actor?.name ?? t("unknownAdmin")} ·{" "}
                   {formatDateTime(a.createdAt, params.locale)}

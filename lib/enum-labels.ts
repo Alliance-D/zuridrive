@@ -42,7 +42,8 @@ export type EnumKind =
   | "resolutionOutcome"
   | "fuelPolicyLong"
   | "depositMovement"
-  | "creditReason";
+  | "creditReason"
+  | "adminAction";
 
 /**
  * Server-side label lookup.

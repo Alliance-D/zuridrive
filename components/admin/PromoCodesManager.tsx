@@ -271,18 +271,19 @@ function CodeEditor({
   const label = "mb-1.5 block text-sm font-semibold text-ink";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="code-editor-title">
-      <div className="my-8 w-full max-w-xl rounded-[1.25rem] bg-white p-6 shadow-xl">
-        <div className="mb-5 flex items-center justify-between">
+    // Fits the screen: header and buttons stay put, only the form scrolls.
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby="code-editor-title">
+      <div className="flex max-h-full w-full max-w-xl flex-col rounded-[1.25rem] bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-sand-dark px-6 py-4">
           <h2 id="code-editor-title" className="text-lg font-bold text-ink">{initial ? t("pcEditTitle") : t("pcNew")}</h2>
           <button type="button" onClick={onClose} aria-label={t("fcCancel")} className="text-ink-soft hover:text-ink">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
-        {locked && <p className="mb-4 rounded-xl bg-sand px-3 py-2.5 text-sm text-ink-soft">{t("pcLocked")}</p>}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+          {locked && <p className="rounded-xl bg-sand px-3 py-2.5 text-sm text-ink-soft">{t("pcLocked")}</p>}
 
-        <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="pc-code" className={label}>{t("pcCode")}</label>
@@ -364,13 +365,14 @@ function CodeEditor({
           </label>
         </div>
 
-        {error && <p role="alert" className="mt-4 text-sm font-semibold text-danger">{error}</p>}
-
-        <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>{t("fcCancel")}</button>
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>
-            {busy ? t("fcSaving") : t("fcSave")}
-          </button>
+        <div className="border-t border-sand-dark px-6 py-4">
+          {error && <p role="alert" className="mb-3 text-sm font-semibold text-danger">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>{t("fcCancel")}</button>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>
+              {busy ? t("fcSaving") : t("fcSave")}
+            </button>
+          </div>
         </div>
       </div>
     </div>

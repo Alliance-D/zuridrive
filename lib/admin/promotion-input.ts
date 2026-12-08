@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { PROMOTION_PAGES, safeLink } from "@/lib/promotions";
 import { normalizeCode } from "@/lib/promo";
+import { completeLink } from "@/lib/promotion-link";
 
 const optionalText = (max: number) =>
   z
@@ -31,7 +32,9 @@ export const PromotionInput = z
     bodyRw: optionalText(240),
     ctaEn: optionalText(30),
     ctaRw: optionalText(30),
-    linkUrl: optionalText(500).refine((v) => v === null || safeLink(v) !== null, {
+    linkUrl: optionalText(500)
+      .transform((v) => (v ? completeLink(v) : null))
+      .refine((v) => v === null || safeLink(v) !== null, {
       message: 'The link must be a page on this site, like "/cars", or start with https://.',
     }),
     imageUrl: optionalText(500).refine((v) => v === null || v.startsWith("https://"), {
