@@ -25,6 +25,7 @@ export interface SettingsValues {
   photoRetentionDays: number;
   ownerConfirmWindowHours: number;
   autoCompleteHours: number;
+  agreementsEnabled: boolean;
 }
 
 export default function SettingsForm({
@@ -35,6 +36,7 @@ export default function SettingsForm({
   limits: Record<string, { min: number; max: number }>;
 }) {
   const t = useTranslations("adminForms");
+  const ta = useTranslations("admin");
   const tc = useTranslations("common");
   const router = useRouter();
   const [form, setForm] = useState({
@@ -47,6 +49,7 @@ export default function SettingsForm({
     photoRetentionDays: String(initial.photoRetentionDays),
     ownerConfirmWindowHours: String(initial.ownerConfirmWindowHours),
     autoCompleteHours: String(initial.autoCompleteHours),
+    agreementsEnabled: initial.agreementsEnabled,
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -77,6 +80,7 @@ export default function SettingsForm({
           photoRetentionDays: Number(form.photoRetentionDays),
           ownerConfirmWindowHours: Number(form.ownerConfirmWindowHours),
           autoCompleteHours: Number(form.autoCompleteHours),
+          agreementsEnabled: form.agreementsEnabled,
         }),
       });
       const data = await res.json();
@@ -188,6 +192,37 @@ export default function SettingsForm({
             />
           </Field>
         </div>
+      </section>
+
+      {/* Rental agreements (lib/agreement.ts) */}
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
+        <h2 className="mb-3 text-sm font-semibold text-ink">{ta("agreements")}</h2>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={form.agreementsEnabled}
+          onClick={() => set("agreementsEnabled", !form.agreementsEnabled)}
+          className="flex w-full items-start gap-3 rounded-xl border border-sand-dark p-3 text-left hover:border-brand"
+        >
+          <span
+            className={`mt-0.5 flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+              form.agreementsEnabled ? "bg-brand" : "bg-sand-dark"
+            }`}
+          >
+            <span
+              className={`h-4 w-4 rounded-full bg-white transition-transform ${
+                form.agreementsEnabled ? "translate-x-4" : ""
+              }`}
+            />
+          </span>
+          <span>
+            <span className="block text-sm font-medium text-ink">{ta("agreementsToggle")}</span>
+            <span className="block text-xs text-ink-soft">
+              {form.agreementsEnabled ? ta("agreementsOn") : ta("agreementsOff")}
+            </span>
+          </span>
+        </button>
+        <p className="mt-2 text-xs text-warning-strong">{ta("agreementsLawyer")}</p>
       </section>
 
       {/* Booking fee credit and owner strikes */}

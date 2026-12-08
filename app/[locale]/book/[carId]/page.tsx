@@ -11,6 +11,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { BookingWizard } from '@/components/booking/BookingWizard'
+import { activeOwnerTerms } from '@/lib/agreement'
 import { getCommissionRateForOwner } from '@/lib/subscriptions/limits'
 import { availableCredit } from '@/lib/booking/fee'
 import type { Metadata } from 'next'
@@ -146,13 +147,38 @@ export default async function BookCarPage({ params, searchParams }: Props) {
     undefined,
     car.countryCode,
   )
+  // The owner's rental agreement, when they use one and agreements are on.
+  const terms = await activeOwnerTerms(car.ownerId)
+  const company = car.owner.ownerType === 'COMPANY' && car.owner.businessName ? car.owner.businessName : null
+  const agreement = terms
+    ? {
+        owner: {
+          name: car.owner.user.name ?? '—',
+          business: company,
+          registration: company ? car.owner.registrationNumber : null,
+        },
+        car: {
+          make: car.make,
+          model: car.model,
+          year: car.year,
+          color: car.color,
+          seats: car.seatingCapacity,
+          transmission: car.transmission,
+          fuelType: car.fuelType,
+        },
+        fuel: { type: car.fuelPolicy?.type ?? null, refuelFee: car.fuelPolicy?.refuelingFee ?? null },
+        currency: car.country.currency,
+        terms,
+      }
+    : null
+
   const credit = session?.user?.id
     ? await availableCredit(session.user.id, car.country.currency)
     : 0
 
   return (
     <BookingWizard
-      car={{ ...carData, commissionRatePercent }}
+      car={{ ...carData, commissionRatePercent, agreement }}
       availableCredit={credit}
       locations={locationsData}
       clientProfile={clientProfile}

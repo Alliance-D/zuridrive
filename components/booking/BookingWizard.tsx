@@ -42,6 +42,8 @@ import { ClientInfoForm } from './ClientInfoForm'
 import { PaymentStep } from './PaymentStep'
 import { promoReasonKey, type AppliedPromo } from './PromoCodeField'
 import { FuelPolicyBadge } from '@/components/FuelPolicyBadge'
+import AgreementModal from '@/components/agreement/AgreementModal'
+import { previewFacts, type AgreementListing } from '@/lib/agreement-template'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -74,6 +76,8 @@ interface CarData {
   deliveryFee: number
   /** The owner's plan rate, which sets the booking fee. */
   commissionRatePercent: number
+  /** Set when the owner asks renters to accept a rental agreement (lib/agreement.ts). */
+  agreement?: AgreementListing | null
 }
 
 interface LocationsData {
@@ -123,6 +127,8 @@ export interface BookingFormState {
   /** Renter confirms they hold a licence and will show it at handover. */
   licenceAttested: boolean
   termsAccepted: boolean
+  /** The owner's rental agreement, when they use one. */
+  agreementAccepted: boolean
   /** Anything the renter wants the owner to know before handover. */
   renterNote: string
 
@@ -165,6 +171,7 @@ export function BookingWizard({
   prefill,
 }: BookingWizardProps) {
   const t = useTranslations('booking')
+  const tAgreement = useTranslations('agreement.ui')
   const dayNames = useDayNames()
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
@@ -181,6 +188,7 @@ export function BookingWizard({
   const [noticeHours, setNoticeHours] = useState(0)
   // A promo code the server accepted for the booking fee shown on step 3.
   const [promo, setPromo] = useState<AppliedPromo | null>(null)
+  const [showAgreement, setShowAgreement] = useState(false)
 
   // Form state
   const [form, setForm] = useState<BookingFormState>({
@@ -200,6 +208,7 @@ export function BookingWizard({
     clientEmail: clientProfile?.email ?? '',
     licenceAttested: false,
     termsAccepted: false,
+    agreementAccepted: false,
     renterNote: '',
     paymentMethod: 'MTN_MOMO',
     momoPhone: clientProfile?.phone ?? '',
@@ -266,6 +275,31 @@ export function BookingWizard({
       ? Math.max(0, pricing.commissionAmount - (activePromo?.discount ?? 0) - credit)
       : 0
 
+  // The owner's rental agreement, filled in with the trip so far.
+  const pickupName = (() => {
+    const id = form.locationId
+    if (id) {
+      const own = locations.ownerLocations.find((l) => l.id === id)
+      if (own) return own.neighborhood ? `${own.name}, ${own.neighborhood}` : own.name
+      const platform = locations.platformLocations.find((l) => l.id === id)
+      if (platform) return platform.name
+    }
+    return form.customLocationText
+  })()
+  const agreementFacts =
+    car.agreement && pricing && form.startDate && form.endDate
+      ? previewFacts(car.agreement, {
+          renterName: form.clientName.trim(),
+          start: form.startDate,
+          end: form.endDate,
+          place: pickupName,
+          withDriver: form.withDriver,
+          scope: pricing.baseRateDetail.scope,
+          feeOnline: PAYMENTS_LIVE,
+          pricing,
+        })
+      : null
+
   // ─── Field updater ──────────────────────────────────────────────────────────
   const update = useCallback(<K extends keyof BookingFormState>(
     key: K,
@@ -308,6 +342,8 @@ export function BookingWizard({
           'Please confirm you hold a valid licence and will show it at handover.'
       if (!form.termsAccepted)
         errs.termsAccepted = 'Please agree to the terms and privacy policy.'
+      if (car.agreement && !form.agreementAccepted)
+        errs.agreementAccepted = tAgreement('acceptError')
     }
 
     if (step === 3) {
@@ -361,6 +397,7 @@ export function BookingWizard({
           clientEmail: form.clientEmail || undefined,
           licenceAttested: form.licenceAttested,
           acceptTerms: form.termsAccepted,
+          acceptAgreement: car.agreement ? form.agreementAccepted : undefined,
           renterNote: form.renterNote.trim() || undefined,
           paymentMethod: form.paymentMethod,
           promoCode: PAYMENTS_LIVE && activePromo ? activePromo.code : undefined,
@@ -629,6 +666,7 @@ export function BookingWizard({
                       errors={errors}
                       isLoggedIn={isLoggedIn}
                       onChange={update}
+                      onOpenAgreement={car.agreement ? () => setShowAgreement(true) : undefined}
                     />
                   </div>
                 </motion.div>
@@ -726,6 +764,9 @@ export function BookingWizard({
 
         </div>
       </div>
+      {showAgreement && agreementFacts && car.agreement && (
+        <AgreementModal facts={agreementFacts} terms={car.agreement.terms} onClose={() => setShowAgreement(false)} />
+      )}
     </div>
   )
 }

@@ -9,6 +9,7 @@ import { PagePromotions, loadPromotions } from "@/components/promotions/PageProm
 import { notFound } from "next/navigation";
 import { getEnumLabeller, type EnumLabeller } from "@/lib/enum-labels";
 import { getTranslations } from "next-intl/server";
+import { activeOwnerTerms } from "@/lib/agreement";
 import { ownerDisplayName } from "@/lib/owner-identity"
 import { getDepositCopy } from "@/lib/deposit-copy";
 import { formatEnumLabel } from "@/lib/labels";
@@ -25,7 +26,8 @@ import { EVERY_DAY, WEEKENDS, WEEKDAYS_ONLY, WEEK_ORDER, isOpenWeekday } from "@
 import { ROUTES } from "@/lib/routes";
 import {
   Star, Users, Fuel, Zap, Settings2, CalendarX, CalendarDays,
-  MapPin, Clock, Shield, ChevronRight, Car
+  MapPin, Clock, Shield, ChevronRight, Car,
+  FileSignature,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 
@@ -447,6 +449,8 @@ async function BookingWidget({ car, locale }: { locale: string; car: Parameters<
   const t = await getTranslations({ locale, namespace: "carDetail" });
   const directSettlement = getDepositCopy().heldBy === "owner";
   if (!car) return null;
+  const tAgreement = await getTranslations({ locale, namespace: "agreement.ui" });
+  const usesAgreement = (await activeOwnerTerms(car.ownerId)) !== null;
   const pricing = car.pricing;
 
   return (
@@ -469,6 +473,12 @@ async function BookingWidget({ car, locale }: { locale: string; car: Parameters<
       <p className="text-center text-xs leading-5 text-ink-soft">
         {t("noChargeUntilConfirm")}
       </p>
+      {usesAgreement && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-sand-dark px-3 py-2.5 text-xs leading-5 text-ink-soft">
+          <FileSignature size={14} className="mt-0.5 shrink-0 text-brand" aria-hidden />
+          {tAgreement("carNote")}
+        </p>
+      )}
 
       <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-brand-wash p-4">
         {/* While ZuriDrive takes no payments the renter pays the owner, and

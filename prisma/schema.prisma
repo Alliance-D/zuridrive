@@ -277,6 +277,7 @@ enum AdminActionType {
   USER_VIEW_AS_STARTED
   USER_VIEW_AS_ACTING
   USER_VIEW_AS_ENDED
+  SITE_CONTENT_UPDATED // Home page text or sections (lib/site-content.ts)
 }
 
 // Extra charge types applied post-trip
@@ -424,6 +425,16 @@ model CarOwnerProfile {
   bankName          String?
   bankAccountName   String?
   bankAccountNumber String?
+
+  // Rental agreement (lib/agreement.ts). When on, renters accept ZuriDrive's
+  // standard agreement, filled in from the booking, plus these extra terms,
+  // before sending a request. The listing and ZuriDrive's terms win on any
+  // conflict.
+  agreementEnabled   Boolean   @default(false)
+  agreementClauses   String? // The owner's extra terms, plain text
+  agreementPdfUrl    String? // Or their own terms as a PDF
+  agreementPdfName   String?
+  agreementUpdatedAt DateTime?
 
   // Onboarding state — each step is a focused screen
   onboardingStep       Int     @default(1) // 1=Profile, 2=Payout, 3=Subscription, 4=FirstCar
@@ -847,6 +858,9 @@ model Booking {
   @@index([startDate])
   @@index([endDate])
   @@map("bookings")
+
+  /// The rental agreement the renter accepted, when the owner uses one.
+  agreement BookingAgreement?
 }
 
 // Pickup/dropoff location for a booking — snapshot of the chosen tier
@@ -1441,6 +1455,17 @@ model PlatformSetting {
   referralMaxPerMonth      Int     @default(10) // Rewards per person per month
   referralCreditExpiryDays Int     @default(90)
 
+  // Home page layout (lib/site-content.ts). Empty lists mean the built-in
+  // order, every section shown, and the built-in questions.
+  homeSectionOrder   String[] @default([])
+  homeSectionsHidden String[] @default([])
+  homeFaq            String[] @default([]) // Help-centre question keys, e.g. "q11"
+
+  /// Rental agreements (lib/agreement.ts). Off until the template has been
+  /// reviewed by a lawyer; while off, owners can't switch theirs on and
+  /// renters are never asked to accept one.
+  agreementsEnabled Boolean @default(false)
+
   // Photo retention & timers
   photoRetentionDays      Int @default(3)
   ownerConfirmWindowHours Int @default(2)
@@ -1906,6 +1931,38 @@ enum ViewAsMode {
 /// An admin seeing the site as a client or owner. Ends after 30 minutes.
 /// Rows are never deleted: with the audit log, they are the record of who
 /// looked at whose account, when and why.
+/// A copy of the rental agreement as the renter accepted it, kept with the
+/// booking so a later change by the owner or ZuriDrive never alters it. The
+/// text is rebuilt from `facts` with the same template version and language.
+model BookingAgreement {
+  id              String   @id @default(cuid())
+  bookingId       String   @unique
+  booking         Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  templateVersion String // e.g. "v1", the keys in messages agreement.v1
+  locale          String // The language the renter read it in
+  facts           Json // Parties, car, dates and money, as filled in
+  ownerClauses    String? // The owner's extra terms at that moment
+  ownerPdfUrl     String?
+  ownerPdfName    String?
+  acceptedAt      DateTime @default(now())
+  acceptedById    String // The renter's user id
+
+  @@map("booking_agreements")
+}
+
+/// Home page text the admin has changed (lib/site-content.ts). One row per
+/// message key and language; no row means the built-in translation shows.
+model SiteText {
+  key         String // A key in the "home" messages, e.g. "heroTitle"
+  locale      String // "en" or "rw"
+  value       String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@id([key, locale])
+  @@map("site_texts")
+}
+
 model ViewAsSession {
   id           String     @id @default(cuid())
   adminId      String

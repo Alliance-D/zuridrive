@@ -200,6 +200,7 @@ export default async function BookingDetailPage({
         }
       : null,
     hasReviewed: booking.review !== null,
+    hasAgreement: (await db.bookingAgreement.count({ where: { bookingId: booking.id } })) > 0,
     viewerRole: (isClient ? 'CLIENT' : 'OWNER') as 'CLIENT' | 'OWNER',
   }
 

@@ -58,6 +58,7 @@ const CATEGORY_OF: Record<AdminActionType, AuditCategory> = {
   USER_VIEW_AS_STARTED: "users",
   USER_VIEW_AS_ACTING: "users",
   USER_VIEW_AS_ENDED: "users",
+  SITE_CONTENT_UPDATED: "content",
 };
 
 export function categoryOf(action: AdminActionType): AuditCategory {

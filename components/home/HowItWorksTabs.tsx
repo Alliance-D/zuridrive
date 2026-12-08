@@ -2,7 +2,8 @@
 
 /**
  * "How renting works" on the home page, with a switch between the renter's
- * four steps and the owner's.
+ * four steps and the owner's. `text` holds any wording the admin changed in
+ * Site content (lib/site-content.ts); everything else is the translation.
  */
 
 import { useState } from "react";
@@ -24,8 +25,9 @@ const STEPS = {
   ],
 } as const;
 
-export default function HowItWorksTabs() {
-  const t = useTranslations("home");
+export default function HowItWorksTabs({ text = {} }: { text?: Record<string, string> }) {
+  const tr = useTranslations("home");
+  const t = (key: string) => text[key] ?? tr(key);
   const [side, setSide] = useState<"renter" | "owner">("renter");
 
   return (

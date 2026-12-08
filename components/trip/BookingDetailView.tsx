@@ -21,7 +21,8 @@ import Image from "next/image";
 import cloudinaryLoader from "@/lib/cloudinary-loader";
 import {
   Car, CalendarDays, MapPin, Fuel, CheckCircle2,
-  AlertTriangle, Clock, Star, Phone
+  AlertTriangle, Clock, Star, Phone,
+  FileSignature,
 } from 'lucide-react'
 import { formatMoney } from '@/lib/currency'
 import { ReturnConfirmPanel } from './ReturnConfirmPanel'
@@ -88,6 +89,8 @@ interface BookingDetailViewProps {
     dispute: { id: string; category: string; description: string; status: string; openedAt: string } | null
     hasReviewed: boolean
     viewerRole: 'CLIENT' | 'OWNER'
+    /** A rental agreement was accepted with this booking (lib/agreement.ts). */
+    hasAgreement?: boolean
   }
   /** Extra actions under the main column, e.g. cancelling. */
   footer?: React.ReactNode
@@ -109,6 +112,7 @@ const STATUS_CONFIG: Record<string, { labelKey: string; color: string; bg: strin
 export function BookingDetailView({ booking, footer }: BookingDetailViewProps) {
   const t = useTranslations('trip')
   const te = useTranslations('enum')
+  const tAgreement = useTranslations('agreement.ui')
   const locale = useLocale()
   const statusConfig = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.CONFIRMED
   const StatusIcon = statusConfig.icon
@@ -140,6 +144,12 @@ export function BookingDetailView({ booking, footer }: BookingDetailViewProps) {
             <StatusIcon size={15} aria-hidden />
             {t(statusConfig.labelKey)}
           </span>
+          {booking.hasAgreement && (
+            <Link href={`/agreement/${booking.id}`} className="btn btn-secondary btn-sm">
+              <FileSignature size={14} aria-hidden />
+              {tAgreement('viewLink')}
+            </Link>
+          )}
           {otherPhone && (
             <a href={`tel:${otherPhone}`} className="btn btn-secondary btn-sm">
               <Phone size={14} aria-hidden />

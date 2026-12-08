@@ -24,15 +24,19 @@ interface ClientInfoFormProps {
     clientEmail: string
     licenceAttested: boolean
     termsAccepted: boolean
+    agreementAccepted: boolean
     renterNote: string
   }
   errors: Record<string, string>
   isLoggedIn: boolean
   onChange: BookingFormUpdater
+  /** Set when the owner uses a rental agreement: opens it to read. */
+  onOpenAgreement?: () => void
 }
 
-export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInfoFormProps) {
+export function ClientInfoForm({ form, errors, isLoggedIn, onChange, onOpenAgreement }: ClientInfoFormProps) {
   const t = useTranslations('booking')
+  const tAgreement = useTranslations('agreement.ui')
   const [uploading, setUploading] = useState(false)
 
   // Checked as they type so the hint appears while it is still useful, rather
@@ -146,6 +150,46 @@ export function ClientInfoForm({ form, errors, isLoggedIn, onChange }: ClientInf
 
         {errors.termsAccepted && (
           <p className="text-xs text-danger">{errors.termsAccepted}</p>
+        )}
+
+        {onOpenAgreement && (
+          <>
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                form.agreementAccepted
+                  ? "border-brand bg-brand-wash"
+                  : errors.agreementAccepted
+                    ? "border-danger-soft bg-danger-tint"
+                    : "border-sand-dark hover:border-brand/50"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={form.agreementAccepted}
+                onChange={(e) => onChange("agreementAccepted", e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#1B4332]"
+              />
+              <span className="text-sm text-ink-muted">
+                {tAgreement.rich("accept", {
+                  link: (chunks) => (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        onOpenAgreement()
+                      }}
+                      className="font-semibold text-brand underline"
+                    >
+                      {chunks}
+                    </button>
+                  ),
+                })}
+              </span>
+            </label>
+            {errors.agreementAccepted && (
+              <p className="text-xs text-danger">{errors.agreementAccepted}</p>
+            )}
+          </>
         )}
       </div>
 

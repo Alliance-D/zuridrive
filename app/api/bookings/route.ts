@@ -26,6 +26,7 @@ import { checkCarAvailability } from '@/lib/booking/availability'
 import { calculateBookingPrice, calcDurationDays, rentalTypeForDays } from '@/lib/booking/pricing'
 import { getCommissionRateForOwner } from '@/lib/subscriptions/limits'
 import { paymentsEnabled } from '@/lib/payments'
+import { activeOwnerTerms, agreementFacts, pickupPlace, saveBookingAgreement } from '@/lib/agreement'
 import { applyCredit } from '@/lib/booking/fee'
 import { redeemPromoCode, PromoRefusedError } from '@/lib/promo'
 import { sendSms } from '@/lib/sms'
@@ -90,6 +91,12 @@ const CreateBookingSchema = z.object({
   acceptTerms: z.literal(true, {
     errorMap: () => ({ message: 'Please agree to the terms and privacy policy.' }),
   }),
+
+  /**
+   * Acceptance of the owner's rental agreement, when the owner uses one
+   * (lib/agreement.ts). Checked against the owner below, not trusted.
+   */
+  acceptAgreement: z.boolean().optional(),
 
   paymentMethod: z.enum(['MTN_MOMO', 'BANK_TRANSFER', 'DIRECT']),
 
@@ -177,6 +184,17 @@ export async function POST(req: NextRequest) {
     if (data.withDriver && !car.pricing.driverEnabled) {
       return NextResponse.json(
         { error: 'This car does not offer a driver option.' },
+        { status: 400 },
+      )
+    }
+
+    // --- Rental agreement ---
+    // When the owner uses one, the renter must have accepted it. What they
+    // accepted is kept with the booking, below.
+    const agreementTerms = await activeOwnerTerms(car.ownerId)
+    if (agreementTerms && data.acceptAgreement !== true) {
+      return NextResponse.json(
+        { error: "Please read and accept the owner's rental agreement." },
         { status: 400 },
       )
     }
@@ -290,6 +308,10 @@ export async function POST(req: NextRequest) {
     // payment provider is connected the fee is not collected at all.
     const settlesDirectly = !paymentsEnabled()
 
+    const agreementPlace = agreementTerms
+      ? await pickupPlace({ platformLocationId, ownerLocationId, customText: data.customLocationText })
+      : null
+
     const result = await db.$transaction(async (tx) => {
       // 1. Create booking
       const booking = await tx.booking.create({
@@ -354,6 +376,29 @@ export async function POST(req: NextRequest) {
           customLongitude: data.customLocationLng,
         },
       })
+
+      // 2b. The rental agreement the renter accepted, as it stands now.
+      if (agreementTerms) {
+        await saveBookingAgreement(tx, {
+          bookingId: booking.id,
+          renterId: userId,
+          locale: localeFromRequest(req),
+          terms: agreementTerms,
+          facts: agreementFacts({
+            reference: bookingReference,
+            renterName: data.clientName.trim(),
+            car,
+            currency: car.country.currency,
+            start: startDate,
+            end: endDate,
+            place: agreementPlace ?? '—',
+            withDriver: data.withDriver,
+            scope: pricing.baseRateDetail.scope,
+            pricing,
+            feeOnline: !settlesDirectly,
+          }),
+        })
+      }
 
       // 3. A promo code comes off the fee first, then credit from an earlier
       //    booking goes toward what is left. Only when the fee is actually

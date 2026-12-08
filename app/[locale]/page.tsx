@@ -2,7 +2,8 @@
 // ZuriDrive — Homepage (/)
 // Server Component — data fetched server-side, no client waterfalls
 //
-// Sections, in the order of the design:
+// Sections, in the built-in order. Below the hero, Admin → Site content can
+// reorder or hide them and change their text (lib/site-content.ts):
 //   1. Hero: headline, search bar, and a real listed car
 //   2. Category chips into /cars
 //   3. Featured cars (spotlight cars first)
@@ -13,6 +14,8 @@
 //   8. First questions, answered from the help centre's own text
 // =============================================================================
 
+import { Fragment } from "react";
+import { loadHomeContent, type HomeSection } from "@/lib/site-content";
 import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
 import { PromoCards } from "@/components/promotions/PromoCards";
 import { getPlatformSettings } from "@/lib/platform-settings";
@@ -179,9 +182,6 @@ const CHIPS = [
   { key: "chipLong", href: "/cars?type=week" },
 ] as const;
 
-/** Help-centre questions shown on the home page, answered in its own words. */
-const FAQ = ["q11", "q1", "q5", "q13"] as const;
-
 export default async function HomePage({
   params,
 }: {
@@ -207,6 +207,185 @@ export default async function HomePage({
   const heroArea = heroPlace?.neighborhood?.name ?? heroPlace?.name ?? null;
 
   const promos = await loadPromotions("home", params.locale);
+  const content = await loadHomeContent(params.locale);
+  // Text the admin changed, else the translation. Keys with {placeholders}
+  // are never editable, so they still go through t() with their values.
+  const tx = (key: string) => content.text[key] ?? t(key);
+  // Help-centre questions, answered in its own words. A key the help centre
+  // no longer has is skipped rather than shown as a raw key.
+  const faq = content.faq.filter((q) => th.has(q) && th.has(`a${q.slice(1)}`));
+
+  // Sections below the hero, in the order and with the visibility the admin
+  // chose in Site content. Each one spaces itself, so any order lines up.
+  const blocks: Record<HomeSection, React.ReactNode> = {
+    cars: (
+      <>
+        <section className="py-10 lg:py-14">
+          <div className="container">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{tx("carsHeading")}</h2>
+                <p className="mt-1 max-w-[70ch] text-base text-ink-soft">{tx("carsSub")}</p>
+              </div>
+              <Link
+                href={ROUTES.cars}
+                className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-brand no-underline hover:underline"
+              >
+                {liveCount ? t("seeAllCount", { count: liveCount }) : t("viewAllCars")}
+                <ArrowRight size={15} aria-hidden />
+              </Link>
+            </div>
+
+            {/* Spotlight: paid placement, labelled as such. */}
+            {bannerCars.length > 0 && (
+              <div className="mb-8">
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">
+                  <Star size={13} className="text-accent" fill="currentColor" aria-hidden /> {tx("spotlight")}
+                </p>
+                <CarCardGrid cars={bannerCars} locale={params.locale} />
+              </div>
+            )}
+
+            {/* Featured: picked by ZuriDrive, or included in the owner's plan. */}
+            {featuredCars.length > 0 && (
+              <div className="mb-8">
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">
+                  <Star size={13} className="text-accent" fill="currentColor" aria-hidden /> {tx("featuredRow")}
+                </p>
+                <CarCardGrid cars={featuredCars} locale={params.locale} />
+              </div>
+            )}
+
+            <CarCardGrid cars={cars} locale={params.locale} />
+          </div>
+        </section>
+        {promos.cards.length > 0 && (
+          <section className="pb-10 lg:pb-14">
+            <div className="container">
+              <PromoCards cards={promos.cards} locale={params.locale} />
+            </div>
+          </section>
+        )}
+      </>
+    ),
+    audiences: (
+        <section className="py-8 lg:py-10">
+          <div className="container grid gap-5 lg:grid-cols-2">
+            {([
+              { key: "visit", eyebrow: "visitEyebrow", title: "visitTitle", icon: Plane, photo: "/images/photos/prado-musanze.jpg", items: ["visit1", "visit2", "visit3"], cta: "visitCta" },
+              { key: "live", eyebrow: "liveEyebrow", title: "liveTitle", icon: HomeIcon, photo: "/images/photos/hiace-hotel.jpg", items: ["live1", "live2", "live3"], cta: "liveCta" },
+            ] as const).map(({ key, eyebrow, title, icon: Icon, photo, items, cta }) => (
+              <div key={key} className="grid overflow-hidden rounded-[1.25rem] border border-sand-dark bg-white sm:grid-cols-[0.8fr_1.2fr]">
+                <div className="relative min-h-[180px] bg-sand">
+                  <Image src={photo} alt="" fill sizes="(max-width: 640px) 100vw, 20vw" className="object-cover" />
+                </div>
+                <div className="flex flex-col p-6">
+                <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-brand">
+                  <Icon size={14} aria-hidden /> {tx(eyebrow)}
+                </p>
+                <h3 className="mb-4 text-xl font-bold leading-7 text-ink">{tx(title)}</h3>
+                <ul className="mb-6 flex flex-col gap-2.5">
+                  {items.map((k) => (
+                    <li key={k} className="flex items-start gap-2 text-[15px] leading-6 text-ink">
+                      <Check size={17} className="mt-0.5 shrink-0 text-brand" aria-hidden /> {tx(k)}
+                    </li>
+                  ))}
+                </ul>
+                <Link href={ROUTES.cars} className="btn btn-secondary btn-sm mt-auto self-start">
+                  {tx(cta)}
+                </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+    ),
+    how: (
+        <section className="my-6 border-y border-sand-dark bg-white py-14 lg:my-10 lg:py-20">
+          <div className="container">
+            <HowItWorksTabs text={content.text} />
+            <div className="mt-8">
+              <Link href={ROUTES.howItWorks} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline">
+                {tx("fullGuide")} <ArrowRight size={15} aria-hidden />
+              </Link>
+            </div>
+          </div>
+        </section>
+    ),
+    owner: (
+        <section className="py-8 lg:py-10">
+          <div className="container">
+            <div className="grid items-center gap-10 rounded-[1.75rem] bg-brand-darkest p-7 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:p-14">
+              <div>
+                <p className="mb-4 text-xs font-bold uppercase tracking-[0.06em] text-accent">{tx("forCarOwners")}</p>
+                <h2 className="mb-5 max-w-[18ch] text-[clamp(2rem,3.5vw,2.75rem)] font-bold leading-[1.1] text-white">
+                  {tx("ownerTitle")}
+                </h2>
+                <p className="mb-8 max-w-[52ch] text-base leading-7 text-brand-tint">{tx("ownerPitch")}</p>
+                <div className="flex flex-wrap gap-3">
+                  <Link href={ROUTES.becomeAnOwner} className="btn btn-accent btn-lg">
+                    {tx("startEarning")}
+                  </Link>
+                  <Link href={ROUTES.howItWorks} className="btn btn-ghost btn-lg">
+                    {tx("learnMore")}
+                  </Link>
+                </div>
+              </div>
+              <EarningsEstimate typicalRate={priceRange?.median ?? 40000} />
+            </div>
+          </div>
+        </section>
+    ),
+    trust: (
+        <section className="py-8 lg:py-10">
+          <div className="container">
+            <h2 className="mb-8 text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{tx("trustTitle")}</h2>
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {([
+                { title: "trust1Title", body: "trust1Body", icon: ShieldCheck },
+                { title: "trust2Title", body: "trust2Body", icon: Camera },
+                { title: "trust3Title", body: "trust3Body", icon: Receipt },
+                { title: "trust4Title", body: "trust4Body", icon: Phone },
+              ] as const).map(({ title, body, icon: Icon }) => (
+                <div key={title}>
+                  <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-sand-dark bg-white text-brand">
+                    <Icon size={18} aria-hidden />
+                  </span>
+                  <h3 className="mb-1.5 text-base font-bold text-ink">{tx(title)}</h3>
+                  <p className="text-sm leading-5 text-ink-soft">{tx(body)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+    ),
+    faq: (
+        <section className="py-8 lg:py-10">
+          <div className="container grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-14">
+            <div>
+              <h2 className="mb-3 text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{tx("faqTitle")}</h2>
+              <p className="mb-4 text-base text-ink-soft">{tx("faqSub")}</p>
+              <Link href="/help" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline">
+                {tx("faqMore")} <ArrowRight size={15} aria-hidden />
+              </Link>
+            </div>
+            <div className="divide-y divide-sand-dark border-y border-sand-dark">
+              {faq.map((q) => (
+                <details key={q} className="group py-1">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                    {th(q)}
+                    <Plus size={18} className="shrink-0 text-ink-soft transition-transform group-open:rotate-45" aria-hidden />
+                  </summary>
+                  <p className="pb-5 pr-8 text-[15px] leading-6 text-ink-soft">
+                    {th.rich(`a${q.slice(1)}`, { b: (c) => <strong className="text-ink">{c}</strong> })}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+    ),
+  };
 
   return (
     <div className="min-h-screen bg-bone">
@@ -218,19 +397,19 @@ export default async function HomePage({
         <div className="container grid items-center gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
           <div>
             <span className="mb-5 inline-flex items-center gap-2 rounded-full bg-brand-wash px-3 py-1.5 text-xs font-semibold text-brand">
-              <ShieldCheck size={14} aria-hidden /> {t("heroBadge")}
+              <ShieldCheck size={14} aria-hidden /> {tx("heroBadge")}
             </span>
             <h1 className="mb-5 max-w-[13ch] text-[clamp(2.5rem,5vw,4rem)] font-bold leading-[1.05] tracking-[-0.03em] text-ink">
-              {t("heroTitle")}
+              {tx("heroTitle")}
             </h1>
-            <p className="mb-7 max-w-[46ch] text-lg leading-7 text-ink-soft">{t("heroBody")}</p>
+            <p className="mb-7 max-w-[46ch] text-lg leading-7 text-ink-soft">{tx("heroBody")}</p>
 
             <HeroSearch neighborhoods={neighborhoods} />
 
             <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
               {(["heroTick1", "heroTick2", "heroTick3"] as const).map((k) => (
                 <li key={k} className="flex items-center gap-1.5">
-                  <Check size={15} className="text-brand" aria-hidden /> {t(k)}
+                  <Check size={15} className="text-brand" aria-hidden /> {tx(k)}
                 </li>
               ))}
             </ul>
@@ -265,7 +444,7 @@ export default async function HomePage({
                   {heroCar.pricing && (
                     <div className="shrink-0 text-right">
                       <p className="text-base font-bold text-ink">{formatMoney(heroCar.pricing.perDayInCity)}</p>
-                      <p className="text-xs text-ink-soft">{t("perDayShort")}</p>
+                      <p className="text-xs text-ink-soft">{tx("perDayShort")}</p>
                     </div>
                   )}
                 </Link>
@@ -286,7 +465,7 @@ export default async function HomePage({
 
       {/* 2. CATEGORY CHIPS */}
       <div className="container">
-        <nav aria-label={t("browseByType")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
+        <nav aria-label={tx("browseByType")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
           {CHIPS.map((c, i) => (
             <Link
               key={c.key}
@@ -303,172 +482,10 @@ export default async function HomePage({
         </nav>
       </div>
 
-      {/* 3. FEATURED CARS */}
-      <section className="py-10 lg:py-14">
-        <div className="container">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{t("carsHeading")}</h2>
-              <p className="mt-1 max-w-[70ch] text-base text-ink-soft">{t("carsSub")}</p>
-            </div>
-            <Link
-              href={ROUTES.cars}
-              className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-brand no-underline hover:underline"
-            >
-              {liveCount ? t("seeAllCount", { count: liveCount }) : t("viewAllCars")}
-              <ArrowRight size={15} aria-hidden />
-            </Link>
-          </div>
-
-          {/* Spotlight: paid placement, labelled as such. */}
-          {bannerCars.length > 0 && (
-            <div className="mb-8">
-              <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">
-                <Star size={13} className="text-accent" fill="currentColor" aria-hidden /> {t("spotlight")}
-              </p>
-              <CarCardGrid cars={bannerCars} locale={params.locale} />
-            </div>
-          )}
-
-          {/* Featured: picked by ZuriDrive, or included in the owner's plan. */}
-          {featuredCars.length > 0 && (
-            <div className="mb-8">
-              <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-ink-soft">
-                <Star size={13} className="text-accent" fill="currentColor" aria-hidden /> {t("featuredRow")}
-              </p>
-              <CarCardGrid cars={featuredCars} locale={params.locale} />
-            </div>
-          )}
-
-          <CarCardGrid cars={cars} locale={params.locale} />
-        </div>
-      </section>
-
-      {/* ZuriDrive's own announcements, when there are any. */}
-      {promos.cards.length > 0 && (
-        <section className="pb-6">
-          <div className="container">
-            <PromoCards cards={promos.cards} locale={params.locale} />
-          </div>
-        </section>
-      )}
-
-      {/* 4. VISITING / LIVING */}
-      <section className="pb-14 lg:pb-20">
-        <div className="container grid gap-5 lg:grid-cols-2">
-          {([
-            { key: "visit", eyebrow: "visitEyebrow", title: "visitTitle", icon: Plane, photo: "/images/photos/prado-musanze.jpg", items: ["visit1", "visit2", "visit3"], cta: "visitCta" },
-            { key: "live", eyebrow: "liveEyebrow", title: "liveTitle", icon: HomeIcon, photo: "/images/photos/hiace-hotel.jpg", items: ["live1", "live2", "live3"], cta: "liveCta" },
-          ] as const).map(({ key, eyebrow, title, icon: Icon, photo, items, cta }) => (
-            <div key={key} className="grid overflow-hidden rounded-[1.25rem] border border-sand-dark bg-white sm:grid-cols-[0.8fr_1.2fr]">
-              <div className="relative min-h-[180px] bg-sand">
-                <Image src={photo} alt="" fill sizes="(max-width: 640px) 100vw, 20vw" className="object-cover" />
-              </div>
-              <div className="flex flex-col p-6">
-              <p className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-brand">
-                <Icon size={14} aria-hidden /> {t(eyebrow)}
-              </p>
-              <h3 className="mb-4 text-xl font-bold leading-7 text-ink">{t(title)}</h3>
-              <ul className="mb-6 flex flex-col gap-2.5">
-                {items.map((k) => (
-                  <li key={k} className="flex items-start gap-2 text-[15px] leading-6 text-ink">
-                    <Check size={17} className="mt-0.5 shrink-0 text-brand" aria-hidden /> {t(k)}
-                  </li>
-                ))}
-              </ul>
-              <Link href={ROUTES.cars} className="btn btn-secondary btn-sm mt-auto self-start">
-                {t(cta)}
-              </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. HOW IT WORKS */}
-      <section className="border-y border-sand-dark bg-white py-14 lg:py-20">
-        <div className="container">
-          <HowItWorksTabs />
-          <div className="mt-8">
-            <Link href={ROUTES.howItWorks} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline">
-              {t("fullGuide")} <ArrowRight size={15} aria-hidden />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. OWNER PITCH */}
-      <section className="py-14 lg:py-20">
-        <div className="container">
-          <div className="grid items-center gap-10 rounded-[1.75rem] bg-brand-darkest p-7 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:p-14">
-            <div>
-              <p className="mb-4 text-xs font-bold uppercase tracking-[0.06em] text-accent">{t("forCarOwners")}</p>
-              <h2 className="mb-5 max-w-[18ch] text-[clamp(2rem,3.5vw,2.75rem)] font-bold leading-[1.1] text-white">
-                {t("ownerTitle")}
-              </h2>
-              <p className="mb-8 max-w-[52ch] text-base leading-7 text-brand-tint">{t("ownerPitch")}</p>
-              <div className="flex flex-wrap gap-3">
-                <Link href={ROUTES.becomeAnOwner} className="btn btn-accent btn-lg">
-                  {t("startEarning")}
-                </Link>
-                <Link href={ROUTES.howItWorks} className="btn btn-ghost btn-lg">
-                  {t("learnMore")}
-                </Link>
-              </div>
-            </div>
-            <EarningsEstimate typicalRate={priceRange?.median ?? 40000} />
-          </div>
-        </div>
-      </section>
-
-      {/* 7. TRUST */}
-      <section className="pb-14 lg:pb-20">
-        <div className="container">
-          <h2 className="mb-8 text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{t("trustTitle")}</h2>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {([
-              { title: "trust1Title", body: "trust1Body", icon: ShieldCheck },
-              { title: "trust2Title", body: "trust2Body", icon: Camera },
-              { title: "trust3Title", body: "trust3Body", icon: Receipt },
-              { title: "trust4Title", body: "trust4Body", icon: Phone },
-            ] as const).map(({ title, body, icon: Icon }) => (
-              <div key={title}>
-                <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl border border-sand-dark bg-white text-brand">
-                  <Icon size={18} aria-hidden />
-                </span>
-                <h3 className="mb-1.5 text-base font-bold text-ink">{t(title)}</h3>
-                <p className="text-sm leading-5 text-ink-soft">{t(body)}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. FAQ */}
-      <section className="pb-16 lg:pb-24">
-        <div className="container grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-14">
-          <div>
-            <h2 className="mb-3 text-[28px] font-bold leading-9 text-ink sm:text-[32px]">{t("faqTitle")}</h2>
-            <p className="mb-4 text-base text-ink-soft">{t("faqSub")}</p>
-            <Link href="/help" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand no-underline hover:underline">
-              {t("faqMore")} <ArrowRight size={15} aria-hidden />
-            </Link>
-          </div>
-          <div className="divide-y divide-sand-dark border-y border-sand-dark">
-            {FAQ.map((q) => (
-              <details key={q} className="group py-1">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
-                  {th(q)}
-                  <Plus size={18} className="shrink-0 text-ink-soft transition-transform group-open:rotate-45" aria-hidden />
-                </summary>
-                <p className="pb-5 pr-8 text-[15px] leading-6 text-ink-soft">
-                  {th.rich(`a${q.slice(1)}`, { b: (c) => <strong className="text-ink">{c}</strong> })}
-                </p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      {content.sections.map((id) => (
+        <Fragment key={id}>{blocks[id]}</Fragment>
+      ))}
+      <div className="pb-8 lg:pb-12" />
 
       <Footer />
     </div>

@@ -56,6 +56,8 @@ export interface PlatformSettings {
   referralQualifyDays: number;
   referralMaxPerMonth: number;
   referralCreditExpiryDays: number;
+  /** Owners may ask renters to accept a rental agreement (lib/agreement.ts). */
+  agreementsEnabled: boolean;
 }
 
 const DEFAULTS: PlatformSettings = {
@@ -80,6 +82,7 @@ const DEFAULTS: PlatformSettings = {
   referralQualifyDays: 90,
   referralMaxPerMonth: 10,
   referralCreditExpiryDays: 90,
+  agreementsEnabled: false,
 };
 
 /**
@@ -118,6 +121,7 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       referralQualifyDays: row.referralQualifyDays,
       referralMaxPerMonth: row.referralMaxPerMonth,
       referralCreditExpiryDays: row.referralCreditExpiryDays,
+      agreementsEnabled: row.agreementsEnabled,
     };
   } catch (error) {
     // Never let a settings read break the operation that needed it.

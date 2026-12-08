@@ -29,6 +29,7 @@ import {
   BadgePercent,
   AlertCircle,
   Gift,
+  FileSignature,
 } from "lucide-react";
 
 interface OwnerLayoutProps {
@@ -39,6 +40,8 @@ interface OwnerLayoutProps {
   isOnboardingComplete?: boolean;
   /** Referrals are switched on: show "Invite". */
   invitesOn?: boolean;
+  /** Rental agreements switched on by a Super Admin (lib/agreement.ts). */
+  agreementsOn?: boolean;
 }
 
 export default function OwnerLayout({
@@ -47,8 +50,10 @@ export default function OwnerLayout({
   pendingCount = 0,
   isOnboardingComplete = true,
   invitesOn = false,
+  agreementsOn = false,
 }: OwnerLayoutProps) {
   const t = useTranslations("owner");
+  const tAgreement = useTranslations("agreement.owner");
   const { data: session } = useSession();
 
   const groups: ShellGroup[] = [
@@ -73,6 +78,7 @@ export default function OwnerLayout({
       label: t("navGroupAccount"),
       items: [
         { href: "/owner/locations", label: t("navPickup"), icon: MapPin },
+        ...(agreementsOn ? [{ href: "/owner/agreement", label: tAgreement("nav"), icon: FileSignature }] : []),
         { href: "/owner/support", label: t("support"), icon: LifeBuoy },
         { href: "/owner/profile", label: t("profile"), icon: User },
       ],

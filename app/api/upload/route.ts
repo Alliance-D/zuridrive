@@ -28,7 +28,7 @@ const ALLOWED_DOC_TYPES = [...ALLOWED_IMAGE_TYPES, 'application/pdf']
 const MAX_SIZE_BYTES = 5 * 1024 * 1024 // 5MB
 
 // Folders mapped to upload contexts
-const ALLOWED_FOLDERS = ['bank_proofs', 'condition_photos', 'car_photos', 'profile_photos', 'promotions']
+const ALLOWED_FOLDERS = ['bank_proofs', 'condition_photos', 'car_photos', 'profile_photos', 'promotions', 'agreements']
 /** Folders only staff may upload to. */
 const ADMIN_FOLDERS = ['promotions']
 
@@ -72,6 +72,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    if (folder === 'agreements' && session.user.role !== 'OWNER') {
+      return NextResponse.json({ error: 'Invalid upload destination.' }, { status: 403 })
+    }
+
     if (
       ADMIN_FOLDERS.includes(folder) &&
       session.user.role !== 'SUPER_ADMIN' &&
@@ -96,7 +100,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate file type
-    const allowedTypes = folder === 'bank_proofs' ? ALLOWED_DOC_TYPES : ALLOWED_IMAGE_TYPES
+    // An owner's own rental terms (lib/agreement.ts) are a PDF and nothing else.
+    const allowedTypes =
+      folder === 'agreements' ? ['application/pdf'] : folder === 'bank_proofs' ? ALLOWED_DOC_TYPES : ALLOWED_IMAGE_TYPES
     if (!allowedTypes.includes(file.type)) {
       return NextResponse.json(
         { error: `Please upload a valid file. Accepted: ${allowedTypes.join(', ')}` },

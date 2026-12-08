@@ -68,6 +68,8 @@ const UpdateSchema = z.object({
     .int()
     .min(L.autoCompleteHours.min)
     .max(L.autoCompleteHours.max),
+  // Rental agreements (lib/agreement.ts). Optional so older forms still save.
+  agreementsEnabled: z.boolean().optional(),
 })
 
 const LABELS: Record<string, string> = {
@@ -80,6 +82,7 @@ const LABELS: Record<string, string> = {
   photoRetentionDays: 'Photo retention',
   ownerConfirmWindowHours: 'Owner confirmation window',
   autoCompleteHours: 'Auto-complete window',
+  agreementsEnabled: 'Rental agreements',
 }
 
 export async function PATCH(req: NextRequest) {

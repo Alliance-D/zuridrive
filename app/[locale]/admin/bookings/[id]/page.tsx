@@ -88,6 +88,8 @@ export default async function AdminBookingDetailPage({
   });
 
   if (!booking) notFound();
+  const tAgreement = await getTranslations({ locale: params.locale, namespace: "agreement.ui" });
+  const hasAgreement = (await prisma.bookingAgreement.count({ where: { bookingId: booking.id } })) > 0;
 
   const auditLog = await getAdminActionLog("Booking", booking.id);
 
@@ -105,9 +107,16 @@ export default async function AdminBookingDetailPage({
           title={booking.reference}
           subtitle={`${booking.car.year} ${booking.car.make} ${booking.car.model} · ${booking.car.licensePlate}`}
           action={
-            <Badge tone={STATUS_TONE[booking.status]}>
-              {label("bookingStatus", booking.status)}
-            </Badge>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {hasAgreement && (
+                <Link href={`/agreement/${booking.id}`} className="btn btn-secondary btn-sm">
+                  {tAgreement("viewLink")}
+                </Link>
+              )}
+              <Badge tone={STATUS_TONE[booking.status]}>
+                {label("bookingStatus", booking.status)}
+              </Badge>
+            </div>
           }
         />
       </div>

@@ -81,6 +81,7 @@ export default async function AdminSettingsPage({
           photoRetentionDays: settings.photoRetentionDays,
           ownerConfirmWindowHours: settings.ownerConfirmWindowHours,
           autoCompleteHours: settings.autoCompleteHours,
+          agreementsEnabled: settings.agreementsEnabled,
         }}
         limits={SETTING_LIMITS as unknown as Record<string, { min: number; max: number }>}
       />

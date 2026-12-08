@@ -50,6 +50,7 @@ export default async function OwnerAreaLayout({
       pendingCount={pendingCount}
       isOnboardingComplete={profile?.isOnboardingComplete ?? false}
       invitesOn={settings.referralsEnabled}
+      agreementsOn={settings.agreementsEnabled}
     >
       {children}
     </OwnerLayout>

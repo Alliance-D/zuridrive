@@ -180,6 +180,7 @@ export default async function OwnerBookingDetailPage({
         }
       : null,
     hasReviewed: false,
+    hasAgreement: (await db.bookingAgreement.count({ where: { bookingId: booking.id } })) > 0,
     viewerRole: 'OWNER' as const,
   }
 
