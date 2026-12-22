@@ -32,6 +32,7 @@ import { getAdminActionLog } from "@/lib/admin-logger";
 import ModerationActions from "@/components/admin/ModerationActions";
 import ExcuseStrikeButton from "@/components/admin/ExcuseStrikeButton";
 import ViewAsButton from "@/components/view-as/ViewAsButton";
+import TempPasswordButton from "@/components/admin/TempPasswordButton";
 import { canViewAs } from "@/lib/view-as";
 import { getPlatformSettings } from "@/lib/platform-settings";
 
@@ -152,6 +153,10 @@ export default async function AdminUserDetailPage({
           <div className="flex flex-wrap items-center gap-2">
           {mayViewAs && (user.role === "CLIENT" || user.role === "OWNER") && (
             <ViewAsButton userId={user.id} name={user.name ?? t("unnamedUser")} />
+          )}
+          {/* Emergencies only, Super Admin only: see TempPasswordButton. */}
+          {session.user.role === "SUPER_ADMIN" && (user.role === "CLIENT" || user.role === "OWNER") && (
+            <TempPasswordButton userId={user.id} />
           )}
           <ModerationActions
             endpoint={`/api/admin/users/${user.id}`}

@@ -115,7 +115,7 @@ export default function FeaturedCarsManager({
           <p className="rounded-xl bg-bone px-4 py-8 text-center text-[15px] text-ink-soft">{t("fcEmpty")}</p>
         ) : (
           <div className="-mx-4 overflow-x-auto px-4">
-            <table className="w-full border-collapse text-sm">
+            <table className="w-full min-w-[36rem] border-collapse text-sm">
               <thead>
                 <tr className="text-left text-[11px] font-bold uppercase tracking-[0.06em] text-ink-soft">
                   {[t("fcRank"), t("fcCar"), t("fcOwner"), t("fcWhy"), t("fcUntil"), t("fcShowsOn"), ""].map((h, i) => (

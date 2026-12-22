@@ -2,7 +2,7 @@
  * /api/profile — Client Profile Update Endpoint
  *
  * PATCH: Update authenticated user's profile fields.
- * Phone number is NOT updated here — that goes through /api/auth/verify-otp
+ * Phone number is NOT updated here — that goes through /api/me/phone
  * with context="phone-change" to enforce OTP verification.
  *
  * All fields validated server-side before writing.

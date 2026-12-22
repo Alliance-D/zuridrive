@@ -152,7 +152,8 @@ export default function SiteContentManager(props: SiteContentProps) {
         return (
           <section key={s} className={`rounded-[1.25rem] border border-sand-dark bg-white ${isHidden ? "opacity-70" : ""}`}>
             <div className="flex flex-wrap items-center gap-3 p-4">
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              {/* min-w keeps the name readable: on a phone the buttons wrap below it. */}
+              <div className="flex min-w-[10rem] flex-1 flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-ink">{t(`section_${s}`)}</h2>
                 {s === "hero" && <Badge>{t("alwaysFirst")}</Badge>}
                 {isHidden && <Badge tone="warn">{t("hiddenBadge")}</Badge>}

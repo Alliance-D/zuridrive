@@ -203,14 +203,17 @@ describe("agreeing to the terms", () => {
     expect(renter.termsAcceptedAt).toBeInstanceOf(Date);
   });
 
-  it("records it on an account created by a guest booking", async () => {
+  it("records it again when a signed-in renter books", async () => {
     const owner = await makeOwner();
     const car = await makeCar(owner.profile.id);
+    const client = await makeClient({ termsVersion: null, termsAcceptedAt: null });
+    currentUser = { id: client.id, role: "CLIENT" };
 
-    await createBooking(req(await bookingPayload(car.id)));
+    expect((await createBooking(req(await bookingPayload(car.id)))).status).toBe(200);
 
-    const guest = await prisma.user.findUniqueOrThrow({ where: { phone: "+250788000111" } });
-    expect(guest.termsVersion).toBe(TERMS_VERSION);
+    const renter = await prisma.user.findUniqueOrThrow({ where: { id: client.id } });
+    expect(renter.termsVersion).toBe(TERMS_VERSION);
+    expect(renter.termsAcceptedAt).toBeInstanceOf(Date);
   });
 
   it("is REQUIRED — a booking without it is rejected", async () => {

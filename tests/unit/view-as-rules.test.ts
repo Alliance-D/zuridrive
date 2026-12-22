@@ -20,7 +20,8 @@ describe("viewAsRefusal", () => {
     expect(viewAsRefusal("PUT", "/api/me/password", "ACT")).toBe("never");
     expect(viewAsRefusal("DELETE", "/api/me", "ACT")).toBe("never");
     expect(viewAsRefusal("POST", "/api/bookings/b1/payment", "ACT")).toBe("never");
-    expect(viewAsRefusal("POST", "/api/auth/verify-otp", "ACT")).toBe("never");
+    expect(viewAsRefusal("POST", "/api/auth/reset-password", "ACT")).toBe("never");
+    expect(viewAsRefusal("POST", "/api/me/phone", "ACT")).toBe("never");
     expect(viewAsRefusal("POST", "/api/auth/callback/phone-password", "ACT")).toBe("never");
   });
 });

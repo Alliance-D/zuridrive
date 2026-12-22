@@ -24,6 +24,7 @@
  * Also dropped: "join thousands of car owners", which is not true.
  */
 
+import { requestWindowHours } from "@/lib/booking/request-expiry";
 import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -96,6 +97,8 @@ export default async function BecomeAnOwnerPage({
     locale: params.locale,
     namespace: "listYourCar",
   });
+  // Step 4 names the owner's answer window, which the admin sets.
+  const hours = await requestWindowHours();
   const [plans, settings] = await Promise.all([
     prisma.subscriptionPlan.findMany({
       where: { isActive: true },
@@ -173,7 +176,7 @@ export default async function BecomeAnOwnerPage({
                   {i + 1}
                 </span>
                 <h3 className="mb-1 text-[15px] font-bold text-ink">{t(`${k}Title`)}</h3>
-                <p className="text-sm leading-[1.6] text-ink-soft">{t(`${k}Body`)}</p>
+                <p className="text-sm leading-[1.6] text-ink-soft">{t(`${k}Body`, { hours })}</p>
               </li>
             ))}
           </ol>

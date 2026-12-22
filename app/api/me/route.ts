@@ -20,7 +20,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { canResetWithoutCurrent } from "@/lib/password-policy";
 import { eraseAccount, openObligations } from "@/lib/account-erasure";
 import { z } from "zod";
 
@@ -55,7 +54,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    if (user.passwordHash && !canResetWithoutCurrent(session.user.codeSignInAt)) {
+    if (user.passwordHash) {
       const ok = parsed.data.password
         ? await verifyPassword(parsed.data.password, user.passwordHash)
         : false;

@@ -48,7 +48,19 @@ export function isSafeUploadUrl(value: string): boolean {
   // in some clients (https://res.cloudinary.com@evil.test/...).
   if (parsed.username || parsed.password) return false;
 
-  return ALLOWED_HOSTS.has(parsed.hostname);
+  if (!ALLOWED_HOSTS.has(parsed.hostname)) return false;
+
+  // res.cloudinary.com serves every Cloudinary account, so the host alone
+  // would accept a file from anybody's. The first path segment names the
+  // account; it has to be ours. (Unset in tests and local setups without
+  // Cloudinary, where there is no account to compare against.)
+  const cloud =
+    process.env.CLOUDINARY_CLOUD_NAME?.trim() ||
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME?.trim();
+  if (parsed.hostname === "res.cloudinary.com" && cloud) {
+    return parsed.pathname.split("/")[1] === cloud;
+  }
+  return true;
 }
 
 const message =

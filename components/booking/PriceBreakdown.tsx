@@ -31,6 +31,8 @@ interface PriceBreakdownProps {
     pricing: { depositEnabled: boolean; depositAmount: number } | null
     coverPhotoUrl?: string | null
     ownerName?: string | null
+    /** Hours the owner has to answer a request (admin setting). */
+    confirmHours: number
   }
   form: {
     rentalType: 'PER_DAY' | 'PER_WEEK' | 'PER_MONTH'
@@ -160,7 +162,7 @@ export function PriceBreakdown({ pricing, car, form }: PriceBreakdownProps) {
       <div className="border-t border-sand-dark bg-bone px-5 py-3">
         <div className="flex items-start gap-1.5 text-ink-soft">
           <Info size={13} className="mt-0.5 shrink-0" aria-hidden />
-          <span className="text-xs">{live ? t('feeCreditRule') : t('paidAtHandover')}</span>
+          <span className="text-xs">{live ? t('feeCreditRule', { hours: car.confirmHours }) : t('paidAtHandover')}</span>
         </div>
       </div>
     </div>

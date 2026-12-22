@@ -2,20 +2,22 @@
 
 /**
  * ProfileForm — Interactive profile editor.
- * Handles: name, phone (with OTP re-verification flow), email, national ID,
+ * Handles: name, phone (a new number is confirmed with a code), email, national ID,
  * driver license number + photo upload, profile photo upload.
  * All uploads go to Cloudinary via /api/upload.
- * Phone changes require OTP verification before saving.
+ * A new phone number is checked as free and, once SMS is set up, confirmed
+ * with a code sent to it before it replaces the old one (POST /api/me/phone).
  * Inline validation with human-friendly error messages.
  */
 
 import { useState, useRef, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { PhoneNumberEditor } from "@/components/auth/PhoneNumberEditor";
 import Image from "next/image";
 import {
   User, Phone, Mail, CreditCard, Car,
   Upload, CheckCircle2, AlertCircle,
-  Loader2, Camera, Edit2,
+  Loader2, Camera,
 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -32,6 +34,8 @@ interface ProfileFormProps {
   initialData: ProfileData;
   /** Already formatted on the server — see the note in the profile page. */
   memberSince: string;
+  /** SMS is set up and this number has not been confirmed with a code yet. */
+  phoneUnconfirmed?: boolean;
 }
 
 // ─── Inline field component ───────────────────────────────────────────────────
@@ -96,6 +100,7 @@ export default function ProfileForm({
   userId,
   initialData,
   memberSince,
+  phoneUnconfirmed = false,
 }: ProfileFormProps) {
   const t = useTranslations("dashboard");
   const tc = useTranslations("common");
@@ -106,14 +111,6 @@ export default function ProfileForm({
 
   // Upload states
   const [profileUploading, setProfileUploading] = useState(false);
-
-  // Phone OTP flow
-  const [phoneChangeMode, setPhoneChangeMode] = useState(false);
-  const [newPhone,        setNewPhone]        = useState("");
-  const [otpSent,         setOtpSent]         = useState(false);
-  const [otpValue,        setOtpValue]        = useState("");
-  const [otpError,        setOtpError]        = useState("");
-  const [otpLoading,      setOtpLoading]      = useState(false);
 
   const [isPending, startTransition] = useTransition();
 
@@ -153,58 +150,6 @@ export default function ProfileForm({
 
   // ── Handle license photo upload ────────────────────────────────────────────
 
-
-  // ── Phone OTP: send ────────────────────────────────────────────────────────
-
-  async function handleSendOtp() {
-    if (!/^(\+250|0)[0-9]{9}$/.test(newPhone.replace(/\s/g, ""))) {
-      setOtpError(t("errValidRwandanPhone"));
-      return;
-    }
-    setOtpLoading(true);
-    setOtpError("");
-    try {
-      const res = await fetch("/api/auth/send-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: newPhone, context: "phone-change" }),
-      });
-      if (!res.ok) throw new Error();
-      setOtpSent(true);
-    } catch {
-      setOtpError(t("errCouldntSendCode"));
-    } finally {
-      setOtpLoading(false);
-    }
-  }
-
-  // ── Phone OTP: verify ──────────────────────────────────────────────────────
-
-  async function handleVerifyOtp() {
-    if (otpValue.length !== 6) {
-      setOtpError(t("errEnterSixDigit"));
-      return;
-    }
-    setOtpLoading(true);
-    setOtpError("");
-    try {
-      const res = await fetch("/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: newPhone, otp: otpValue, context: "phone-change" }),
-      });
-      if (!res.ok) throw new Error();
-      setData((d) => ({ ...d, phone: newPhone }));
-      setPhoneChangeMode(false);
-      setOtpSent(false);
-      setOtpValue("");
-      setNewPhone("");
-    } catch {
-      setOtpError(t("errCodeIncorrect"));
-    } finally {
-      setOtpLoading(false);
-    }
-  }
 
   // ── Save profile ───────────────────────────────────────────────────────────
 
@@ -331,86 +276,24 @@ export default function ProfileForm({
 
         </div>
 
-        {/* ── Phone number (with OTP change flow) ──────────────────────── */}
+        {/* ── Phone number (changed with a code) ───────────────────────── */}
         <div className="mt-4">
-          <Field
-            label={t("phoneNumber")}
-            icon={Phone}
-            hint={t("phoneRequiresOtp")}
+          {/* Not inside a wrapping label: the editor has its own buttons and fields. */}
+          <label
+            htmlFor="profile-phone"
+            className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted"
           >
-            <div className="flex gap-2">
-              <input
-                type="tel"
-                value={data.phone}
-                readOnly
-                disabled
-                className={`${inputCls} flex-1`}
-              />
-              <button
-                onClick={() => { setPhoneChangeMode(true); setOtpSent(false); setOtpError(""); }}
-                className="flex items-center gap-1.5 rounded-xl border border-sand-dark px-3 text-sm font-medium text-brand hover:border-brand hover:bg-sand transition-colors"
-              >
-                <Edit2 className="h-3.5 w-3.5" /> {t("change")}
-              </button>
-            </div>
-          </Field>
-
-          {/* OTP change flow */}
-          {phoneChangeMode && (
-            <div className="mt-3 rounded-xl border border-sand-dark bg-bone p-4 space-y-3">
-              <p className="text-xs font-medium text-ink-muted">
-                Enter your new phone number — we&apos;ll send a verification code.
-              </p>
-              {!otpSent ? (
-                <div className="flex gap-2">
-                  <input
-                    type="tel"
-                    value={newPhone}
-                    onChange={(e) => setNewPhone(e.target.value)}
-                    placeholder={t("phonePlaceholder")}
-                    className={`${inputCls} flex-1`}
-                  />
-                  <button
-                    onClick={handleSendOtp}
-                    disabled={otpLoading}
-                    className="flex items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light disabled:opacity-60 transition-colors"
-                  >
-                    {otpLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("sendCode")}
-                  </button>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otpValue}
-                    onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, ""))}
-                    placeholder={t("sixDigitCode")}
-                    className={`${inputCls} flex-1 text-center tracking-widest`}
-                  />
-                  <button
-                    onClick={handleVerifyOtp}
-                    disabled={otpLoading}
-                    className="flex items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-light disabled:opacity-60 transition-colors"
-                  >
-                    {otpLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("verify")}
-                  </button>
-                </div>
-              )}
-              {otpError && (
-                <p className="flex items-center gap-1 text-xs text-red-600">
-                  <AlertCircle className="h-3 w-3" /> {otpError}
-                </p>
-              )}
-              <button
-                onClick={() => { setPhoneChangeMode(false); setOtpSent(false); setNewPhone(""); setOtpValue(""); }}
-                className="text-xs text-ink-faint hover:text-ink-muted"
-              >
-                {tc("cancel")}
-              </button>
-            </div>
-          )}
+            <Phone className="h-3.5 w-3.5 text-brand" />
+            {t("phoneNumber")}
+          </label>
+          <PhoneNumberEditor
+            inputId="profile-phone"
+            phone={data.phone}
+            unconfirmed={phoneUnconfirmed}
+            inputClassName={inputCls}
+            onChanged={(phone) => setData((d) => ({ ...d, phone }))}
+          />
+          <p className="mt-1 text-xs text-ink-faint">{t("phoneRequiresOtp")}</p>
         </div>
       </div>
 

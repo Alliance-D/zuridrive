@@ -16,12 +16,14 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 flex items-start justify-between gap-3">
-      <div>
+    // On a phone the buttons go under the title; side by side they squeezed
+    // the title into a narrow column or pushed the page past the screen edge.
+    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0">
         <h1 className="font-display text-[28px] font-bold leading-tight tracking-[-0.01em] text-ink">{title}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-ink-soft">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{action}</div>}
     </div>
   );
 }
@@ -122,7 +124,9 @@ export function EmptyRow({ children }: { children: React.ReactNode }) {
 
 /** Horizontally scrollable table wrapper — admin tables are wide. */
 export function TableWrap({ children }: { children: React.ReactNode }) {
-  return <div className="-mx-4 overflow-x-auto px-4">{children}</div>;
+  // The table keeps a readable width and scrolls sideways on a phone,
+  // instead of squeezing every column to a few characters.
+  return <div className="-mx-4 overflow-x-auto px-4 [&_table]:min-w-[36rem]">{children}</div>;
 }
 
 export function Th({

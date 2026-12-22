@@ -20,9 +20,9 @@ import { prisma } from "@/lib/db";
 import { formatMonth } from "@/lib/dates";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import ProfileForm from "@/components/dashboard/ProfileForm";
+import { phoneVerificationEnforced } from "@/lib/phone-verification";
 import PasswordSection from "@/components/dashboard/PasswordSection";
 import DeleteAccountSection from "@/components/dashboard/DeleteAccountSection";
-import { canResetWithoutCurrent } from "@/lib/password-policy";
 import LanguageSection from "@/components/dashboard/LanguageSection";
 import { ProfileSkeleton } from "@/components/dashboard/DashboardSkeletons";
 
@@ -41,6 +41,7 @@ async function getProfile(userId: string) {
       locale:                true,
       // Only whether one exists — the hash itself never leaves the server.
       passwordHash:          true,
+      phoneVerifiedAt:       true,
     },
   });
   return user;
@@ -51,11 +52,9 @@ async function getProfile(userId: string) {
 async function ProfileContent({
   userId,
   locale,
-  resettingByCode,
 }: {
   userId: string;
   locale: string;
-  resettingByCode: boolean;
 }) {
   const t = await getTranslations({ locale, namespace: "dashboard" });
   const [user, unreadCount] = await Promise.all([
@@ -83,16 +82,16 @@ async function ProfileContent({
         // Intl has no Kinyarwanda month names and falls back to English, which
         // both mismatched hydration and showed the wrong language.
         memberSince={formatMonth(user.createdAt, locale)}
+        phoneUnconfirmed={phoneVerificationEnforced() && !user.phoneVerifiedAt}
       />
 
       <div className="mt-5 grid gap-5">
         <PasswordSection
           hasPassword={user.passwordHash !== null}
-          resettingByCode={resettingByCode}
         />
         <LanguageSection saved={user.locale} />
         <DeleteAccountSection
-          needsPassword={user.passwordHash !== null && !resettingByCode}
+          needsPassword={user.passwordHash !== null}
         />
       </div>
     </DashboardLayout>
@@ -121,7 +120,6 @@ export default async function ProfilePage({
       <ProfileContent
         userId={session.user.id}
         locale={params.locale}
-        resettingByCode={canResetWithoutCurrent(session.user.codeSignInAt)}
       />
     </Suspense>
   );

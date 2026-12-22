@@ -7,6 +7,7 @@
 // change (the booking fee rate) are not quoted.
 // =============================================================================
 
+import { requestWindowHours } from "@/lib/booking/request-expiry";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -58,6 +59,8 @@ export default async function HowItWorksPage({
   params: { locale: string };
 }) {
   const t = await getTranslations({ locale: params.locale, namespace: "howItWorks" });
+  // Some steps name the owner's answer window, which the admin sets.
+  const hours = await requestWindowHours();
 
   const steps = (list: typeof RENTER_STEPS) => (
     <ol className="mx-auto flex max-w-[1000px] flex-col gap-3">
@@ -74,7 +77,7 @@ export default async function HowItWorksPage({
           </span>
           <div>
             <h3 className="text-[17px] font-bold leading-6 text-ink">{t(title)}</h3>
-            <p className="mt-1 max-w-[80ch] text-[15px] leading-6 text-ink-soft">{t(body)}</p>
+            <p className="mt-1 max-w-[80ch] text-[15px] leading-6 text-ink-soft">{t(body, { hours })}</p>
           </div>
         </li>
       ))}
@@ -141,7 +144,7 @@ export default async function HowItWorksPage({
                   <Icon size={18} aria-hidden />
                 </span>
                 <h3 className="mb-1.5 text-base font-bold text-ink">{t(title)}</h3>
-                <p className="text-sm leading-[1.6] text-ink-soft">{t(body)}</p>
+                <p className="text-sm leading-[1.6] text-ink-soft">{t(body, { hours })}</p>
               </div>
             ))}
           </div>

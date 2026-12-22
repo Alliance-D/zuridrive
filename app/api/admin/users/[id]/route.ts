@@ -6,6 +6,9 @@
  *   suspend / unsuspend  — block or restore sign-in
  *   verify / unverify    — identity verification flag
  *   delete               — anonymise the account (see below)
+ *   reset_password       — Super Admin only: a temporary password, for when
+ *                          someone can't receive the reset code. Shown once
+ *                          to the admin, changed at the next sign-in.
  *
  * "Delete" never removes the row — see lib/account-erasure.ts, which this
  * shares with people closing their own account.
@@ -24,6 +27,8 @@ import { sendSms } from '@/lib/sms'
 import { NotificationType } from '@prisma/client'
 import { eraseAccount, openObligations } from '@/lib/account-erasure'
 import { z } from 'zod'
+import { hashPassword } from '@/lib/auth'
+import { temporaryPassword } from '@/lib/password-policy'
 
 const ActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('suspend'), reason: z.string().min(10).max(500) }),
@@ -31,6 +36,7 @@ const ActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('verify') }),
   z.object({ action: z.literal('unverify') }),
   z.object({ action: z.literal('delete'), reason: z.string().min(10).max(500) }),
+  z.object({ action: z.literal('reset_password'), reason: z.string().min(10).max(500) }),
 ])
 
 export async function POST(
@@ -89,6 +95,53 @@ export async function POST(
     const { action } = parsed.data
     const name = user.name ?? user.phone
 
+    // ── TEMPORARY PASSWORD ─────────────────────────────────────────────────
+    // For emergencies only: the reset code by SMS is the normal way back in.
+    if (action === 'reset_password') {
+      const actor = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { role: true, isSuspended: true },
+      })
+      if (!actor || actor.isSuspended || actor.role !== 'SUPER_ADMIN') {
+        return NextResponse.json(
+          { error: 'Only a Super Admin can issue a temporary password.' },
+          { status: 403 },
+        )
+      }
+
+      const password = temporaryPassword()
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash: await hashPassword(password),
+          // They choose their own at the next sign-in.
+          mustChangePassword: true,
+          // Signed out everywhere, at once.
+          sessionsValidFrom: new Date(),
+          otpCode: null,
+          otpExpiresAt: null,
+          otpAttempts: 0,
+          otpLockedUntil: null,
+        },
+      })
+      if (user.phone) {
+        await prisma.rateLimit.deleteMany({ where: { key: `login:${user.phone}` } }).catch(() => {})
+      }
+
+      await logAdminAction({
+        actorId: session.user.id,
+        action: 'USER_PASSWORD_RESET',
+        targetType: 'User',
+        targetId: user.id,
+        targetUserId: user.id,
+        reason: parsed.data.reason,
+        description: `Issued a temporary password to ${name}`,
+      })
+
+      // Returned this once and never stored: only the hash is kept.
+      return NextResponse.json({ success: true, temporaryPassword: password })
+    }
+
     // ── SUSPEND ────────────────────────────────────────────────────────────
     if (action === 'suspend') {
       await prisma.user.update({
@@ -97,6 +150,8 @@ export async function POST(
           isSuspended: true,
           suspendedAt: new Date(),
           suspendedById: session.user.id,
+          // Signed out everywhere, at once.
+          sessionsValidFrom: new Date(),
         },
       })
 

@@ -5,6 +5,7 @@
 // Uses retry logic with exponential backoff for reliability
 // =============================================================================
 
+import { randomInt } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { NotificationType } from "@prisma/client";
 import { renderSms, type SmsKey, type SmsParams } from "@/lib/sms-i18n";
@@ -273,11 +274,11 @@ export async function sendSms({
 // =============================================================================
 
 /**
- * Generates a cryptographically random 6-digit OTP
- * Uses Math.random padded — for production consider crypto.getRandomValues
+ * A random 6-digit code from the operating system's secure generator.
+ * Math.random is predictable enough that it must never make a sign-in code.
  */
 export function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
 }
 
 /**

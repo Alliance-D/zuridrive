@@ -9,11 +9,31 @@
  * this module exists.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { z } from "zod";
 import { isSafeUploadUrl, uploadedFileUrl, uploadedFileUrls } from "@/lib/validation/urls";
 
 const CLOUDINARY = "https://res.cloudinary.com/demo/image/upload/v1/proof.jpg";
+
+// Only our own Cloudinary account's files are accepted, so these tests name
+// "demo" as ours rather than depending on whatever a local .env says.
+const saved = {
+  server: process.env.CLOUDINARY_CLOUD_NAME,
+  public: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+};
+beforeAll(() => {
+  process.env.CLOUDINARY_CLOUD_NAME = "demo";
+  process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = "demo";
+});
+afterAll(() => {
+  for (const [key, value] of [
+    ["CLOUDINARY_CLOUD_NAME", saved.server],
+    ["NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME", saved.public],
+  ] as const) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
 
 describe("dangerous schemes", () => {
   const attacks = [
@@ -105,5 +125,16 @@ describe("lists", () => {
   it("enforces the cap", () => {
     const many = Array.from({ length: 6 }, () => CLOUDINARY);
     expect(uploadedFileUrls(5).safeParse(many).success).toBe(false);
+  });
+});
+
+describe("our Cloudinary account only", () => {
+  // res.cloudinary.com hosts every Cloudinary account. A file uploaded to an
+  // attacker's own account would pass a host check, so the account is checked.
+  it("refuses a file from another account", () => {
+    expect(isSafeUploadUrl(CLOUDINARY)).toBe(true);
+    expect(
+      isSafeUploadUrl("https://res.cloudinary.com/someone-else/image/upload/v1/p.jpg"),
+    ).toBe(false);
   });
 });

@@ -33,8 +33,18 @@ export function smsProviderConfigured(): boolean {
   return Boolean(process.env.AT_API_KEY && process.env.AT_USERNAME);
 }
 
-/** Verification is only enforced when we are actually able to verify. */
+/**
+ * Verification is only enforced when we are actually able to verify.
+ *
+ * DEV_FORCE_PHONE_CODES=1 turns the code steps on locally without an SMS
+ * provider: codes are printed to the server log (lib/sms.ts) and shown on
+ * screen as "Dev code". Ignored in production, where only a real provider
+ * switches verification on.
+ */
 export function phoneVerificationEnforced(): boolean {
+  if (process.env.NODE_ENV !== "production" && process.env.DEV_FORCE_PHONE_CODES === "1") {
+    return true;
+  }
   return smsProviderConfigured();
 }
 
@@ -83,7 +93,7 @@ export async function requirePhoneVerified(userId: string): Promise<void> {
   if (state.blocked) throw new PhoneVerificationRequired();
 }
 
-/** Marks a number proven. Called by the verify-otp route on success. */
+/** Marks a number proven, once a code sent to it has come back (app/api/me/phone). */
 export async function markPhoneVerified(userId: string): Promise<void> {
   await prisma.user.update({
     where: { id: userId },

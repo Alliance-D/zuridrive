@@ -135,6 +135,8 @@ export async function PATCH(
           isSuspended: true,
           suspendedAt: new Date(),
           suspendedById: r.actorId,
+          // Signed out everywhere, at once.
+          sessionsValidFrom: new Date(),
         },
       })
 
@@ -193,7 +195,9 @@ export async function DELETE(
       prisma.subAdminProfile.delete({ where: { userId: r.target.id } }),
       prisma.user.update({
         where: { id: r.target.id },
-        data: { role: 'CLIENT' },
+        // Signed out everywhere: their admin access ends now, not when
+        // their sign-in next expires.
+        data: { role: 'CLIENT', sessionsValidFrom: new Date() },
       }),
     ])
 

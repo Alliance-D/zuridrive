@@ -38,6 +38,8 @@ const OFFER: Record<Locale, string> = {
 
 /** Areas with their own header, where the bar would cover it. */
 const APP_AREAS = ["/owner", "/admin", "/dashboard", "/book"];
+/** Sign-in pages have no navbar, so the bar sits in the page's flow at the top. */
+const NO_NAVBAR = ["/login", "/signup", "/change-password"];
 
 export default function LanguagePrompt() {
   const locale = useLocale() as Locale;
@@ -104,6 +106,8 @@ export default function LanguagePrompt() {
     return null;
   }
 
+  const noNavbar = NO_NAVBAR.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
   return (
     // Sits below the fixed navbar rather than in normal flow at the top of the
     // page. In flow it began at y=0, underneath the nav, and the nav swallowed
@@ -111,8 +115,10 @@ export default function LanguagePrompt() {
     <div
       role="region"
       aria-label="Language suggestion"
-      style={{ zIndex: "calc(var(--z-sticky) - 1)" }}
-      className="fixed left-0 right-0 top-[var(--nav-height)] flex flex-wrap items-center justify-center gap-3 border-b border-sand-dark bg-sand px-4 py-2.5 text-sm shadow-sm"
+      style={noNavbar ? undefined : { zIndex: "calc(var(--z-sticky) - 1)" }}
+      // Where there is no navbar (sign-in pages) there is nothing to sit under:
+      // fixed there, it covered the top of the form.
+      className={`${noNavbar ? "relative" : "fixed left-0 right-0 top-[var(--nav-height)]"} flex flex-wrap items-center justify-center gap-3 border-b border-sand-dark bg-sand px-4 py-2.5 text-sm shadow-sm`}
     >
       <span className="text-ink-muted">{OFFER[suggest]}</span>
 

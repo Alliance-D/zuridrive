@@ -24,6 +24,7 @@
 // =============================================================================
 
 import { prisma } from "@/lib/db";
+import { requestWindowHours } from "@/lib/booking/request-expiry";
 import { getPaymentProvider, getPaymentProviderForCountry } from "@/lib/payments";
 import { activateDeposit } from "@/lib/finance/deposits";
 import { activateSubscription } from "@/lib/subscriptions/checkout";
@@ -350,6 +351,8 @@ async function notifyBookingPaid(
           amount: formatMoney(totalPaid),
           car: carName,
           reference: booking.reference,
+          // The owner's answer window, as the admin has set it.
+          hours: await requestWindowHours(),
         },
       });
     }
@@ -366,6 +369,8 @@ async function notifyBookingPaid(
           // The owner hears what they are paid at pickup, not the fee.
           amount: formatMoney(booking.subtotal - booking.commissionAmount),
           reference: booking.reference,
+          // The owner's answer window, as the admin has set it.
+          hours: await requestWindowHours(),
         },
       });
     }

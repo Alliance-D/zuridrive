@@ -222,6 +222,7 @@ enum AdminActionType {
   OWNER_STRIKE_EXCUSED
   USER_DELETED
   USER_ROLE_CHANGED
+  USER_PASSWORD_RESET
   // Car management
   CAR_APPROVED
   CAR_FEATURED
@@ -356,6 +357,14 @@ model User {
   /// provider, so accounts are created unverified and verification is required
   /// only before a consequential action (listing a car, confirming a booking).
   phoneVerifiedAt DateTime?
+
+  /// A new number the user asked to switch to, waiting for its code. The
+  /// number on the account changes only once the code proves it.
+  pendingPhone String?
+
+  /// Set when an admin gives the account a temporary password. Until the user
+  /// picks their own, every page sends them to change it.
+  mustChangePassword Boolean @default(false)
 
   // Relations
   carOwnerProfile  CarOwnerProfile?
@@ -1468,7 +1477,7 @@ model PlatformSetting {
 
   // Photo retention & timers
   photoRetentionDays      Int @default(3)
-  ownerConfirmWindowHours Int @default(2)
+  ownerConfirmWindowHours Int @default(5)
   autoCompleteHours       Int @default(48)
 
   updatedAt   DateTime @updatedAt

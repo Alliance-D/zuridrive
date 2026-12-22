@@ -294,7 +294,7 @@ export default function SettingsForm({
 
           <Field
             label={t("ownerConfirmHours")}
-            hint="Before a booking auto-confirms"
+            hint="Before an unanswered request is cancelled"
           >
             <input
               className={input}

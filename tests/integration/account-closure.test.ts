@@ -12,7 +12,7 @@ import { prisma, resetDatabase, disconnect } from "../helpers/db";
 import { makeClient, makeOwner, makeCar, makeAdmin, paidBooking, makeSettings } from "../helpers/factories";
 import { hashPassword } from "@/lib/auth";
 
-let currentUser: { id: string; codeSignInAt?: number } | null = null;
+let currentUser: { id: string } | null = null;
 
 vi.mock("next-auth", () => ({
   getServerSession: vi.fn(async () =>
@@ -67,13 +67,6 @@ describe("DELETE /api/me", () => {
     expect((await close()).status).toBe(403);
     expect((await close({ password: "wrong-one-22" })).status).toBe(403);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: client.id } })).isSuspended).toBe(false);
-  });
-
-  it("accepts a fresh code sign-in instead of the password", async () => {
-    const client = await makeClient({ passwordHash: await hashPassword("my-password-1") });
-    currentUser = { id: client.id, codeSignInAt: Date.now() };
-
-    expect((await close()).status).toBe(200);
   });
 
   it("refuses while a trip is still open", async () => {

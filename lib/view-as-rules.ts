@@ -27,7 +27,8 @@ const ALWAYS_ALLOWED: RegExp[] = [
 const NEVER: { method?: string; path: RegExp }[] = [
   { path: /^\/api\/me\/password(\/|$)/ }, // password
   { method: "DELETE", path: /^\/api\/me\/?$/ }, // closing the account
-  { path: /^\/api\/auth\/(otp|verify-otp|signup|callback)(\/|$)/ }, // phone codes, new accounts, signing in
+  { path: /^\/api\/auth\/(otp|reset-password|signup|callback)(\/|$)/ }, // codes, resets, new accounts, signing in
+  { path: /^\/api\/me\/phone(\/|$)/ }, // the phone number
   { path: /^\/api\/bookings\/[^/]+\/payment(\/|$)/ }, // paying with their MoMo
   { path: /^\/api\/owner\/subscription(\/|$)/ }, // paying for a plan
 ];

@@ -4,8 +4,13 @@
  * GET /api/cron/auto-confirm
  * Called by Vercel Cron every 15 minutes.
  *
- * Auto-confirms bookings that have been in AWAITING_OWNER_CONFIRMATION
- * for more than 2 hours with no owner response.
+ * Expires requests the owner has not answered in time (the admin setting
+ * "Owner confirmation (hours)", 5 by default). They used to
+ * confirm themselves after 2 hours, which meant a request nobody looked at
+ * still became a booking, and a flood of fake requests blocked a car's
+ * calendar and then turned into confirmed trips. An unanswered request is now
+ * treated like a declined one: the dates free up and any fee paid becomes
+ * credit. The path keeps its old name because the scheduler calls it.
  *
  * Also handles: auto-complete trips that are past end date.
  *
@@ -16,9 +21,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { sendSms } from '@/lib/sms'
 import { setRetentionOnCompletion } from '@/lib/photos/retention'
+import { feeToCredit, notifyCreditIssued } from '@/lib/booking/fee'
+import { getPlatformSettings } from '@/lib/platform-settings'
+import { hoursToMs } from '@/lib/booking/request-expiry'
 
 const CRON_SECRET = process.env.CRON_SECRET!
-const AUTO_CONFIRM_HOURS = 2
 
 export async function GET(req: NextRequest) {
   // Verify cron secret
@@ -28,16 +35,22 @@ export async function GET(req: NextRequest) {
   }
 
   const now = new Date()
-  const autoConfirmCutoff = new Date(now.getTime() - AUTO_CONFIRM_HOURS * 60 * 60 * 1000)
+  const { creditExpiryDays, ownerConfirmWindowHours: hours } = await getPlatformSettings()
+  const expiryCutoff = new Date(now.getTime() - hoursToMs(hours))
 
-  let autoConfirmed = 0
+  let expired = 0
   let autoCompleted = 0
 
-  // ── 1. Auto-confirm bookings waiting too long ────────────────────────────
-  const pendingBookings = await db.booking.findMany({
+  // ── 1. Expire requests the owner never answered ──────────────────────────
+  // The clock starts when the request reached the owner: when its fee was
+  // paid, or, with no fee collected, when it was made.
+  const staleRequests = await db.booking.findMany({
     where: {
       status: 'AWAITING_OWNER_CONFIRMATION',
-      paymentConfirmedAt: { lte: autoConfirmCutoff },
+      OR: [
+        { paymentConfirmedAt: { lte: expiryCutoff } },
+        { paymentConfirmedAt: null, createdAt: { lte: expiryCutoff } },
+      ],
     },
     include: {
       car: {
@@ -45,46 +58,55 @@ export async function GET(req: NextRequest) {
           owner: { include: { user: { select: { phone: true, name: true } } } },
         },
       },
-      client: { select: { phone: true, name: true } },
+      client: { select: { id: true, phone: true, name: true, locale: true } },
     },
   })
 
-  for (const booking of pendingBookings) {
-    await db.booking.update({
-      where: { id: booking.id },
-      data: {
-        status: 'CONFIRMED',
-        ownerConfirmedAt: now,
-        autoConfirmedAt: now,
-      },
+  for (const booking of staleRequests) {
+    // Claimed with the status in the condition, so an owner accepting at the
+    // same moment wins and this run leaves the booking alone.
+    const outcome = await db.$transaction(async (tx) => {
+      const claimed = await tx.booking.updateMany({
+        where: { id: booking.id, status: 'AWAITING_OWNER_CONFIRMATION' },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: now,
+          cancellationReason: `The owner did not answer within ${hours} hours.`,
+        },
+      })
+      if (claimed.count === 0) return null
+      return feeToCredit(tx, booking, 'OWNER_DECLINED', {
+        creditExpiryDays,
+        note: 'Request expired without an answer from the owner.',
+      })
     })
+    if (!outcome) continue
 
     const carName = `${booking.car.make} ${booking.car.model}`
 
-    // Notify client
     if (booking.client.phone) {
       await sendSms({
         to: booking.client.phone,
-        messageKey: 'bookingAutoConfirmed',
+        messageKey: 'bookingExpiredClient',
         params: {
           client: booking.client.name ?? 'there',
           reference: booking.reference,
           car: carName,
-          start: booking.startDate,
         },
       })
     }
 
-    // Notify owner (they missed the window)
     if (booking.car.owner.user.phone) {
       await sendSms({
         to: booking.car.owner.user.phone,
-        messageKey: 'autoConfirmedOwner',
-        params: { reference: booking.reference, car: carName },
+        messageKey: 'bookingExpiredOwner',
+        params: { reference: booking.reference, car: carName, hours },
       })
     }
 
-    autoConfirmed++
+    await notifyCreditIssued(booking.client, outcome, booking.reference)
+
+    expired++
   }
 
   // ── 2. Auto-complete trips past their end date ───────────────────────────
@@ -143,11 +165,11 @@ export async function GET(req: NextRequest) {
     autoCompleted++
   }
 
-  console.log(`[cron/auto-confirm] Confirmed: ${autoConfirmed}, Completed: ${autoCompleted}`)
+  console.log(`[cron/auto-confirm] Expired: ${expired}, Completed: ${autoCompleted}`)
 
   return NextResponse.json({
     ok: true,
-    autoConfirmed,
+    expired,
     autoCompleted,
     timestamp: now.toISOString(),
   })

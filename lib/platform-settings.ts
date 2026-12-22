@@ -21,7 +21,7 @@ export const SETTINGS_ID = "singleton";
 export const DEFAULT_COMMISSION_RATE_PERCENT = 20;
 export const DEFAULT_LARGE_PAYOUT_THRESHOLD = 1_000_000;
 export const DEFAULT_PHOTO_RETENTION_DAYS = 3;
-export const DEFAULT_OWNER_CONFIRM_WINDOW_HOURS = 2;
+export const DEFAULT_OWNER_CONFIRM_WINDOW_HOURS = 5;
 export const DEFAULT_AUTO_COMPLETE_HOURS = 48;
 /** Cars an owner may list without an active subscription. */
 export const DEFAULT_FREE_TIER_MAX_LISTINGS = 1;

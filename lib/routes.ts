@@ -64,7 +64,8 @@ export const routes = {
   // API endpoints called from client components
   api: {
     otpRequest: "/api/auth/otp",
-    otpVerify: "/api/auth/verify-otp",
+    passwordReset: "/api/auth/reset-password",
+    phone: "/api/me/phone",
     bookings: "/api/bookings",
     upload: "/api/upload",
     profile: "/api/profile",

@@ -28,7 +28,10 @@ export const OCCUPYING_BOOKING_STATUSES = [
 export interface AvailabilityCheckResult {
   available: boolean
   reason?: 'OWNER_BLOCKED' | 'BOOKING_CONFLICT' | 'BELOW_MINIMUM_DURATION' | 'CLOSED_WEEKDAY' | 'NOTICE_TOO_SHORT'
+  /** English fallback; the booking form shows its own translated text by reason. */
   message?: string
+  /** Numbers the translated text needs, e.g. the minimum days. */
+  params?: Record<string, number>
 }
 
 /**
@@ -55,6 +58,7 @@ export async function checkCarAvailability(
       return {
         available: false,
         reason: 'BELOW_MINIMUM_DURATION',
+        params: { days: car.minBookingDays },
         message: `This car requires a minimum booking of ${car.minBookingDays} day${car.minBookingDays > 1 ? 's' : ''}.`,
       }
     }
@@ -65,6 +69,7 @@ export async function checkCarAvailability(
     return {
       available: false,
       reason: 'NOTICE_TOO_SHORT',
+      params: { hours: car.minNoticeHours },
       message: `The owner needs at least ${car.minNoticeHours} hour${car.minNoticeHours === 1 ? '' : 's'} notice before pickup. Please choose a later pickup.`,
     }
   }

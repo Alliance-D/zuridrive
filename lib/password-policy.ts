@@ -15,6 +15,7 @@
  */
 
 import { z } from "zod";
+import { randomInt } from "crypto";
 
 export const PASSWORD_MIN = 8;
 /** bcrypt hashes only the first 72 bytes; beyond that the tail is ignored. */
@@ -63,26 +64,16 @@ export const passwordSchema = z
     message: "Password cannot be mostly spaces.",
   });
 
-/**
- * How long after signing in with a one-time code someone may set a new
- * password without typing the old one.
- *
- * The code is the recovery route for a forgotten password, so it has to end
- * somewhere useful: having just proved they hold the phone, the person is
- * asked for the one thing they came because they could not remember. The
- * window is short so a phone left signed in does not stay a way to take the
- * account over.
- */
-export const CODE_SIGN_IN_RESET_WINDOW_MS = 15 * 60 * 1000;
+/** No 0/o, 1/l/i: read out over the phone without mistakes. */
+const TEMP_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
-/** Whether a session started by a one-time code is still inside that window. */
-export function canResetWithoutCurrent(
-  codeSignInAt: number | null | undefined,
-  now: number = Date.now(),
-): boolean {
-  return (
-    typeof codeSignInAt === "number" &&
-    now - codeSignInAt >= 0 &&
-    now - codeSignInAt < CODE_SIGN_IN_RESET_WINDOW_MS
-  );
+/**
+ * A temporary password an admin gives someone who can't receive the reset
+ * code: three groups of four, e.g. "k7mp-x3qd-9hfa", about 74 bits. The
+ * account must change it at the next sign-in.
+ */
+export function temporaryPassword(): string {
+  const group = () =>
+    Array.from({ length: 4 }, () => TEMP_ALPHABET[randomInt(TEMP_ALPHABET.length)]).join("");
+  return `${group()}-${group()}-${group()}`;
 }

@@ -79,7 +79,7 @@ export const authOptions: NextAuthOptions = {
         // that nobody typing their own password badly notices, far too few to
         // work through a list. Keyed on the number rather than the caller,
         // because an attacker rotating addresses is the case that matters.
-        const attempts = await rateLimit(`login:${phone}`, 10, 15 * 60 * 1000);
+        const attempts = await rateLimit(`login:${phone}`, 10, 15 * 60 * 1000, { failClosed: true });
         if (!attempts.allowed) {
           throw new Error("TOO_MANY_ATTEMPTS");
         }
@@ -120,119 +120,13 @@ export const authOptions: NextAuthOptions = {
           roleModules: user.subAdminProfile?.roleModules ?? [],
           isOnboardingComplete:
             user.carOwnerProfile?.isOnboardingComplete ?? undefined,
+          mustChangePassword: user.mustChangePassword,
         };
       },
     }),
 
     // -------------------------------------------------------------------------
-    // PROVIDER 2: Phone + OTP (recovery, and pre-password accounts)
-    // Still needed: password reset, and accounts created before passwords
-    // existed. The OTP itself is generated and sent by /api/auth/otp.
-    // -------------------------------------------------------------------------
-    CredentialsProvider({
-      id: "phone-otp",
-      name: "Phone OTP",
-      credentials: {
-        phone: { label: "Phone Number", type: "tel" },
-        otp: { label: "OTP Code", type: "text" },
-      },
-      async authorize(credentials) {
-        if (!credentials?.phone || !credentials?.otp) {
-          throw new Error("MISSING_CREDENTIALS");
-        }
-
-        const phone = credentials.phone.trim();
-        const otp = credentials.otp.trim();
-
-        // Find user by phone — our primary identifier
-        const user = await prisma.user.findUnique({
-          where: { phone },
-          include: {
-            subAdminProfile: true,
-            carOwnerProfile: true,
-          },
-        });
-
-        if (!user) {
-          throw new Error("USER_NOT_FOUND");
-        }
-
-        // Check for lockout — too many failed OTP attempts
-        if (user.otpLockedUntil && user.otpLockedUntil > new Date()) {
-          throw new Error("OTP_LOCKED");
-        }
-
-        // Check OTP exists and is not expired
-        if (!user.otpCode || !user.otpExpiresAt) {
-          throw new Error("OTP_NOT_FOUND");
-        }
-
-        if (user.otpExpiresAt < new Date()) {
-          throw new Error("OTP_EXPIRED");
-        }
-
-        if (user.otpCode !== otp) {
-          // Increment attempt counter — lock after 3 failures
-          const newAttempts = (user.otpAttempts ?? 0) + 1;
-          const maxAttempts = parseInt(process.env.OTP_MAX_ATTEMPTS ?? "3");
-          const lockoutMinutes = parseInt(
-            process.env.OTP_LOCKOUT_MINUTES ?? "15"
-          );
-
-          await prisma.user.update({
-            where: { id: user.id },
-            data: {
-              otpAttempts: newAttempts,
-              // Lock account after max attempts
-              otpLockedUntil:
-                newAttempts >= maxAttempts
-                  ? new Date(Date.now() + lockoutMinutes * 60 * 1000)
-                  : null,
-            },
-          });
-
-          throw new Error(
-            newAttempts >= maxAttempts ? "OTP_LOCKED" : "OTP_INVALID"
-          );
-        }
-
-        // OTP valid — clear it immediately (single use)
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            otpCode: null,
-            otpExpiresAt: null,
-            otpAttempts: 0,
-            otpLockedUntil: null,
-          },
-        });
-
-        // Suspended users cannot log in
-        if (user.isSuspended) {
-          throw new Error("ACCOUNT_SUSPENDED");
-        }
-
-        // Return the user object — NextAuth will pass this to jwt() callback
-        return {
-          id: user.id,
-          phone: user.phone,
-          email: user.email ?? null,
-          name: user.name ?? null,
-          role: user.role,
-          isSuspended: user.isSuspended,
-          isVerified: user.isVerified,
-          roleModules: user.subAdminProfile?.roleModules ?? [],
-          isOnboardingComplete:
-            user.carOwnerProfile?.isOnboardingComplete ?? undefined,
-          // Lets someone who forgot their password set a new one — see
-          // app/api/me/password/route.ts.
-          signedInByCode: true,
-        };
-      },
-    }),
-
-    // -------------------------------------------------------------------------
-    // PROVIDER 3: Email + Password (mainly for admins)
+    // PROVIDER 2: Email + Password (mainly for admins)
     // Admins may prefer email login; some users set passwords during signup
     // -------------------------------------------------------------------------
     CredentialsProvider({
@@ -284,6 +178,7 @@ export const authOptions: NextAuthOptions = {
           roleModules: user.subAdminProfile?.roleModules ?? [],
           isOnboardingComplete:
             user.carOwnerProfile?.isOnboardingComplete ?? undefined,
+          mustChangePassword: user.mustChangePassword,
         };
       },
     }),
@@ -305,7 +200,7 @@ export const authOptions: NextAuthOptions = {
         token.isVerified = user.isVerified;
         token.roleModules = user.roleModules;
         token.isOnboardingComplete = user.isOnboardingComplete;
-        token.codeSignInAt = user.signedInByCode ? Date.now() : undefined;
+        token.mustChangePassword = user.mustChangePassword ?? false;
       }
 
       // ── Has this session been revoked? ────────────────────────────────────
@@ -319,11 +214,33 @@ export const authOptions: NextAuthOptions = {
       // is the price of "change my password" meaning what people assume it
       // means — otherwise the phone someone left in a taxi keeps working for a
       // month after they have done the one thing they know to do about it.
+      //
+      // The same lookup refreshes role, admin modules and suspension. They used
+      // to be read only at sign-in, so pages that check the session kept
+      // trusting them for up to thirty days: a removed sub-admin could still
+      // open admin pages, and a suspended account kept working.
       if (token.id && typeof token.iat === "number") {
         const record = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { sessionsValidFrom: true },
+          select: {
+            sessionsValidFrom: true,
+            role: true,
+            isSuspended: true,
+            phone: true,
+            mustChangePassword: true,
+            subAdminProfile: { select: { roleModules: true } },
+          },
         });
+
+        // Account gone (erased) or suspended: the session ends here.
+        if (!record) throw new Error("SESSION_REVOKED");
+        if (record.isSuspended) throw new Error("ACCOUNT_SUSPENDED");
+        token.role = record.role;
+        token.isSuspended = false;
+        token.roleModules = record.subAdminProfile?.roleModules ?? [];
+        token.mustChangePassword = record.mustChangePassword;
+        // A confirmed new number (app/api/me/phone) shows straight away.
+        if (record.phone) token.phone = record.phone;
 
         if (record?.sessionsValidFrom) {
           // iat is in seconds; allow a second of slack so the token issued by
@@ -408,7 +325,7 @@ export const authOptions: NextAuthOptions = {
         session.user.isVerified = token.isVerified;
         session.user.roleModules = token.roleModules;
         session.user.isOnboardingComplete = token.isOnboardingComplete;
-        session.user.codeSignInAt = token.codeSignInAt;
+        session.user.mustChangePassword = token.mustChangePassword;
 
         // Viewing as someone: pages see that person, and the banner sees who
         // is really there.
@@ -434,7 +351,7 @@ export const authOptions: NextAuthOptions = {
             roleModules: [],
             isOnboardingComplete: u.isOnboardingComplete,
             // Never lets a password be changed without the current one.
-            codeSignInAt: undefined,
+            mustChangePassword: false,
           };
         }
       }

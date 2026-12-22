@@ -2,7 +2,8 @@
 
 // =============================================================================
 // ZuriDrive — Login Page (/login)
-// Primary flow: phone number → OTP code → signed in
+// Primary flow: phone number + password → signed in
+// Forgot password: phone → code by SMS → new password → signed in
 // Fallback: email + password toggle (for admin users)
 // Shows friendly error messages mapped from auth error codes
 // =============================================================================
@@ -20,7 +21,7 @@ import { getAuthErrorMessage } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
 
 type LoginMode = "phone" | "email";
-type PhoneStep = "enterPhone" | "enterOtp";
+type PhoneStep = "signIn" | "resetRequest" | "resetConfirm";
 
 export default function LoginPage() {
   const t = useTranslations("auth");
@@ -28,12 +29,16 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
 
   const [mode, setMode] = useState<LoginMode>("phone");
-  const [phoneStep, setPhoneStep] = useState<PhoneStep>("enterPhone");
+  const [phoneStep, setPhoneStep] = useState<PhoneStep>("signIn");
 
-  // Phone OTP fields
+  // Phone fields
   const [phone, setPhone] = useState("");
+  // Forgot password: the code from the SMS and the new password.
   const [otp, setOtp] = useState("");
   const [otpTimer, setOtpTimer] = useState(0);
+  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [newPasswordAgain, setNewPasswordAgain] = useState("");
 
   // Email fields
   const [email, setEmail] = useState("");
@@ -43,7 +48,6 @@ export default function LoginPage() {
   // UI state
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
 
   /**
    * Routes to the right area for whoever just signed in.
@@ -91,8 +95,8 @@ export default function LoginPage() {
   //
   // The default path. A one-time code costs money on every attempt and makes
   // the SMS provider a single point of failure for getting into the platform
-  // at all; a password does neither. The code route stays available below for
-  // anyone who has forgotten theirs.
+  // at all; a password does neither. A code is only sent to reset a forgotten
+  // password, below.
   // --------------------------------------------------------------------------
   const handlePasswordSignIn = async () => {
     setError(null);
@@ -119,9 +123,9 @@ export default function LoginPage() {
   };
 
   // --------------------------------------------------------------------------
-  // SEND OTP
+  // FORGOT PASSWORD: text a code to the number
   // --------------------------------------------------------------------------
-  const handleSendOtp = async () => {
+  const handleSendResetCode = async () => {
     setError(null);
     setIsLoading(true);
 
@@ -129,17 +133,19 @@ export default function LoginPage() {
       const res = await fetch(ROUTES.api.otpRequest, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, isSignup: false }),
+        body: JSON.stringify({ phone }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(getAuthErrorMessage(data.error) || data.message);
+        setError(data.message ?? getAuthErrorMessage(data.error));
         return;
       }
 
-      setPhoneStep("enterOtp");
+      setDevOtp(data.devOtp ?? null);
+      setOtp("");
+      setPhoneStep("resetConfirm");
       setOtpTimer(300); // 5 minutes countdown
     } catch {
       setError(t("somethingWentWrong"));
@@ -149,31 +155,45 @@ export default function LoginPage() {
   };
 
   // --------------------------------------------------------------------------
-  // VERIFY OTP + SIGN IN
+  // FORGOT PASSWORD: the code back, a new password, signed in
   // --------------------------------------------------------------------------
-  const handleVerifyOtp = async () => {
+  const handleResetPassword = async () => {
     setError(null);
+    if (newPassword.length < 8) {
+      setError(t("passwordTooShort"));
+      return;
+    }
+    if (newPassword !== newPasswordAgain) {
+      setError(t("passwordsDontMatch"));
+      return;
+    }
     setIsLoading(true);
 
     try {
-      const result = await signIn("phone-otp", {
-        phone,
-        otp,
+      const res = await fetch(ROUTES.api.passwordReset, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, code: otp, password: newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? t("somethingWentWrong"));
+        return;
+      }
+
+      const result = await signIn("phone-password", {
+        phone: data.phone ?? phone,
+        password: newPassword,
         redirect: false,
       });
-
       if (result?.error) {
-        const msg = getAuthErrorMessage(result.error);
-        setError(msg);
-        if (result.error === "OTP_INVALID") {
-          setAttemptsLeft((a) => (a !== null ? a - 1 : null));
-        }
+        setError(getAuthErrorMessage(result.error));
         return;
       }
 
       await goToLanding();
     } catch {
-      setError("Sign-in failed. Please try again.");
+      setError(t("somethingWentWrong"));
     } finally {
       setIsLoading(false);
     }
@@ -218,11 +238,13 @@ export default function LoginPage() {
           {/* Heading */}
           <div className="mb-6">
             <h1 className="mb-2 text-[32px] font-bold leading-10 text-ink">
-              {phoneStep === "enterOtp" ? t("enterYourCode") : t("welcomeBack")}
+              {mode === "phone" && phoneStep !== "signIn" ? t("resetTitle") : t("welcomeBack")}
             </h1>
             <p className="text-[15px] text-ink-soft">
-              {phoneStep === "enterOtp"
-                ? t("codeSentTo", { phone })
+              {mode === "phone" && phoneStep === "resetRequest"
+                ? t("resetIntro")
+                : mode === "phone" && phoneStep === "resetConfirm"
+                ? t("resetCodeSent", { phone })
                 : mode === "phone"
                   ? t("signInWithPhonePassword")
                   : t("signInWithEmailPassword")}
@@ -235,18 +257,13 @@ export default function LoginPage() {
           {error && (
             <div className="mb-5 rounded-2xl border border-danger-soft bg-danger-bg px-4 py-3 text-fluid-sm leading-normal text-danger">
               {error}
-              {attemptsLeft !== null && attemptsLeft > 0 && (
-                <span className="mt-1 block font-semibold">
-                  {t("attemptsRemaining", { count: attemptsLeft })}
-                </span>
-              )}
             </div>
           )}
 
-          {/* ---- PHONE OTP FLOW ---- */}
+          {/* ---- PHONE + PASSWORD, AND FORGOT PASSWORD ---- */}
           {mode === "phone" && (
             <>
-              {phoneStep === "enterPhone" ? (
+              {phoneStep === "signIn" ? (
                 <div>
                   <label htmlFor="login-phone" className="input-label">{t("phoneNumber")}</label>
                   <div className="relative">
@@ -257,7 +274,6 @@ export default function LoginPage() {
                       placeholder={t("phonePlaceholder")}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleSendOtp()}
                       autoFocus
                     />
                   </div>
@@ -297,32 +313,61 @@ export default function LoginPage() {
                   </button>
 
                   <button
-                    onClick={handleSendOtp}
-                    disabled={isLoading || phone.length < 9}
+                    onClick={() => { setPhoneStep("resetRequest"); setError(null); }}
+                    disabled={isLoading}
                     className="mt-4 w-full bg-none text-sm font-semibold text-brand hover:underline"
                   >
-                    {t("forgotOneTimeCode")}
+                    {t("forgotPassword")}
+                  </button>
+                </div>
+              ) : phoneStep === "resetRequest" ? (
+                <div>
+                  <button
+                    onClick={() => { setPhoneStep("signIn"); setError(null); }}
+                    className="mb-4 flex cursor-pointer items-center gap-1.5 border-none bg-none p-0 font-sans text-fluid-sm text-ink-soft"
+                  >
+                    <ArrowLeft size={14} /> {t("backToSignIn")}
+                  </button>
+                  <label htmlFor="reset-phone" className="input-label">{t("phoneNumber")}</label>
+                  <div className="relative">
+                    <Phone size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
+                    <input id="reset-phone"
+                      type="tel"
+                      className="input pl-11"
+                      placeholder={t("phonePlaceholder")}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && phone.length >= 9 && handleSendResetCode()}
+                      autoFocus
+                    />
+                  </div>
+                  <button
+                    onClick={handleSendResetCode}
+                    disabled={isLoading || phone.length < 9}
+                    className="btn btn-primary btn-lg mt-5 w-full justify-center"
+                  >
+                    {isLoading ? <><Loader2 size={16} className="spin" /> {t("sendingCode")}</> : t("sendCode")}
                   </button>
                 </div>
               ) : (
                 <div>
-                  {/* Back to phone */}
                   <button
-                    onClick={() => { setPhoneStep("enterPhone"); setOtp(""); setError(null); }}
+                    onClick={() => { setPhoneStep("resetRequest"); setOtp(""); setError(null); }}
                     className="mb-4 flex cursor-pointer items-center gap-1.5 border-none bg-none p-0 font-sans text-fluid-sm text-ink-soft"
                   >
                     <ArrowLeft size={14} /> {t("changeNumber")}
                   </button>
 
                   <label htmlFor="login-code" className="input-label">{t("sixDigitCode")}</label>
+                  {devOtp && <p className="mb-1 text-xs text-ink-soft">Dev code: {devOtp}</p>}
                   <input id="login-code"
                     type="text"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     className="input text-2xl text-center font-bold tracking-[0.3em]"
                     placeholder={t("sixDigitCodePlaceholder")}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    onKeyDown={(e) => e.key === "Enter" && otp.length === 6 && handleVerifyOtp()}
                     autoFocus
                     maxLength={6}
                   />
@@ -336,7 +381,8 @@ export default function LoginPage() {
                     </span>
                     {otpTimer === 0 && (
                       <button
-                        onClick={() => { setPhoneStep("enterPhone"); setOtp(""); }}
+                        onClick={handleSendResetCode}
+                        disabled={isLoading}
                         className="cursor-pointer border-none bg-none font-sans text-fluid-sm font-semibold text-brand"
                       >
                         {t("resend")}
@@ -344,12 +390,35 @@ export default function LoginPage() {
                     )}
                   </div>
 
+                  <div className="mt-4">
+                    <label htmlFor="reset-password" className="input-label">{t("newPassword")}</label>
+                    <input id="reset-password"
+                      type={showPassword ? "text" : "password"}
+                      className="input"
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                    <p className="mt-1 text-fluid-xs text-ink-faint">{t("passwordHint")}</p>
+                  </div>
+                  <div className="mt-4">
+                    <label htmlFor="reset-password-again" className="input-label">{t("confirmNewPassword")}</label>
+                    <input id="reset-password-again"
+                      type={showPassword ? "text" : "password"}
+                      className="input"
+                      autoComplete="new-password"
+                      value={newPasswordAgain}
+                      onChange={(e) => setNewPasswordAgain(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && otp.length === 6 && handleResetPassword()}
+                    />
+                  </div>
+
                   <button
-                    onClick={handleVerifyOtp}
-                    disabled={isLoading || otp.length !== 6}
+                    onClick={handleResetPassword}
+                    disabled={isLoading || otp.length !== 6 || !newPassword}
                     className="btn btn-primary btn-lg mt-5 w-full justify-center"
                   >
-                    {isLoading ? <><Loader2 size={16} /> {t("verifying")}</> : t("verifyAndSignIn")}
+                    {isLoading ? <><Loader2 size={16} className="spin" /> {t("signingIn")}</> : t("setPasswordAndSignIn")}
                   </button>
                 </div>
               )}
@@ -408,7 +477,7 @@ export default function LoginPage() {
           {/* Toggle mode */}
           <div className="mt-6 border-t border-sand-dark pt-5 text-center">
             <button
-              onClick={() => { setMode(mode === "phone" ? "email" : "phone"); setError(null); setPhoneStep("enterPhone"); }}
+              onClick={() => { setMode(mode === "phone" ? "email" : "phone"); setError(null); setPhoneStep("signIn"); }}
               className="mx-auto flex cursor-pointer items-center gap-1.5 border-none bg-none font-sans text-fluid-sm font-semibold text-brand"
             >
               {mode === "phone" ? <><Mail size={14} /> {t("signInWithEmailInstead")}</> : <><Phone size={14} /> {t("signInWithPhoneInstead")}</>}

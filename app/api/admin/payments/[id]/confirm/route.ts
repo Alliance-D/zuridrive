@@ -14,6 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { requestWindowHours } from '@/lib/booking/request-expiry'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
@@ -153,6 +154,8 @@ export async function POST(
             amount: formatMoney(payment.totalAmount),
             car: carName,
             reference: payment.booking.reference,
+            // The owner's answer window, as the admin has set it.
+            hours: await requestWindowHours(),
           },
         })
       }
@@ -172,6 +175,8 @@ export async function POST(
             // What the owner is paid at pickup, deposit aside.
             amount: formatMoney(payment.booking.subtotal - payment.booking.commissionAmount),
             reference: payment.booking.reference,
+            // The owner's answer window, as the admin has set it.
+            hours: await requestWindowHours(),
           },
         })
       }

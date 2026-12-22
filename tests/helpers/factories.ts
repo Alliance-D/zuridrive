@@ -359,7 +359,7 @@ export async function makeSettings(
       creditExpiryDays: 30,
       ownerStrikeLimit: 3,
       photoRetentionDays: 3,
-      ownerConfirmWindowHours: 2,
+      ownerConfirmWindowHours: 5,
       autoCompleteHours: 48,
       ...overrides,
     },

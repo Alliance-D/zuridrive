@@ -3,13 +3,9 @@
 /**
  * SignupForm — phone-first signup for clients and owners.
  *
- * One step. Details in, account created, signed straight in on the password
- * they just chose.
- *
- * There used to be a second step for an SMS code. It was removed because it
- * cost a message to prove a number that the password then made unnecessary —
- * verification now happens where the number has to work, which is when an
- * owner lists a car. See app/api/auth/signup/route.ts.
+ * Details in, account created, signed straight in on the password they just
+ * chose. When SMS is set up, a code sent to the number then confirms it is
+ * theirs and has no typo, before they carry on.
  */
 
 import { useEffect, useState } from "react";
@@ -18,6 +14,7 @@ import { useRouter } from "@/i18n/navigation";
 import { signIn } from "next-auth/react";
 import { Link } from "@/i18n/navigation";
 import { routes } from "@/lib/routes";
+import { PhoneCodeStep } from "@/components/auth/PhoneCodeStep";
 import { Loader2, AlertCircle, ArrowLeft, Phone, User, Mail, Building2, Lock, Eye, EyeOff, Gift } from "lucide-react";
 
 /** A friend's invite, checked on the server from the ?ref= in the link. */
@@ -59,6 +56,8 @@ export default function SignupForm({
   const [showInvite, setShowInvite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Signed in, and the number still to confirm with a code.
+  const [confirming, setConfirming] = useState(false);
 
   const isOwner = role === "OWNER";
 
@@ -94,9 +93,7 @@ export default function SignupForm({
     try {
       // Owners go through their own endpoint, which also creates the
       // CarOwnerProfile the onboarding checklist depends on.
-      // Clients go to /api/auth/signup, which creates the account with a
-      // password and then sends the code. /api/auth/otp is only for requesting
-      // a code against an account that already exists.
+      // Clients go to /api/auth/signup.
       const endpoint = isOwner ? "/api/auth/signup/owner" : "/api/auth/signup";
       const body = isOwner
         ? {
@@ -130,9 +127,7 @@ export default function SignupForm({
         return;
       }
 
-      // Straight in on the password they just chose. No code is sent at
-      // sign-up — the number is verified later, at the point where it has to
-      // work, which is where the check already lives.
+      // Straight in on the password they just chose.
       const result = await signIn("phone-password", {
         phone: normalise(phone),
         password,
@@ -152,8 +147,11 @@ export default function SignupForm({
         return;
       }
 
-      router.push(isOwner ? "/owner/onboarding" : routes.dashboard);
-      router.refresh();
+      if (data.verifyPhone) {
+        setConfirming(true);
+        return;
+      }
+      carryOn();
     } catch {
       setError(tc("networkError"));
     } finally {
@@ -162,8 +160,25 @@ export default function SignupForm({
   }
 
 
+  function carryOn() {
+    router.push(isOwner ? "/owner/onboarding" : routes.dashboard);
+    router.refresh();
+  }
+
   const canRequest =
     name.trim().length >= 2 && phone.trim().length >= 10 && agreed && !busy;
+
+  if (confirming) {
+    return (
+      <div className="w-full">
+        <h1 className="text-[32px] font-bold leading-10 text-ink">{t("confirmYourNumber")}</h1>
+        <p className="mt-1.5 text-[15px] text-ink-soft">{t("confirmYourNumberBody")}</p>
+        <div className="mt-5">
+          <PhoneCodeStep onDone={carryOn} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">

@@ -18,6 +18,8 @@ import { Link } from "@/i18n/navigation";
 import { formatMoney } from '@/lib/currency'
 
 interface ConfirmationScreenProps {
+  /** Hours the owner has to answer a request (admin setting). */
+  confirmHours: number
   booking: {
     id: string
     reference: string
@@ -48,13 +50,12 @@ interface ConfirmationScreenProps {
     client: {
       name: string
       phone: string
-      isGuest: boolean
     }
     pickupLocation: string
   }
 }
 
-export function ConfirmationScreen({ booking }: ConfirmationScreenProps) {
+export function ConfirmationScreen({ booking, confirmHours }: ConfirmationScreenProps) {
   const t = useTranslations('confirmation')
   const locale = useLocale()
   const [copied, setCopied] = useState(false)
@@ -76,12 +77,12 @@ export function ConfirmationScreen({ booking }: ConfirmationScreenProps) {
   const steps: { icon: React.ElementType; title: string; body: string }[] = isBankTransfer
     ? [
         { icon: Landmark, title: t('bankStep1'), body: t('bankStep1Sub') },
-        { icon: MessageSquare, title: t('bankStep2'), body: t('bankStep2Sub', { name: owner }) },
+        { icon: MessageSquare, title: t('bankStep2'), body: t('bankStep2Sub', { name: owner, hours: confirmHours }) },
         { icon: Camera, title: t('stepPhotos'), body: t('stepPhotosSub') },
         { icon: KeyRound, title: t('stepReturn'), body: t('stepReturnSub') },
       ]
     : [
-        { icon: MessageSquare, title: t('stepConfirms', { name: owner }), body: t('stepConfirmsSub') },
+        { icon: MessageSquare, title: t('stepConfirms', { name: owner }), body: t('stepConfirmsSub', { hours: confirmHours }) },
         { icon: Smartphone, title: t('stepNumber'), body: t('stepNumberSub') },
         { icon: Camera, title: t('stepPhotos'), body: t('stepPhotosSub') },
         { icon: KeyRound, title: t('stepReturn'), body: t('stepReturnSub') },
@@ -101,7 +102,7 @@ export function ConfirmationScreen({ booking }: ConfirmationScreenProps) {
         {isBankTransfer ? t('proofReceived') : t('requestSent', { name: owner })}
       </h1>
       <p className="mt-3 text-[17px] leading-7 text-ink-soft">
-        {isBankTransfer ? t('bankIntro') : t('directIntro', { name: owner })}
+        {isBankTransfer ? t('bankIntro') : t('directIntro', { name: owner, hours: confirmHours })}
       </p>
 
       {/* Car and reference */}
@@ -208,18 +209,6 @@ export function ConfirmationScreen({ booking }: ConfirmationScreenProps) {
           />
         </div>
       </div>
-
-      {booking.client.isGuest && (
-        <div className="mt-4 flex items-start gap-3 rounded-[1.25rem] bg-brand-darkest p-5 text-white">
-          <Smartphone size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-          <div>
-            <p className="text-sm font-semibold">{t('accountCreated')}</p>
-            <p className="text-sm leading-relaxed text-brand-tint">
-              {t('accountCreatedBody', { phone: booking.client.phone })}
-            </p>
-          </div>
-        </div>
-      )}
 
       <div className="mt-7 flex flex-wrap gap-3">
         <Link href={`/dashboard/bookings/${booking.id}`} className="btn btn-primary">

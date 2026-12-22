@@ -11,6 +11,10 @@
  * every route, including ones written later. Reads pass straight through, and
  * the API is never given a locale prefix.
  *
+ * Temporary password: an account an admin gave a temporary password to
+ * (mustChangePassword) is sent to /change-password until it picks its own,
+ * and the API refuses its changes other than that one.
+ *
  * Static assets and Next internals are skipped: they have no language and
  * change nothing.
  */
@@ -23,12 +27,42 @@ import { VIEW_AS_MESSAGES, viewAsRefusal } from "@/lib/view-as-rules";
 
 const locales = createMiddleware(routing);
 
+/** Where an account with a temporary password may still go. */
+const CHANGE_PASSWORD_PAGE = /^\/(?:[a-z]{2}\/)?change-password\/?$/;
+const CHANGE_PASSWORD_API = /^\/api\/(?:auth\/|me\/password$)/;
+
 export default async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  if (!path.startsWith("/api/")) return locales(req);
+  if (!path.startsWith("/api/")) {
+    // Only signed-in visitors carry the session cookie (sometimes split into
+    // .0, .1 parts); others skip the decode.
+    if (
+      !CHANGE_PASSWORD_PAGE.test(path) &&
+      req.cookies.getAll().some((c) => c.name.includes("next-auth.session-token"))
+    ) {
+      const token = await getToken({ req });
+      if (token?.mustChangePassword && !token.viewAs) {
+        const first = path.split("/")[1];
+        const locale = (routing.locales as readonly string[]).includes(first)
+          ? first
+          : routing.defaultLocale;
+        const url = req.nextUrl.clone();
+        url.pathname = `/${locale}/change-password`;
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+    }
+    return locales(req);
+  }
 
   if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return NextResponse.next();
   const token = await getToken({ req });
+  if (token?.mustChangePassword && !token.viewAs && !CHANGE_PASSWORD_API.test(path)) {
+    return NextResponse.json(
+      { error: "Please choose a new password first.", mustChangePassword: true },
+      { status: 403 },
+    );
+  }
   const view = token?.viewAs;
   if (view && view.exp > Date.now()) {
     const refusal = viewAsRefusal(req.method, path, view.mode);

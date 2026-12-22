@@ -5,6 +5,7 @@
  * Renders the BookingWizard client component with all data pre-loaded.
  */
 
+import { requestWindowHours } from '@/lib/booking/request-expiry'
 import { notFound, redirect } from 'next/navigation'
 import { ownerDisplayName } from '@/lib/owner-identity'
 import { getServerSession } from 'next-auth'
@@ -178,7 +179,7 @@ export default async function BookCarPage({ params, searchParams }: Props) {
 
   return (
     <BookingWizard
-      car={{ ...carData, commissionRatePercent, agreement }}
+      car={{ ...carData, commissionRatePercent, agreement, confirmHours: await requestWindowHours() }}
       availableCredit={credit}
       locations={locationsData}
       clientProfile={clientProfile}

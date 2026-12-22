@@ -23,9 +23,9 @@ declare module "next-auth" {
       roleModules?: AdminRoleModule[];
       // Owner only — onboarding state
       isOnboardingComplete?: boolean;
-      // When this session began with a one-time code (ms) — see
-      // lib/password-policy.ts canResetWithoutCurrent()
-      codeSignInAt?: number;
+      // An admin gave this account a temporary password; until it is
+      // replaced every page sends them to /change-password.
+      mustChangePassword?: boolean;
     };
     /** Set while an admin is viewing as this user (lib/view-as.ts). */
     viewAs?: {
@@ -48,7 +48,7 @@ declare module "next-auth" {
     isVerified: boolean;
     roleModules?: AdminRoleModule[];
     isOnboardingComplete?: boolean;
-    signedInByCode?: boolean;
+    mustChangePassword?: boolean;
   }
 }
 
@@ -61,7 +61,7 @@ declare module "next-auth/jwt" {
     isVerified: boolean;
     roleModules?: AdminRoleModule[];
     isOnboardingComplete?: boolean;
-    codeSignInAt?: number;
+    mustChangePassword?: boolean;
     /** An admin's live view as someone: the session id, its mode and end (ms). */
     viewAs?: { sid: string; mode: "VIEW" | "ACT"; exp: number };
     viewAsUser?: ViewedUser;

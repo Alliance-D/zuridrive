@@ -3,16 +3,11 @@
  *
  * POST /api/auth/signup — create a client account with phone + password.
  *
- * NO SMS IS SENT HERE, and that is deliberate. Sending a verification code at
- * signup means every registration costs money, every registration can fail
- * because a third party is down, and the friction lands at the exact moment
- * people abandon a form.
- *
- * Instead the account is created immediately with phoneVerifiedAt = null, and
- * verification is required later, only before something consequential — see
- * lib/auth.ts requirePhoneVerified(). When no SMS provider is configured at
- * all, verification is skipped entirely and accounts are trusted, which is what
- * lets the platform launch before the RURA sender-ID process completes.
+ * The account is created with phoneVerifiedAt = null and signed in. When SMS
+ * is set up, the sign-up form then asks for a code sent to the number
+ * (POST /api/me/phone), which proves the number is theirs and has no typo.
+ * Without an SMS provider no code can be sent and accounts are trusted, which
+ * is what lets the platform launch before the RURA sender-ID process completes.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -20,8 +15,8 @@ import { localeFromRequest } from '@/lib/locale-cookie'
 import { prisma } from '@/lib/db'
 import { normalizeRwandaPhone } from '@/lib/phone'
 import { hashPassword } from '@/lib/auth'
-import { generateOtp, sendOtpSms } from '@/lib/sms'
 import { passwordSchema } from '@/lib/password-policy'
+import { phoneVerificationEnforced } from '@/lib/phone-verification'
 import { rateLimit, clientIp, rateLimitHeaders } from '@/lib/rate-limit'
 import { z } from 'zod'
 import { TERMS_VERSION } from '@/lib/legal'
@@ -41,10 +36,10 @@ const SignupSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    // Each account created sends an SMS, so bulk signups cost real money.
+    // Each account is followed by an SMS code, so bulk signups cost real money.
     // Five per address per hour is generous for a household sharing a
     // connection and useless for scripted abuse.
-    const limit = await rateLimit(`signup:${clientIp(req)}`, 5, 60 * 60 * 1000)
+    const limit = await rateLimit(`signup:${clientIp(req)}`, 5, 60 * 60 * 1000, { failClosed: true })
     if (!limit.allowed) {
       return NextResponse.json(
         { error: 'Too many accounts created from here. Please try again later.' },
@@ -82,14 +77,14 @@ export async function POST(req: NextRequest) {
     })
 
     if (existing) {
-      // An account already on this number. If it predates passwords (OTP-only)
-      // we say so rather than refusing flatly, because the person is probably
-      // the legitimate owner and needs a route forward.
+      // An account already on this number. If it has no password yet we say
+      // so rather than refusing flatly, because the person is probably the
+      // legitimate owner and needs a route forward.
       return NextResponse.json(
         {
           error: existing.passwordHash
             ? 'An account already exists on that number. Try signing in instead.'
-            : 'An account already exists on that number. Sign in with a one-time code, then set a password.',
+            : 'An account already exists on that number. Use "Forgot password?" on the sign-in page to set a password.',
         },
         { status: 409 },
       )
@@ -114,20 +109,11 @@ export async function POST(req: NextRequest) {
     // Welcome credit for joining with a friend's invite. Never fails signup.
     await joinWithReferral({ code: parsed.data.referralCode, refereeId: user.id, kind: 'RENTER' })
 
-    // No code is sent here, and the account works immediately.
-    //
-    // Every SMS is billed, and one at sign-up buys very little: the password
-    // is what signs somebody in from now on, so a code at this moment proves
-    // the number only until the moment they close the tab. What matters is
-    // that the number is real by the time it has to work — when an owner lists
-    // a car and renters must be able to reach them, or when a booking's
-    // confirmation has somewhere to go.
-    //
-    // That check already exists and runs at those points, so verification is
-    // deferred to where the consequence is rather than paid for at the door.
-    // See lib/phone-verification.ts, and /api/auth/verify-otp, which is
-    // already written to verify an already-signed-in user.
-    return NextResponse.json({ success: true, user }, { status: 201 })
+    // The sign-up form confirms the number next, when SMS is set up.
+    return NextResponse.json(
+      { success: true, user, verifyPhone: phoneVerificationEnforced() },
+      { status: 201 },
+    )
   } catch (error) {
     console.error('[POST /api/auth/signup]', error)
     return NextResponse.json(

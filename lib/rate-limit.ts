@@ -11,9 +11,14 @@
  * write per request, where a sliding log is a row per request. For stopping
  * password guessing and bulk scraping that trade is the right way round.
  *
- * Failing open is deliberate. If the counter itself errors, the request is
+ * Counting is one statement. Reading the row and then writing it let a burst
+ * of simultaneous requests all read the same count and all get through, which
+ * is exactly the shape of a scripted guessing attack.
+ *
+ * Failing open is the default. If the counter itself errors, the request is
  * allowed: a database hiccup should not lock every visitor out of the site.
- * The one thing that must never happen is failing open silently, so it logs.
+ * Limits that guard accounts or cost money (sign-in, codes, signups) pass
+ * `failClosed` instead, because there a broken counter must not mean no limit.
  */
 
 import { prisma } from "@/lib/db";
@@ -38,39 +43,36 @@ export async function rateLimit(
   key: string,
   limit: number,
   windowMs: number,
+  opts: { failClosed?: boolean } = {},
 ): Promise<RateLimitResult> {
   const now = new Date();
   const resetAt = new Date(now.getTime() + windowMs);
 
   try {
-    const existing = await prisma.rateLimit.findUnique({ where: { key } });
+    // Start a window, count into the current one, or restart an expired one,
+    // all in one statement, so concurrent requests each see their own count.
+    const rows = await prisma.$queryRaw<{ count: number; expiresAt: Date }[]>`
+      INSERT INTO "rate_limits" ("key", "count", "expiresAt")
+      VALUES (${key}, 1, ${resetAt})
+      ON CONFLICT ("key") DO UPDATE SET
+        "count" = CASE WHEN "rate_limits"."expiresAt" <= ${now} THEN 1
+                       ELSE "rate_limits"."count" + 1 END,
+        "expiresAt" = CASE WHEN "rate_limits"."expiresAt" <= ${now} THEN ${resetAt}
+                           ELSE "rate_limits"."expiresAt" END
+      RETURNING "count", "expiresAt"`;
 
-    // No row, or the window has passed: start a fresh one. An expired row is
-    // reused rather than deleted, so the request path never does cleanup.
-    if (!existing || existing.expiresAt <= now) {
-      await prisma.rateLimit.upsert({
-        where: { key },
-        create: { key, count: 1, expiresAt: resetAt },
-        update: { count: 1, expiresAt: resetAt },
-      });
-      return { allowed: true, remaining: limit - 1, resetAt };
-    }
-
-    if (existing.count >= limit) {
-      return { allowed: false, remaining: 0, resetAt: existing.expiresAt };
-    }
-
-    const updated = await prisma.rateLimit.update({
-      where: { key },
-      data: { count: { increment: 1 } },
-    });
-
+    const row = rows[0]!;
+    const count = Number(row.count);
     return {
-      allowed: true,
-      remaining: Math.max(0, limit - updated.count),
-      resetAt: existing.expiresAt,
+      allowed: count <= limit,
+      remaining: Math.max(0, limit - count),
+      resetAt: row.expiresAt,
     };
   } catch (error) {
+    if (opts.failClosed) {
+      console.error(`[rate-limit] counter failed for "${key}" — refusing`, error);
+      return { allowed: false, remaining: 0, resetAt };
+    }
     console.error(`[rate-limit] counter failed for "${key}" — allowing`, error);
     return { allowed: true, remaining: limit, resetAt };
   }

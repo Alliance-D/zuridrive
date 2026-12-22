@@ -3,7 +3,7 @@
  *
  * Server component. Everything here is derived from real rows:
  *   • Requests waiting for this owner, with Accept / Decline and the real
- *     auto-confirm time (payment confirmed + 2 hours, as the cron applies it)
+ *     expiry time (payment confirmed, or request made, + 5 hours, as the cron applies it)
  *   • Today's pickups and returns
  *   • Money, using the same rule as the earnings page: what the renter hands
  *     over at pickup is the rental less the booking fee they already paid
@@ -24,9 +24,8 @@ import cloudinaryLoader from "@/lib/cloudinary-loader";
 import { routes } from "@/lib/routes";
 import RequestActions from "@/components/owner/RequestActions";
 import { Car, Plus, Inbox, Star, ArrowRight } from "lucide-react";
+import { hoursToMs, requestWindowHours } from "@/lib/booking/request-expiry";
 
-/** The owner has this long to answer before the booking confirms itself. */
-const AUTO_CONFIRM_MS = 2 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
 const TZ = "Africa/Kigali";
 
@@ -45,6 +44,8 @@ export default async function OwnerDashboardPage({ params }: { params: { locale:
   if (!profile) redirect(await localePath("/owner/onboarding"));
 
   const now = new Date();
+  // The owner's answer window, as the admin has set it.
+  const windowHours = await requestWindowHours();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const in30 = new Date(now.getTime() + 30 * DAY);
   const owned = { car: { ownerId: profile.id } };
@@ -209,12 +210,15 @@ export default async function OwnerDashboardPage({ params }: { params: { locale:
             <ul className="flex flex-col gap-3">
               {requests.map((b) => {
                 const from = b.paymentConfirmedAt ?? b.createdAt;
-                const left = Math.max(0, from.getTime() + AUTO_CONFIRM_MS - now.getTime());
+                const left = Math.max(0, from.getTime() + hoursToMs(windowHours) - now.getTime());
                 const mins = Math.round(left / 60000);
                 return (
                   <li key={b.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-accent/10 p-3">
                     <CarThumb url={b.car.photos[0]?.url} />
-                    <Link href={routes.ownerBookingDetail(b.id)} className="min-w-0 flex-1 no-underline">
+                    {/* min-w: on a phone the text keeps a readable width and
+                        Accept / Decline move to their own line, instead of
+                        squeezing the text to one word per line. */}
+                    <Link href={routes.ownerBookingDetail(b.id)} className="min-w-[12rem] flex-1 no-underline">
                       <p className="truncate text-[15px] font-bold text-ink">
                         {t("wantsYour", { name: b.client.name ?? t("client"), car: b.car.model })}
                       </p>

@@ -3,11 +3,16 @@
  *
  * Server component: loads booking details by ID.
  * Renders animated confirmation screen.
- * For guest users: shows account creation message.
+ *
+ * Shown only to the renter, signed in: it carries their name, phone, pickup
+ * place and prices. Anyone else holding the link gets "not found", so the
+ * page does not even confirm the booking exists.
  */
 
 import { rentalDueAtPickup } from '@/lib/booking/fee'
 import { notFound } from 'next/navigation'
+import { requestWindowHours } from '@/lib/booking/request-expiry'
+import { getSession } from '@/lib/auth'
 import { ownerDisplayName } from '@/lib/owner-identity'
 import { db } from '@/lib/db'
 import { ConfirmationScreen } from '@/components/booking/ConfirmationScreen'
@@ -45,6 +50,9 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
 
   if (!booking || booking.car.id !== params.carId) notFound()
 
+  const session = await getSession()
+  if (!session?.user?.id || session.user.id !== booking.clientId) notFound()
+
   // Serialize for client component
   const bookingData = {
     id: booking.id,
@@ -79,7 +87,6 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
     client: {
       name: booking.client.name ?? '',
       phone: booking.client.phone ?? '',
-      isGuest: booking.isGuestBooking,
     },
     pickupLocation:
       booking.location?.platformLocation?.name ??
@@ -91,7 +98,7 @@ export default async function ConfirmationPage({ params, searchParams }: Props) 
   return (
     <div className="min-h-screen bg-bone">
       <Navbar />
-      <ConfirmationScreen booking={bookingData} />
+      <ConfirmationScreen booking={bookingData} confirmHours={await requestWindowHours()} />
     </div>
   )
 }

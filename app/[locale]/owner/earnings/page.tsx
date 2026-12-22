@@ -221,7 +221,7 @@ function TripTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full min-w-[34rem] text-sm">
         <thead>
           <tr className="border-b border-sand text-left text-xs text-ink-faint">
             <th className="pb-2 font-medium">{t("colTrip")}</th>

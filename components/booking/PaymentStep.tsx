@@ -37,6 +37,8 @@ interface PaymentStepProps {
   carId: string
   promo: AppliedPromo | null
   onPromoChange: (promo: AppliedPromo | null) => void
+  /** Hours the owner has to answer a request (admin setting). */
+  confirmHours: number
 }
 
 // Bank account details — loaded from env in production
@@ -48,7 +50,7 @@ const BANK_DETAILS = {
   reference: 'Your booking reference (shown after this step)',
 }
 
-export function PaymentStep({ form, pricing, errors, onChange, credit = 0, carId, promo, onPromoChange }: PaymentStepProps) {
+export function PaymentStep({ form, pricing, errors, onChange, credit = 0, carId, promo, onPromoChange, confirmHours }: PaymentStepProps) {
   // Client component, so read the browser-side mirror.
   const depositCopy = getDepositCopy({ client: true });
   const t = useTranslations('booking')
@@ -143,7 +145,7 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0, carId
             {t("payDirect")}
           </p>
           <p className="mt-3 text-sm text-ink-soft leading-relaxed">
-            {t("confirmSendsRequest")}
+            {t("confirmSendsRequest", { hours: confirmHours })}
           </p>
           {pricing && (
             <div className="mt-4 rounded-xl bg-bone border border-sand-dark p-3">
@@ -286,7 +288,7 @@ export function PaymentStep({ form, pricing, errors, onChange, credit = 0, carId
       <div className="flex items-start gap-2.5 px-4 py-3 bg-bone rounded-xl border border-sand-dark">
         <Shield size={15} className="text-brand mt-0.5 flex-shrink-0" />
         <p className="text-xs text-ink-soft leading-relaxed">
-          {live ? t('feeCreditRule') : t('ownerConfirmsThenSettle')}{' '}
+          {live ? t('feeCreditRule', { hours: confirmHours }) : t('ownerConfirmsThenSettle')}{' '}
           {pricing && pricing.depositAmount > 0
             ? `${t('depositPrefix', { amount: formatMoney(pricing.depositAmount) })} ${td('explainOwner')}`
             : ''}

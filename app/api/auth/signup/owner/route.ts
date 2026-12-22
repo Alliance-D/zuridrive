@@ -1,15 +1,18 @@
 // =============================================================================
 // ZuriDrive — POST /api/auth/signup/owner
 // Creates a new Car Owner account
-// Flow: collect phone + name → send OTP → verify → account created with OWNER role
+// Flow: phone, name and password → account created with OWNER role → the
+// sign-up form signs them in and, when SMS is set up, confirms the number
+// with a code (POST /api/me/phone)
 // Owner is created with a blank CarOwnerProfile and directed to onboarding
 // =============================================================================
 
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { generateOtp, sendOtpSms } from "@/lib/sms";
+import { clientIp, rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { hashPassword } from "@/lib/auth";
 import { passwordSchema } from "@/lib/password-policy";
+import { phoneVerificationEnforced } from "@/lib/phone-verification";
 import { localeFromRequest } from "@/lib/locale-cookie";
 import { z } from "zod";
 import { TERMS_VERSION } from "@/lib/legal";
@@ -22,8 +25,7 @@ const ownerSignupSchema = z.object({
     .max(15)
     .regex(/^\+?[0-9\s\-()]+$/, "Invalid phone number"),
   name: z.string().min(2).max(100),
-  // Owners sign in with a password like everyone else. The code below only
-  // proves the number is theirs.
+  // Owners sign in with a password like everyone else.
   password: passwordSchema,
   email: z.string().email().optional(),
   // Declared at signup so the first listing already carries the right byline.
@@ -43,6 +45,21 @@ const ownerSignupSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    // Every owner signup creates an account and texts a code, so it gets the
+    // same per-address allowance as the renter signup, under the same key.
+    const limit = await rateLimit(`signup:${clientIp(req)}`, 5, 60 * 60 * 1000, {
+      failClosed: true,
+    });
+    if (!limit.allowed) {
+      return NextResponse.json(
+        {
+          error: "RATE_LIMITED",
+          message: "Too many accounts created from here. Please try again later.",
+        },
+        { status: 429, headers: rateLimitHeaders(limit) }
+      );
+    }
+
     const body = await req.json();
     const parsed = ownerSignupSchema.safeParse(body);
 
@@ -114,7 +131,6 @@ export async function POST(req: NextRequest) {
           role: "OWNER",
           termsVersion: TERMS_VERSION,
           termsAcceptedAt: new Date(),
-          // The OTP below is the first thing this account receives.
           locale: localeFromRequest(req),
         },
       });
@@ -140,26 +156,10 @@ export async function POST(req: NextRequest) {
     // finishes a first booking. Never fails signup.
     await joinWithReferral({ code: parsed.data.referralCode, refereeId: user.id, kind: "OWNER" });
 
-    // Generate and send OTP to verify phone
-    const otp = generateOtp();
-    const expiryMinutes = parseInt(process.env.OTP_EXPIRY_MINUTES ?? "5");
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        otpCode: otp,
-        otpExpiresAt: new Date(Date.now() + expiryMinutes * 60 * 1000),
-        otpAttempts: 0,
-      },
-    });
-
-    await sendOtpSms(normalizedPhone, otp, user.id);
-
     return NextResponse.json({
       success: true,
       userId: user.id,
-      // Dev only
-      ...(process.env.NODE_ENV === "development" && { devOtp: otp }),
+      verifyPhone: phoneVerificationEnforced(),
     });
   } catch (error) {
     console.error("[OwnerSignup] Error:", error);

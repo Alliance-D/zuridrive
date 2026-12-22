@@ -4,7 +4,7 @@
  * components/trip/OwnerConfirmBanner.tsx
  *
  * Sticky banner shown to owner when booking is AWAITING_OWNER_CONFIRMATION.
- * Shows: client name, dates, amount, 2-hour countdown timer.
+ * Shows: client name, dates, amount, and a countdown to when the request expires.
  * Actions: Accept or Reject (with optional reason).
  */
 
@@ -22,8 +22,10 @@ interface OwnerConfirmBannerProps {
   startDate: string
   endDate: string
   totalAmount: number
-  /** When the booking confirms itself: payment confirmed + 2 hours. */
+  /** When the request expires unanswered (lib/booking/request-expiry.ts). */
   deadline: string
+  /** The owner's answer window in hours, as the admin has set it. */
+  windowHours: number
 }
 
 export function OwnerConfirmBanner({
@@ -34,6 +36,7 @@ export function OwnerConfirmBanner({
   endDate,
   totalAmount,
   deadline,
+  windowHours,
 }: OwnerConfirmBannerProps) {
   const t = useTranslations('trip')
   const tc = useTranslations('common')
@@ -44,7 +47,7 @@ export function OwnerConfirmBanner({
   const [rejectReason, setRejectReason] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  // Counts down to the real cutoff, the one the auto-confirm job applies.
+  // Counts down to the real cutoff, the one the expiry job applies.
   const left = () => Math.max(0, Math.floor((new Date(deadline).getTime() - Date.now()) / 1000))
   const [secondsLeft, setSecondsLeft] = useState(left)
   useEffect(() => {
@@ -133,7 +136,7 @@ export function OwnerConfirmBanner({
         </div>
 
         <p className="text-xs text-ink-soft">
-          {t('autoConfirmNote')}
+          {t('autoConfirmNote', { hours: windowHours })}
         </p>
 
         {/* Action buttons */}

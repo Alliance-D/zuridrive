@@ -34,10 +34,12 @@ import { localeFromRequest } from '@/lib/locale-cookie'
 import { formatMoney } from '@/lib/currency'
 import { hasContactDetails } from '@/lib/contact-detection'
 import { TERMS_VERSION } from '@/lib/legal'
+import { normalizeRwandaPhone } from '@/lib/phone'
+import { getPhoneVerification } from '@/lib/phone-verification'
+import { clientIp, rateLimit, rateLimitHeaders } from '@/lib/rate-limit'
+import { hoursToMs, requestWindowHours } from '@/lib/booking/request-expiry'
 import { NotificationType } from '@prisma/client'
 import { z } from 'zod'
-import bcrypt from 'bcryptjs'
-import { randomUUID } from 'crypto'
 
 // --- Input validation schema ---
 // Enum values mirror the Prisma enums exactly — do not introduce short aliases.
@@ -66,7 +68,9 @@ const CreateBookingSchema = z.object({
   customLocationText: z.string().max(500).optional(), // Tier 3 free text
   customLocationLat: z.number().optional(),
   customLocationLng: z.number().optional(),
-  deliveryFee: z.number().int().min(0).default(0),
+  // Ignored: the fee is read from the chosen pickup point below. Taking it
+  // from the browser let a renter send 0 and skip the owner's delivery fee.
+  deliveryFee: z.number().int().min(0).optional(),
 
   // Client info (required if guest, pre-filled if logged in)
   clientName: z.string().min(2).max(100),
@@ -110,8 +114,30 @@ const CreateBookingSchema = z.object({
   promoCode: z.string().trim().max(40).optional(),
 })
 
+/** Booking requests allowed per account (or, for guests, per address) per hour. */
+const REQUESTS_PER_HOUR = 10
+/** Requests one account may have waiting on owners at once. */
+const MAX_OPEN_REQUESTS = 3
+
 export async function POST(req: NextRequest) {
   try {
+    // Every request blocks a car's dates until the owner answers it, so
+    // sending them in bulk is a way to empty the site's calendar. Counted
+    // before anything else is read.
+    const session = await getServerSession(authOptions)
+    const limit = await rateLimit(
+      session?.user?.id ? `booking:user:${session.user.id}` : `booking:ip:${clientIp(req)}`,
+      REQUESTS_PER_HOUR,
+      60 * 60 * 1000,
+      { failClosed: true },
+    )
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many booking requests. Please wait a while and try again.', code: 'RATE_LIMITED' },
+        { status: 429, headers: rateLimitHeaders(limit) },
+      )
+    }
+
     const body = await req.json()
     const parsed = CreateBookingSchema.safeParse(body)
 
@@ -119,6 +145,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: 'Please check your booking details and try again.',
+          code: 'INVALID_DETAILS',
           fields: parsed.error.flatten().fieldErrors,
         },
         { status: 400 },
@@ -132,7 +159,7 @@ export async function POST(req: NextRequest) {
     // Validate dates make sense
     if (endDate <= startDate) {
       return NextResponse.json(
-        { error: 'Your return date must be after your pickup date.' },
+        { error: 'Your return date must be after your pickup date.', code: 'RETURN_BEFORE_PICKUP' },
         { status: 400 },
       )
     }
@@ -144,7 +171,7 @@ export async function POST(req: NextRequest) {
       !data.tripScope
     ) {
       return NextResponse.json(
-        { error: 'Please select whether your trip is in-city or outside city.' },
+        { error: 'Please select whether your trip is in-city or outside city.', code: 'TRIP_SCOPE_REQUIRED' },
         { status: 400 },
       )
     }
@@ -163,19 +190,19 @@ export async function POST(req: NextRequest) {
     })
 
     if (!car) {
-      return NextResponse.json({ error: 'This car is no longer available.' }, { status: 404 })
+      return NextResponse.json({ error: 'This car is no longer available.', code: 'CAR_UNAVAILABLE' }, { status: 404 })
     }
 
     if (car.status !== 'LIVE') {
       return NextResponse.json(
-        { error: 'This car is not currently available for booking.' },
+        { error: 'This car is not currently available for booking.', code: 'CAR_UNAVAILABLE' },
         { status: 400 },
       )
     }
 
     if (!car.pricing) {
       return NextResponse.json(
-        { error: 'This car has no pricing set up yet. Please try another car.' },
+        { error: 'This car has no pricing set up yet. Please try another car.', code: 'NO_PRICING' },
         { status: 400 },
       )
     }
@@ -183,7 +210,7 @@ export async function POST(req: NextRequest) {
     // Validate driver option
     if (data.withDriver && !car.pricing.driverEnabled) {
       return NextResponse.json(
-        { error: 'This car does not offer a driver option.' },
+        { error: 'This car does not offer a driver option.', code: 'NO_DRIVER' },
         { status: 400 },
       )
     }
@@ -194,7 +221,7 @@ export async function POST(req: NextRequest) {
     const agreementTerms = await activeOwnerTerms(car.ownerId)
     if (agreementTerms && data.acceptAgreement !== true) {
       return NextResponse.json(
-        { error: "Please read and accept the owner's rental agreement." },
+        { error: "Please read and accept the owner's rental agreement.", code: 'AGREEMENT_REQUIRED' },
         { status: 400 },
       )
     }
@@ -202,7 +229,10 @@ export async function POST(req: NextRequest) {
     // --- Availability check ---
     const availability = await checkCarAvailability(data.carId, startDate, endDate)
     if (!availability.available) {
-      return NextResponse.json({ error: availability.message }, { status: 409 })
+      return NextResponse.json(
+        { error: availability.message, code: availability.reason, params: availability.params },
+        { status: 409 },
+      )
     }
 
     // --- Server-side price calculation (never trust client) ---
@@ -218,13 +248,50 @@ export async function POST(req: NextRequest) {
       car.countryCode,
     )
 
+    // --- Pickup point ---
+    // Ids are prefixed by the client so we know which table they point at:
+    // "platform_<id>" or "owner_<id>". An owner's point must belong to this
+    // car and be approved, and its delivery fee is the one charged.
+    const platformLocationId = data.pickupLocationId?.startsWith('platform_')
+      ? data.pickupLocationId.replace('platform_', '')
+      : null
+    const ownerLocationId = data.pickupLocationId?.startsWith('owner_')
+      ? data.pickupLocationId.replace('owner_', '')
+      : null
+
+    let deliveryFee = 0
+    if (ownerLocationId) {
+      const point = await db.ownerLocation.findFirst({
+        where: { id: ownerLocationId, carId: car.id, isApproved: true },
+        select: { deliveryFee: true },
+      })
+      if (!point) {
+        return NextResponse.json(
+          { error: 'That pickup point is not available for this car. Please choose another.', code: 'PICKUP_UNAVAILABLE' },
+          { status: 400 },
+        )
+      }
+      deliveryFee = point.deliveryFee ?? 0
+    } else if (platformLocationId) {
+      const point = await db.platformLocation.findFirst({
+        where: { id: platformLocationId, isActive: true },
+        select: { id: true },
+      })
+      if (!point) {
+        return NextResponse.json(
+          { error: 'That pickup point is not available. Please choose another.', code: 'PICKUP_UNAVAILABLE' },
+          { status: 400 },
+        )
+      }
+    }
+
     const pricing = calculateBookingPrice({
       commissionRatePercent,
       tripScope: data.tripScope,
       startDate,
       endDate,
       withDriver: data.withDriver,
-      deliveryFee: data.deliveryFee,
+      deliveryFee,
       pricingMatrix: {
         perDayInCity: car.pricing.perDayInCity,
         perDayOutsideCity: car.pricing.perDayOutsideCity,
@@ -237,50 +304,100 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // --- Find or create user ---
-    const session = await getServerSession(authOptions)
-    let userId: string
-    let isGuestBooking = false
-
-    if (session?.user?.id) {
-      // Logged-in user
-      userId = session.user.id
-      // Booking is agreeing again, to whatever the terms are now.
-      await db.user.update({
-        where: { id: userId },
-        data: { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
-      })
-    } else {
-      // Guest — find by phone or create account
-      isGuestBooking = true
-
-      const existingUser = await db.user.findUnique({
-        where: { phone: data.clientPhone },
-      })
-
-      if (existingUser) {
-        userId = existingUser.id
-      } else {
-        // Auto-create account for guest.
-        // Random unusable password — they sign in with phone + OTP, so this
-        // only exists to keep the column non-guessable.
-        const tempPasswordHash = await bcrypt.hash(randomUUID(), 12)
-
-        const newUser = await db.user.create({
-          data: {
-            phone: data.clientPhone,
-            email: data.clientEmail,
-            name: data.clientName,
-            role: 'CLIENT',
-            passwordHash: tempPasswordHash,
-            termsVersion: TERMS_VERSION,
-            termsAcceptedAt: new Date(),
-            // A guest booking still gets SMS - in the language they booked in.
-            locale: localeFromRequest(req),
-          },
-        })
-        userId = newUser.id
+    // --- Who is booking ---
+    // Every booking is made from an account. A guest fills in the form, then
+    // signs in, or creates an account on the spot with the details they
+    // already gave (components/booking/BookingWizard.tsx). Bookings used to
+    // create accounts here, and attached a booking to whoever already owned
+    // the number typed in, so anyone could book in a stranger's name.
+    if (!session?.user?.id) {
+      const phone = normalizeRwandaPhone(data.clientPhone)
+      if (!phone) {
+        return NextResponse.json(
+          { error: 'Please enter a valid Rwandan phone number.', code: 'INVALID_PHONE' },
+          { status: 400 },
+        )
       }
+      const existingUser = await db.user.findUnique({
+        where: { phone },
+        select: { id: true },
+      })
+      if (existingUser) {
+        return NextResponse.json(
+          {
+            error: 'This phone number already has a ZuriDrive account. Please sign in to book.',
+            signInRequired: true,
+          },
+          { status: 409 },
+        )
+      }
+      return NextResponse.json(
+        {
+          error: 'Create your account to send this request.',
+          accountRequired: true,
+          phone,
+        },
+        { status: 401 },
+      )
+    }
+
+    // Checked in the database: a suspension has to stop bookings at once,
+    // not when the sign-in token next refreshes.
+    const me = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuspended: true },
+    })
+    if (!me || me.isSuspended) {
+      return NextResponse.json(
+        { error: 'Your account is suspended. Please contact support.', code: 'SUSPENDED' },
+        { status: 403 },
+      )
+    }
+    const userId = session.user.id
+
+    // The owner relies on reaching the renter at handover, so once codes can
+    // be sent the number has to be proven before a request goes out.
+    const verification = await getPhoneVerification(userId)
+    if (verification.blocked) {
+      return NextResponse.json(
+        {
+          error: 'Please confirm your phone number to send this request.',
+          phoneVerificationRequired: true,
+        },
+        { status: 403 },
+      )
+    }
+
+    // Booking is agreeing again, to whatever the terms are now.
+    await db.user.update({
+      where: { id: userId },
+      data: { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() },
+    })
+
+    // A few requests waiting on owners at once is plenty for a real renter;
+    // more is a way of holding many cars' dates. Unpaid requests count only
+    // for as long as an unanswered one would.
+    const openRequests = await db.booking.count({
+      where: {
+        clientId: userId,
+        OR: [
+          { status: 'AWAITING_OWNER_CONFIRMATION' },
+          {
+            status: 'PENDING_PAYMENT',
+            createdAt: { gte: new Date(Date.now() - hoursToMs(await requestWindowHours())) },
+          },
+        ],
+      },
+    })
+    if (openRequests >= MAX_OPEN_REQUESTS) {
+      return NextResponse.json(
+        {
+          error: `You already have ${MAX_OPEN_REQUESTS} requests waiting for an answer. Please wait for an owner to reply, or cancel one, before sending another.`,
+          code: 'REQUEST_CAP',
+          params: { count: MAX_OPEN_REQUESTS },
+        },
+        { status: 409 },
+      )
     }
 
     // --- Generate booking reference ---
@@ -291,15 +408,6 @@ export async function POST(req: NextRequest) {
 
     // Every rate is charged per day, so this is the rate itself.
     const baseRatePerDay = pricing.baseRate
-
-    // Pickup location ids are prefixed by the client so we know which table
-    // they point at: "platform_<id>" or "owner_<id>".
-    const platformLocationId = data.pickupLocationId?.startsWith('platform_')
-      ? data.pickupLocationId.replace('platform_', '')
-      : null
-    const ownerLocationId = data.pickupLocationId?.startsWith('owner_')
-      ? data.pickupLocationId.replace('owner_', '')
-      : null
 
     // --- Atomic transaction: Booking + Location + fee Payment + Commission ---
     //
@@ -353,10 +461,6 @@ export async function POST(req: NextRequest) {
           ownerEarnings: pricing.ownerEarnings,
           depositAmount: pricing.depositAmount,
 
-          // Guest snapshot — kept on the booking so it survives profile edits
-          isGuestBooking,
-          guestName: isGuestBooking ? data.clientName : null,
-          guestEmail: isGuestBooking ? data.clientEmail : null,
           // The renter confirms at checkout that they hold a valid licence and
           // will present it at handover. We record that they said so, not the
           // document itself - see the identity-check note on the Booking model.
@@ -493,11 +597,13 @@ export async function POST(req: NextRequest) {
           // What the owner is paid at pickup, deposit aside.
           amount: formatMoney(pricing.subtotalBeforeDeposit - pricing.commissionAmount),
           reference: bookingReference,
+          // The owner's answer window, as the admin has set it.
+          hours: await requestWindowHours(),
         },
       })
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       bookingId: result.booking.id,
       bookingReference,
@@ -511,6 +617,8 @@ export async function POST(req: NextRequest) {
       depositAmount: pricing.depositAmount,
       paymentMethod: data.paymentMethod,
     })
+
+    return response
   } catch (error) {
     // The code stopped working between the check and the booking (used up,
     // ended, the monthly limit reached). Nothing was written.
@@ -533,6 +641,7 @@ export async function POST(req: NextRequest) {
         {
           error:
             'Someone just booked these dates. Please pick different dates and try again.',
+          code: 'DATES_JUST_TAKEN',
         },
         { status: 409 },
       )
@@ -542,6 +651,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error: 'Something went wrong while creating your booking. Please try again.',
+        code: 'SERVER_ERROR',
       },
       { status: 500 },
     )

@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
+import { PhoneNumberEditor } from "@/components/auth/PhoneNumberEditor";
 import { Loader2, Check, AlertCircle, Smartphone, Landmark, User } from "lucide-react";
 
 interface Props {
@@ -26,9 +27,11 @@ interface Props {
     registrationNumber: string;
     tin: string;
   };
+  /** SMS is set up and this number has not been confirmed with a code yet. */
+  phoneUnconfirmed?: boolean;
 }
 
-export default function OwnerProfileForm({ initial }: Props) {
+export default function OwnerProfileForm({ initial, phoneUnconfirmed = false }: Props) {
   const t = useTranslations("ownerProfile");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -167,13 +170,6 @@ export default function OwnerProfileForm({ initial }: Props) {
               onChange={(e) => set("name", e.target.value)}
             />
           </Field>
-          <Field label={t("phoneSignIn")}>
-            <input
-              className={`${cls()} bg-bone text-ink-soft`}
-              value={form.phone}
-              disabled
-            />
-          </Field>
           <Field label={t("emailOptional")} error={fieldErrors.email}>
             <input
               className={cls(fieldErrors.email)}
@@ -183,9 +179,22 @@ export default function OwnerProfileForm({ initial }: Props) {
             />
           </Field>
         </div>
-        <p className="mt-2 text-xs text-ink-faint">
-          {t("phoneHint")}
-        </p>
+        {/* Outside the grid's wrapping labels: the editor has its own buttons. */}
+        <div className="mt-3">
+          <label htmlFor="owner-phone" className="mb-1 block text-xs font-medium text-ink-muted">
+            {t("phoneSignIn")}
+          </label>
+          <PhoneNumberEditor
+            inputId="owner-phone"
+            phone={form.phone}
+            unconfirmed={phoneUnconfirmed}
+            inputClassName={cls()}
+            onChanged={(phone) => setForm((f) => ({ ...f, phone }))}
+          />
+          <p className="mt-2 text-xs text-ink-faint">
+            {t("phoneHint")}
+          </p>
+        </div>
       </section>
 
       {/* Payout details */}

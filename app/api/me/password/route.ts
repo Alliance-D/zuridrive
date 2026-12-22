@@ -28,7 +28,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
-import { canResetWithoutCurrent, passwordSchema } from "@/lib/password-policy";
+import { passwordSchema } from "@/lib/password-policy";
 import { z } from "zod";
 
 const Schema = z.object({
@@ -65,10 +65,9 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Please sign in." }, { status: 401 });
     }
 
-    // Someone who signed in with a one-time code moments ago has just proved
-    // they hold the phone — usually because they forgot the password, so
-    // asking for it would leave them stuck.
-    if (user.passwordHash && !canResetWithoutCurrent(session.user.codeSignInAt)) {
+    // Someone who has forgotten theirs resets it from the sign-in page
+    // (/api/auth/reset-password) rather than here.
+    if (user.passwordHash) {
       const current = parsed.data.currentPassword ?? "";
       if (!current) {
         return NextResponse.json(
@@ -94,6 +93,8 @@ export async function PUT(req: NextRequest) {
         // you think someone else has it should not leave their device signed
         // in for the remaining thirty days of its token.
         sessionsValidFrom: new Date(),
+        // A temporary password from an admin has now been replaced.
+        mustChangePassword: false,
       },
     });
 

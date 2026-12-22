@@ -7,10 +7,10 @@
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db";
 import { requireOwnerProfile } from "@/lib/owner";
+import { phoneVerificationEnforced } from "@/lib/phone-verification";
 import OwnerProfileForm from "@/components/owner/OwnerProfileForm";
 import PasswordSection from "@/components/dashboard/PasswordSection";
 import DeleteAccountSection from "@/components/dashboard/DeleteAccountSection";
-import { canResetWithoutCurrent } from "@/lib/password-policy";
 import LanguageSection from "@/components/dashboard/LanguageSection";
 import { CalendarDays, Clock, Car } from "lucide-react";
 
@@ -41,6 +41,7 @@ export default async function OwnerProfilePage({
         locale: true,
         // Only whether one exists — the hash never leaves the server.
         passwordHash: true,
+        phoneVerifiedAt: true,
       },
     }),
     prisma.car.count({ where: { ownerId: profile.id } }),
@@ -90,18 +91,15 @@ export default async function OwnerProfilePage({
           bankAccountName: profile.bankAccountName ?? "",
           bankAccountNumber: profile.bankAccountNumber ?? "",
         }}
+        phoneUnconfirmed={phoneVerificationEnforced() && !user.phoneVerifiedAt}
       />
 
       <PasswordSection
         hasPassword={user.passwordHash !== null}
-        resettingByCode={canResetWithoutCurrent(session.user.codeSignInAt)}
       />
       <LanguageSection saved={user.locale} />
       <DeleteAccountSection
-        needsPassword={
-          user.passwordHash !== null &&
-          !canResetWithoutCurrent(session.user.codeSignInAt)
-        }
+        needsPassword={user.passwordHash !== null}
       />
     </div>
   );

@@ -14,6 +14,7 @@ import { getTranslations } from 'next-intl/server'
 import { db } from '@/lib/db'
 import { BookingDetailView } from '@/components/trip/BookingDetailView'
 import { OwnerConfirmBanner } from '@/components/trip/OwnerConfirmBanner'
+import { requestExpiresAt, requestWindowHours } from '@/lib/booking/request-expiry'
 import { cancelConsequence } from '@/lib/booking/cancel-consequence'
 import { rentalDueAtPickup } from '@/lib/booking/fee'
 import { contactShared } from '@/lib/booking/contact'
@@ -186,6 +187,9 @@ export default async function OwnerBookingDetailPage({
 
   const t = await getTranslations('owner')
 
+  // The owner's answer window, as the admin has set it.
+  const windowHours = await requestWindowHours()
+
   return (
     <div>
       {/* Owner accept/reject banner — shown only when awaiting confirmation */}
@@ -197,9 +201,8 @@ export default async function OwnerBookingDetailPage({
           startDate={booking.startDate.toISOString()}
           endDate={booking.endDate.toISOString()}
           totalAmount={data.rentalDueAtPickup + data.depositAmount}
-          deadline={new Date(
-            (booking.paymentConfirmedAt ?? booking.createdAt).getTime() + 2 * 60 * 60 * 1000,
-          ).toISOString()}
+          deadline={requestExpiresAt(booking, windowHours).toISOString()}
+          windowHours={windowHours}
         />
       )}
       {/* What the renter asked the owner to know. Shown above the booking

@@ -18,6 +18,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
+import { signIn } from 'next-auth/react'
+import { getAuthErrorMessage } from '@/lib/auth'
 import { Link } from "@/i18n/navigation";
 import { paymentsEnabledClient } from '@/lib/deposit-copy'
 import Image from "next/image";
@@ -40,6 +42,7 @@ import { DriverToggle } from './DriverToggle'
 import { PriceBreakdown } from './PriceBreakdown'
 import { ClientInfoForm } from './ClientInfoForm'
 import { PaymentStep } from './PaymentStep'
+import { PhoneCodeStep } from '@/components/auth/PhoneCodeStep'
 import { promoReasonKey, type AppliedPromo } from './PromoCodeField'
 import { FuelPolicyBadge } from '@/components/FuelPolicyBadge'
 import AgreementModal from '@/components/agreement/AgreementModal'
@@ -76,6 +79,8 @@ interface CarData {
   deliveryFee: number
   /** The owner's plan rate, which sets the booking fee. */
   commissionRatePercent: number
+  /** Hours the owner has to answer a request (admin setting). */
+  confirmHours: number
   /** Set when the owner asks renters to accept a rental agreement (lib/agreement.ts). */
   agreement?: AgreementListing | null
 }
@@ -172,6 +177,12 @@ export function BookingWizard({
 }: BookingWizardProps) {
   const t = useTranslations('booking')
   const tAgreement = useTranslations('agreement.ui')
+  const tErr = useTranslations('bookingErrors')
+  /** The server's error in the reader's language when it sends a known code. */
+  function serverError(data: { code?: string; params?: Record<string, number>; error?: string }) {
+    if (data.code && tErr.has(data.code)) return tErr(data.code, data.params ?? {})
+    return data.error ?? tErr('SERVER_ERROR')
+  }
   const dayNames = useDayNames()
   const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
@@ -189,6 +200,20 @@ export function BookingWizard({
   // A promo code the server accepted for the booking fee shown on step 3.
   const [promo, setPromo] = useState<AppliedPromo | null>(null)
   const [showAgreement, setShowAgreement] = useState(false)
+  // Booking needs an account. A guest creates one here from the details they
+  // already typed, choosing only a password; once SMS is on, the number is
+  // then confirmed with a code. Either way the request is sent right after.
+  const [accountStep, setAccountStep] = useState<'create' | 'confirm' | null>(null)
+  const [newPassword, setNewPassword] = useState('')
+  const [newPasswordAgain, setNewPasswordAgain] = useState('')
+  // The number already has an account: the renter signs in, then books.
+  const [signInNeeded, setSignInNeeded] = useState(false)
+  // The account panel and code step open below the send button, out of view
+  // on most screens, so the page is brought to them.
+  const accountPanelRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (accountStep) accountPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [accountStep])
 
   // Form state
   const [form, setForm] = useState<BookingFormState>({
@@ -314,41 +339,40 @@ export function BookingWizard({
     const errs: Record<string, string> = {}
 
     if (step === 1) {
-      if (!form.startDate) errs.startDate = 'Please select a pickup date.'
-      if (!form.endDate) errs.endDate = 'Please select a return date.'
+      if (!form.startDate) errs.startDate = t('errPickupDate')
+      if (!form.endDate) errs.endDate = t('errReturnDate')
       if (form.startDate && form.endDate && form.endDate <= form.startDate) {
-        errs.endDate = 'Return date must be after pickup date.'
+        errs.endDate = t('errReturnBeforePickup')
       }
       if (car.minBookingDays && form.startDate && form.endDate) {
         const days = Math.ceil((form.endDate.getTime() - form.startDate.getTime()) / 86400000)
         if (days < car.minBookingDays) {
-          errs.endDate = `Minimum booking is ${car.minBookingDays} day${car.minBookingDays > 1 ? 's' : ''}.`
+          errs.endDate = t('errMinDays', { count: car.minBookingDays })
         }
       }
       if (dateConflict) errs.endDate = dateConflict
       if (!form.locationId && !form.customLocationText) {
-        errs.location = 'Please select or describe a pickup location.'
+        errs.location = t('errLocation')
       }
     }
 
     if (step === 2) {
-      if (!form.clientName.trim()) errs.clientName = 'Your name is required.'
-      if (!form.clientPhone.trim()) errs.clientPhone = 'Your phone number is required.'
+      if (!form.clientName.trim()) errs.clientName = t('errNameRequired')
+      if (!form.clientPhone.trim()) errs.clientPhone = t('errPhoneRequired')
       if (!/^(\+?250|0)[7][0-9]{8}$/.test(form.clientPhone.replace(/\s/g, ''))) {
-        errs.clientPhone = 'Please enter a valid Rwandan phone number.'
+        errs.clientPhone = t('errPhoneInvalid')
       }
       if (!form.licenceAttested)
-        errs.licenceAttested =
-          'Please confirm you hold a valid licence and will show it at handover.'
+        errs.licenceAttested = t('errLicence')
       if (!form.termsAccepted)
-        errs.termsAccepted = 'Please agree to the terms and privacy policy.'
+        errs.termsAccepted = t('errTerms')
       if (car.agreement && !form.agreementAccepted)
         errs.agreementAccepted = tAgreement('acceptError')
     }
 
     if (step === 3) {
       if (PAYMENTS_LIVE && feeDueNow > 0 && form.paymentMethod === 'MTN_MOMO' && !form.momoPhone.trim()) {
-        errs.momoPhone = 'Please enter your MTN MoMo phone number.'
+        errs.momoPhone = t('errMomoPhone')
       }
     }
 
@@ -414,7 +438,20 @@ export function BookingWizard({
           setErrors({ submit: t(promoReasonKey(bookingData.promoReason)) })
           return
         }
-        setErrors({ submit: bookingData.error ?? 'Booking creation failed. Please try again.' })
+        if (bookingData.signInRequired) {
+          setSignInNeeded(true)
+          setErrors({ submit: t('phoneHasAccount') })
+          return
+        }
+        if (bookingData.accountRequired) {
+          setAccountStep('create')
+          return
+        }
+        if (bookingData.phoneVerificationRequired) {
+          setAccountStep('confirm')
+          return
+        }
+        setErrors({ submit: serverError(bookingData) })
         return
       }
 
@@ -445,7 +482,7 @@ export function BookingWizard({
         })
         const momoData = await momoRes.json()
         if (!momoRes.ok) {
-          setErrors({ submit: momoData.error ?? 'Could not send payment prompt. Please try again.' })
+          setErrors({ submit: momoData.error ?? tErr('PAYMENT_PROMPT_FAILED') })
           return
         }
       }
@@ -453,11 +490,77 @@ export function BookingWizard({
       // Navigate to payment confirmation page
       router.push(`/book/${car.id}/payment?bookingId=${bookingData.bookingId}&method=${form.paymentMethod}`)
     } catch {
-      setErrors({ submit: 'Something went wrong. Please try again or contact support.' })
+      setErrors({ submit: tErr('SERVER_ERROR') })
     } finally {
       setIsSubmitting(false)
     }
   }
+
+  // ─── Guest: create the account, then send the request ──────────────────────
+  async function createAccountAndBook() {
+    if (newPassword.length < 8) {
+      setErrors({ submit: t('accountPasswordTooShort') })
+      return
+    }
+    if (newPassword !== newPasswordAgain) {
+      setErrors({ submit: t('accountPasswordsDontMatch') })
+      return
+    }
+    setIsSubmitting(true)
+    setErrors({})
+    let verifyPhone = false
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.clientName.trim(),
+          phone: form.clientPhone.trim(),
+          email: form.clientEmail.trim() || undefined,
+          password: newPassword,
+          acceptTerms: form.termsAccepted,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setErrors({ submit: data.error ?? t('accountCreateFailed') })
+        return
+      }
+      const result = await signIn('phone-password', {
+        phone: data.user?.phone ?? form.clientPhone,
+        password: newPassword,
+        redirect: false,
+      })
+      if (result?.error) {
+        setErrors({ submit: getAuthErrorMessage(result.error) })
+        return
+      }
+      verifyPhone = !!data.verifyPhone
+    } catch {
+      setErrors({ submit: tErr('SERVER_ERROR') })
+      return
+    } finally {
+      setIsSubmitting(false)
+    }
+    setNewPassword('')
+    setNewPasswordAgain('')
+    if (verifyPhone) {
+      setAccountStep('confirm')
+      return
+    }
+    setAccountStep(null)
+    await createBookingAndPay()
+  }
+
+  /** Back to this car with the dates kept, after signing in. */
+  const signInHref = (() => {
+    const q = new URLSearchParams()
+    if (form.startDate) q.set('startDate', dayKey(form.startDate))
+    if (form.endDate) q.set('endDate', dayKey(form.endDate))
+    if (rentalType !== 'PER_MONTH' && form.tripScope) q.set('tripScope', form.tripScope)
+    const back = `/book/${car.id}${q.toString() ? `?${q}` : ''}`
+    return `/login?callbackUrl=${encodeURIComponent(back)}`
+  })()
 
   // ─── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -690,17 +793,19 @@ export function BookingWizard({
                     carId={car.id}
                     promo={activePromo}
                     onPromoChange={setPromo}
+                    confirmHours={car.confirmHours}
                   />
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {/* Navigation buttons */}
-            <div className="flex items-center justify-between mt-6">
+            {/* Navigation buttons. Long labels (Kinyarwanda) wrap inside the
+                button on a phone instead of running off its edge. */}
+            <div className="flex items-center justify-between gap-3 mt-6">
               {currentStep > 1 ? (
                 <button
                   onClick={prevStep}
-                  className="btn btn-secondary"
+                  className="btn btn-secondary shrink-0"
                 >
                   <ChevronLeft size={18} />
                   {t("back")}
@@ -730,7 +835,7 @@ export function BookingWizard({
                 <button
                   onClick={createBookingAndPay}
                   disabled={isSubmitting}
-                  className="btn btn-primary btn-lg"
+                  className="btn btn-primary btn-lg min-w-0 whitespace-normal text-center leading-snug"
                 >
                   {isSubmitting ? t('processing') : PAYMENTS_LIVE && feeDueNow > 0 ? t('payFeeAndSend') : t('sendRequest')}
                   {!isSubmitting && <ChevronRight size={18} />}
@@ -738,9 +843,77 @@ export function BookingWizard({
               )}
             </div>
 
+            <div ref={accountPanelRef}>
+            {accountStep === 'create' && (
+              <div className="mt-4 rounded-xl border border-sand-dark bg-white px-4 py-4">
+                <p className="text-sm font-semibold text-ink">{t('accountTitle')}</p>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {t('accountBody', { name: form.clientName.trim(), phone: form.clientPhone.trim() })}
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="booking-new-password" className="block text-sm font-medium text-ink">
+                      {t('accountPassword')}
+                    </label>
+                    <input
+                      id="booking-new-password"
+                      type="password"
+                      autoComplete="new-password"
+                      className="input mt-1 w-full"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="booking-new-password-again" className="block text-sm font-medium text-ink">
+                      {t('accountPasswordAgain')}
+                    </label>
+                    <input
+                      id="booking-new-password-again"
+                      type="password"
+                      autoComplete="new-password"
+                      className="input mt-1 w-full"
+                      value={newPasswordAgain}
+                      onChange={(e) => setNewPasswordAgain(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <p className="mt-1 text-xs text-ink-faint">{t('accountPasswordHint')}</p>
+                <button
+                  type="button"
+                  className="btn btn-primary mt-3"
+                  disabled={isSubmitting}
+                  onClick={createAccountAndBook}
+                >
+                  {isSubmitting ? t('processing') : t('accountCreateAndSend')}
+                </button>
+              </div>
+            )}
+
+            {accountStep === 'confirm' && (
+              <div className="mt-4">
+                <p className="mb-2 text-sm text-ink-soft">{t('confirmPhoneBeforeSending')}</p>
+                <PhoneCodeStep
+                  onDone={() => {
+                    setAccountStep(null)
+                    void createBookingAndPay()
+                  }}
+                />
+              </div>
+            )}
+            </div>
+
             {errors.submit && (
               <div className="mt-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
                 <p className="text-sm text-red-700">{errors.submit}</p>
+                {signInNeeded && (
+                  <Link
+                    href={signInHref}
+                    className="mt-2 inline-block text-sm font-medium text-red-800 underline"
+                  >
+                    {t('signInToBook')}
+                  </Link>
+                )}
               </div>
             )}
           </div>
