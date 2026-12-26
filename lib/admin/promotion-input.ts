@@ -44,12 +44,22 @@ export const PromotionInput = z
     startsAt: date,
     endsAt: date.nullable().optional().transform((v) => v ?? null),
     isActive: z.boolean().default(true),
+    // Owner promotions only: Top Owners (lib/owner-score.ts) see it this many
+    // days before every other owner. Stored as a date, topOwnersFirstUntil.
+    topOwnersFirstDays: z.number().int().min(0).max(30).default(0),
   })
   .refine((p) => !p.endsAt || p.endsAt > p.startsAt, {
     message: "The end date must be after the start date.",
     path: ["endsAt"],
   })
-  .transform((p) => ({ ...p, pages: p.placement === "HOME_CARD" ? [] : p.pages }));
+  .transform(({ topOwnersFirstDays, ...p }) => ({
+    ...p,
+    pages: p.placement === "HOME_CARD" ? [] : p.pages,
+    topOwnersFirstUntil:
+      p.audience === "OWNERS" && topOwnersFirstDays > 0
+        ? new Date(p.startsAt.getTime() + topOwnersFirstDays * 24 * 60 * 60 * 1000)
+        : null,
+  }));
 
 export type PromotionInput = z.infer<typeof PromotionInput>;
 

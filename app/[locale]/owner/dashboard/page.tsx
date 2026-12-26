@@ -23,6 +23,7 @@ import { rentalDueAtPickup } from "@/lib/booking/fee";
 import cloudinaryLoader from "@/lib/cloudinary-loader";
 import { routes } from "@/lib/routes";
 import RequestActions from "@/components/owner/RequestActions";
+import OwnerScorecard from "@/components/owner/OwnerScorecard";
 import { Car, Plus, Inbox, Star, ArrowRight } from "lucide-react";
 import { hoursToMs, requestWindowHours } from "@/lib/booking/request-expiry";
 
@@ -37,7 +38,7 @@ export default async function OwnerDashboardPage({ params }: { params: { locale:
 
   const profile = await prisma.carOwnerProfile.findUnique({
     where: { userId: session.user.id },
-    select: { id: true },
+    select: { id: true, score: true, scoreBreakdown: true, tier: true },
   });
 
   // An OWNER with no profile row has not started onboarding yet.
@@ -271,6 +272,14 @@ export default async function OwnerDashboardPage({ params }: { params: { locale:
           )}
         </section>
       </div>
+
+      {/* ── Owner score (lib/owner-score.ts) ─────────────────────────────── */}
+      <OwnerScorecard
+        locale={locale}
+        score={profile.score}
+        breakdown={profile.scoreBreakdown}
+        tier={profile.tier}
+      />
 
       {/* ── Your cars ───────────────────────────────────────────────────── */}
       {cars.length === 0 ? (

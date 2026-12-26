@@ -223,6 +223,7 @@ enum AdminActionType {
   USER_DELETED
   USER_ROLE_CHANGED
   USER_PASSWORD_RESET
+  OWNER_ACCOUNT_CREATED
   // Car management
   CAR_APPROVED
   CAR_FEATURED
@@ -418,6 +419,13 @@ enum OwnerType {
   COMPANY
 }
 
+/// Owner badge tier (lib/owner-score.ts).
+enum OwnerTier {
+  NONE
+  RISING
+  TOP
+}
+
 model CarOwnerProfile {
   id     String @id @default(cuid())
   userId String @unique
@@ -456,8 +464,26 @@ model CarOwnerProfile {
 
   // Public profile stats (auto-calculated)
   avgResponseTimeMinutes Int? // Updated automatically from booking response history
-  totalCarsListed        Int      @default(0)
-  memberSince            DateTime @default(now())
+
+  /// The owner chose the Free plan (no paid subscription). Ticks the plan
+  /// step of the setup checklist; the free allowance is the admin setting.
+  freePlanChosenAt DateTime?
+
+  /// Owner score (lib/owner-score.ts), 0-100, worked out daily over the last
+  /// 90 days. scoreBreakdown holds each part, for the owner's scorecard.
+  score             Float?
+  scoreBreakdown    Json?
+  scoreUpdatedAt    DateTime?
+  /// score plus the paid plan's boost; what search sorts by when the admin
+  /// setting "Order search by owner score" is on.
+  rankScore         Float?
+  /// Badge tier, re-checked at most once a month.
+  tier              OwnerTier @default(NONE)
+  tierUpdatedAt     DateTime?
+  /// Top Owner perk: this owner's live cars are featured until then.
+  perkFeaturedUntil DateTime?
+  totalCarsListed   Int       @default(0)
+  memberSince       DateTime  @default(now())
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -804,7 +830,9 @@ model Booking {
   ownerConfirmedReturn    Boolean   @default(false)
   ownerReturnConfirmedAt  DateTime?
   autoCompletedAt         DateTime? // Set if auto-completed after 48hrs
-  autoConfirmedAt         DateTime? // Set if owner never responded within 2hrs
+  autoConfirmedAt         DateTime? // Old: set when requests confirmed themselves
+  /// The owner never answered and the request lapsed (app/api/cron/auto-confirm).
+  requestExpiredAt        DateTime?
 
   // Cron de-duplication. Without these the scheduled jobs re-send the same
   // SMS on every run (every 15 minutes / hourly).
@@ -857,6 +885,9 @@ model Booking {
   /// see the pattern rather than guess at it.
   renterNoteHasContact Boolean @default(false)
 
+  /// The rental agreement the renter accepted, when the owner uses one.
+  agreement BookingAgreement?
+
   /// Availability checks and a car's calendar. carId leads because it is
   /// always an equality match, with the dates narrowing from there.
   @@index([carId, startDate, endDate])
@@ -867,9 +898,6 @@ model Booking {
   @@index([startDate])
   @@index([endDate])
   @@map("bookings")
-
-  /// The rental agreement the renter accepted, when the owner uses one.
-  agreement BookingAgreement?
 }
 
 // Pickup/dropoff location for a booking — snapshot of the chosen tier
@@ -1480,6 +1508,11 @@ model PlatformSetting {
   ownerConfirmWindowHours Int @default(5)
   autoCompleteHours       Int @default(48)
 
+  /// Owner ranking (lib/owner-score.ts). Search ignores the score until this is on.
+  rankBySearchScore    Boolean @default(false)
+  /// Days a newly made Top Owner's cars are featured. 0 turns the perk off.
+  topOwnerFeaturedDays Int     @default(3)
+
   updatedAt   DateTime @updatedAt
   updatedById String? // Super Admin who last changed these
 
@@ -1778,32 +1811,34 @@ enum PromotionAudience {
 }
 
 model Promotion {
-  id          String               @id @default(cuid())
+  id                  String               @id @default(cuid())
   /// Internal name, for the admin list only.
-  name        String
-  placement   PromotionPlacement
-  audience    PromotionAudience    @default(EVERYONE)
+  name                String
+  placement           PromotionPlacement
+  audience            PromotionAudience    @default(EVERYONE)
   /// Where it shows: "home", "cars", "car", "owners". Empty means everywhere
   /// promotions can show. Ignored for HOME_CARD, which is on the home page.
-  pages       String[]
-  titleEn     String
-  titleRw     String
-  bodyEn      String?
-  bodyRw      String?
-  ctaEn       String?
-  ctaRw       String?
+  pages               String[]
+  titleEn             String
+  titleRw             String
+  bodyEn              String?
+  bodyRw              String?
+  ctaEn               String?
+  ctaRw               String?
   /// A path on this site ("/cars") or a full https address.
-  linkUrl     String?
-  imageUrl    String?
+  linkUrl             String?
+  imageUrl            String?
   /// Shown on the promotion, so people can copy it.
-  promoCode   String?
-  startsAt    DateTime
-  endsAt      DateTime?
-  isActive    Boolean              @default(true)
-  createdById String
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
-  dismissals  PromotionDismissal[]
+  promoCode           String?
+  startsAt            DateTime
+  endsAt              DateTime?
+  /// Owner promotions only: until then, only Top Owners see it.
+  topOwnersFirstUntil DateTime?
+  isActive            Boolean              @default(true)
+  createdById         String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  dismissals          PromotionDismissal[]
 
   @@index([isActive, startsAt])
   @@map("promotions")
@@ -1896,27 +1931,27 @@ enum ReferralStatus {
 
 /// One person inviting another. Someone can be invited only once.
 model Referral {
-  id         String         @id @default(cuid())
-  referrerId String
-  referrer   User           @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade)
-  refereeId  String         @unique
-  referee    User           @relation("ReferredBy", fields: [refereeId], references: [id], onDelete: Cascade)
-  kind       ReferralKind
-  status     ReferralStatus @default(PENDING)
+  id            String         @id @default(cuid())
+  referrerId    String
+  referrer      User           @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade)
+  refereeId     String         @unique
+  referee       User           @relation("ReferredBy", fields: [refereeId], references: [id], onDelete: Cascade)
+  kind          ReferralKind
+  status        ReferralStatus @default(PENDING)
   /// Why it was blocked, in plain words, for the admin list.
   blockedReason String?
 
-  welcomeCreditId String?       @unique
-  welcomeCredit   RenterCredit? @relation("ReferralWelcome", fields: [welcomeCreditId], references: [id])
-  rewardCreditId  String?       @unique
-  rewardCredit    RenterCredit? @relation("ReferralReward", fields: [rewardCreditId], references: [id])
+  welcomeCreditId      String?       @unique
+  welcomeCredit        RenterCredit? @relation("ReferralWelcome", fields: [welcomeCreditId], references: [id])
+  rewardCreditId       String?       @unique
+  rewardCredit         RenterCredit? @relation("ReferralReward", fields: [rewardCreditId], references: [id])
   /// Owner referrals: the subscription the free months went on.
   rewardSubscriptionId String?
   rewardMonths         Int?
 
   /// The finished trip that earned the reward. Unique, so one trip can never
   /// pay out twice.
-  qualifyingBookingId String? @unique
+  qualifyingBookingId String?   @unique
   /// The friend has until then to finish a first trip.
   expiresAt           DateTime
   rewardedAt          DateTime?

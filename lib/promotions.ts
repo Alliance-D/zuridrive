@@ -101,7 +101,17 @@ export async function promotionsFor(opts: {
         : undefined,
     });
 
-    const onPage = (p: Promotion) => p.pages.length === 0 || p.pages.includes(opts.page);
+    // Owner promotions can go to Top Owners first (lib/owner-score.ts).
+    const isTopOwner =
+      opts.user?.role === "OWNER" &&
+      rows.some((p) => p.topOwnersFirstUntil && p.topOwnersFirstUntil > now) &&
+      (await prisma.carOwnerProfile.findUnique({
+        where: { userId: opts.user.id },
+        select: { tier: true },
+      }))?.tier === "TOP";
+    const reachable = (p: Promotion) => !p.topOwnersFirstUntil || p.topOwnersFirstUntil <= now || isTopOwner;
+    const onPage = (p: Promotion) =>
+      reachable(p) && (p.pages.length === 0 || p.pages.includes(opts.page));
     const banner = rows.find((p) => p.placement === "BANNER" && onPage(p));
     const popup = rows.find(
       (p) =>
@@ -110,7 +120,9 @@ export async function promotionsFor(opts: {
         !("dismissals" in p && Array.isArray(p.dismissals) && p.dismissals.length > 0),
     );
     const cards =
-      opts.page === "home" ? rows.filter((p) => p.placement === "HOME_CARD").slice(0, HOME_CARDS_MAX) : [];
+      opts.page === "home"
+        ? rows.filter((p) => p.placement === "HOME_CARD" && reachable(p)).slice(0, HOME_CARDS_MAX)
+        : [];
 
     return {
       banner: banner ? localize(banner, opts.locale) : null,

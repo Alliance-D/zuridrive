@@ -91,6 +91,7 @@ Vercel Pro removes the daily limit. To move back:
     { "path": "/api/cron/delete-photos", "schedule": "0 2 * * *" },
     { "path": "/api/cron/subscription-reminders", "schedule": "0 8 * * *" },
     { "path": "/api/cron/reconcile", "schedule": "30 2 * * *" },
+    { "path": "/api/cron/owner-scores", "schedule": "0 2 * * *" },
     { "path": "/api/cron/trip-reminders", "schedule": "0 9 * * *" }
   ]
 ```

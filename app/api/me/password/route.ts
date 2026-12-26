@@ -29,12 +29,15 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { passwordSchema } from "@/lib/password-policy";
+import { TERMS_VERSION } from "@/lib/legal";
 import { z } from "zod";
 
 const Schema = z.object({
   /** Required only when one is already set. */
   currentPassword: z.string().max(200).optional(),
   newPassword: passwordSchema,
+  /** An account an admin created accepts the terms with its first password. */
+  acceptTerms: z.boolean().optional(),
 });
 
 export async function PUT(req: NextRequest) {
@@ -58,7 +61,7 @@ export async function PUT(req: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, passwordHash: true, isSuspended: true },
+      select: { id: true, passwordHash: true, isSuspended: true, mustChangePassword: true, termsAcceptedAt: true },
     });
 
     if (!user || user.isSuspended) {
@@ -84,9 +87,20 @@ export async function PUT(req: NextRequest) {
       }
     }
 
+    // An account an admin created (app/api/admin/users) has never seen the
+    // terms; it accepts them here, before it can use the site.
+    const needsTerms = user.mustChangePassword && !user.termsAcceptedAt;
+    if (needsTerms && parsed.data.acceptTerms !== true) {
+      return NextResponse.json(
+        { error: "Please accept the terms of service and privacy policy.", code: "TERMS_REQUIRED" },
+        { status: 400 },
+      );
+    }
+
     await prisma.user.update({
       where: { id: user.id },
       data: {
+        ...(needsTerms ? { termsAcceptedAt: new Date(), termsVersion: TERMS_VERSION } : {}),
         passwordHash: await hashPassword(parsed.data.newPassword),
         // Ends every session issued before now, including this one — see the
         // revocation check in lib/auth-options.ts. Changing a password because

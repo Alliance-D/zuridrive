@@ -19,6 +19,7 @@ const CATEGORY_OF: Record<AdminActionType, AuditCategory> = {
   USER_DELETED: "users",
   USER_ROLE_CHANGED: "users",
   USER_PASSWORD_RESET: "users",
+  OWNER_ACCOUNT_CREATED: "users",
   SUBADMIN_CREATED: "users",
   SUBADMIN_SUSPENDED: "users",
   SUBADMIN_DELETED: "users",

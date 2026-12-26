@@ -9,6 +9,7 @@ import { PagePromotions, loadPromotions } from "@/components/promotions/PageProm
 import { notFound } from "next/navigation";
 import { getEnumLabeller, type EnumLabeller } from "@/lib/enum-labels";
 import { getTranslations } from "next-intl/server";
+import { OwnerTierBadge } from "@/components/owner/OwnerTierBadge";
 import { activeOwnerTerms } from "@/lib/agreement";
 import { ownerDisplayName } from "@/lib/owner-identity"
 import { getDepositCopy } from "@/lib/deposit-copy";
@@ -88,6 +89,7 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
   const t = await getTranslations({ locale: params.locale, namespace: "carDetail" });
   const label = await getEnumLabeller(params.locale);
   const td = await getTranslations({ locale: params.locale, namespace: "deposit" });
+  const tTier = await getTranslations({ locale: params.locale, namespace: "ownerTier" });
   const car = await getCar(params.id);
   if (!car) notFound();
 
@@ -212,13 +214,22 @@ export default async function CarDetailPage({ params }: CarDetailPageProps) {
                 {ownerDisplayName(car.owner).charAt(0)}
               </div>
               <div className="min-w-0">
-                <p className="text-base font-bold text-ink">{t("hostedBy", { name: ownerDisplayName(car.owner) })}</p>
+                <p className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
+                  {t("hostedBy", { name: ownerDisplayName(car.owner) })}
+                  <OwnerTierBadge
+                    tier={car.owner.tier}
+                    labels={{ top: tTier("top"), rising: tTier("rising") }}
+                    className="border border-sand-dark shadow-none"
+                  />
+                </p>
                 <p className="text-[13px] text-ink-soft">
                   {[
                     t("carsListed", { count: car.owner.cars.length }),
                     t("memberSince", { year: ownerMemberSince }),
                     car.owner.avgResponseTimeMinutes
-                      ? t("respondsIn", { minutes: car.owner.avgResponseTimeMinutes })
+                      ? car.owner.avgResponseTimeMinutes < 60
+                        ? t("respondsIn", { minutes: car.owner.avgResponseTimeMinutes })
+                        : t("respondsInHours", { hours: Math.round(car.owner.avgResponseTimeMinutes / 60) })
                       : null,
                   ]
                     .filter(Boolean)

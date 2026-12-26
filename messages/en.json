@@ -139,7 +139,8 @@
     "availWeekdays": "Rented Monday to Friday only",
     "availDays": "Rented on {days} only",
     "availNotice": "Book at least {count, plural, =1 {# hour} other {# hours}} ahead",
-    "availMinDays": "Shortest trip {count, plural, =1 {# day} other {# days}}"
+    "availMinDays": "Shortest trip {count, plural, =1 {# day} other {# days}}",
+    "respondsInHours": "usually replies in about {hours, plural, =1 {# hour} other {# hours}}"
   },
   "booking": {
     "confirmPhoneBeforeSending": "Confirm your phone number so the owner can reach you. Your request is sent as soon as you do.",
@@ -543,6 +544,7 @@
       "USER_DELETED": "Account deleted",
       "USER_ROLE_CHANGED": "Role changed",
       "USER_PASSWORD_RESET": "Temporary password issued",
+      "OWNER_ACCOUNT_CREATED": "Owner account created",
       "CAR_APPROVED": "Car approved",
       "CAR_FEATURED": "Car featured",
       "CAR_UNFEATURED": "Car no longer featured",
@@ -818,7 +820,7 @@
     "bankPendingHint": "We've got your proof of transfer. Finance usually confirms within a few hours, and your plan starts the moment they do.",
     "momoPendingHint": "We haven't seen this MoMo payment yet. Approve the prompt on your phone, or start again below.",
     "lastAttempt": "Last attempt: {reason}",
-    "upToCars": "Up to {count} cars",
+    "upToCars": "Up to {count, plural, =1 {# car} other {# cars}}",
     "unlimitedCars": "Unlimited cars",
     "topOfSearch": "Top of search results",
     "featuredInSearch": "Featured in search",
@@ -876,7 +878,7 @@
     "stepPayoutTitle": "Payout details",
     "stepPayoutBody": "Where we send your earnings. MoMo number or bank account.",
     "stepPlanTitle": "Choose a plan",
-    "stepPlanBody": "Pick the subscription tier that matches your fleet size.",
+    "stepPlanBody": "Start free, or pick a paid plan for more cars and better placement.",
     "stepCarTitle": "List your first car",
     "stepCarBody": "Photos, pricing and availability. Takes about five minutes.",
     "review": "Review",
@@ -956,7 +958,16 @@
     "calendar": "Calendar",
     "calendarCardTitle": "Calendar and availability",
     "calendarCardBody": "Choose the days it can be rented and block dates.",
-    "navInvite": "Invite"
+    "navInvite": "Invite",
+    "freePlanName": "Free",
+    "freePlanFee": "{percent}% booking fee paid by renters",
+    "freePlanChoose": "Choose Free",
+    "freePlanCurrent": "Your current plan",
+    "freePlanAfterPaid": "You move to Free automatically if your paid plan ends.",
+    "freePlanPaidActive": "You already have a paid plan. You move to Free automatically when it ends.",
+    "freePlanFailed": "That didn't work. Please try again.",
+    "onFreePlan": "You're on the Free plan",
+    "onFreePlanBody": "You can list {count, plural, =1 {# car} other {# cars}} with standard placement. Upgrade any time for more cars and better placement."
   },
   "admin": {
     "overview": "Overview",
@@ -1545,7 +1556,27 @@
     "agreementsToggle": "Let owners ask renters to accept a rental agreement",
     "agreementsOn": "On. Owners can switch it on for their cars.",
     "agreementsOff": "Off. No owner can use one, and renters are never asked.",
-    "agreementsLawyer": "Have a lawyer review the agreement template before switching this on."
+    "agreementsLawyer": "Have a lawyer review the agreement template before switching this on.",
+    "freePlan": "Free",
+    "ownerScore": "Owner score",
+    "notScoredYet": "Not scored yet",
+    "scoreOutOf100": "{score} / 100",
+    "ownerBadge": "Badge",
+    "tierTop": "Top Owner",
+    "tierRising": "Rising Owner",
+    "tierNone": "None",
+    "responseTime": "Avg. response",
+    "minutesShort": "{minutes} min",
+    "hoursShort": "{hours} h",
+    "rankingTitle": "Owner ranking",
+    "rankingNote": "Every owner gets a score each night from reply speed, answered and accepted requests, completed trips, reviews and handover photos over the last 90 days. Badges (Top Owner, Rising Owner) are checked monthly.",
+    "rankingToggle": "Order search by owner score",
+    "rankingOn": "On: after featured cars, search is sorted by owner score, with a boost of 10 points for Premium and 5 for Pro.",
+    "rankingOff": "Off: search keeps its usual order (featured, then plan, then newest). Owners still see their score.",
+    "topOwnerFeaturedDays": "Featured days for new Top Owners",
+    "topOwnerFeaturedDaysHint": "Days an owner's cars are featured when they become a Top Owner. 0 turns it off ({min}–{max}).",
+    "prTopOwnersFirst": "Top Owners first (days)",
+    "prTopOwnersFirstHint": "Top Owners see this promotion this many days before other owners. 0 shows it to all owners from the start."
   },
   "common": {
     "cancel": "Cancel",
@@ -1560,7 +1591,8 @@
     "all": "All",
     "dragFilesHere": "Drag files here or click to browse",
     "chooseFiles": "Choose files",
-    "genericError": "Something went wrong. Please try again."
+    "genericError": "Something went wrong. Please try again.",
+    "close": "Close"
   },
   "payout": {
     "inProgress": "You have a payout in progress. We'll text you once it's been sent.",
@@ -2310,7 +2342,25 @@
     "faultRENTER": "The renter's",
     "faultRENTEREffect": "Before the owner accepted, the fee becomes credit. After, ZuriDrive keeps it.",
     "excuseStrike": "Excuse strike",
-    "excuseWhy": "Why is it excused?"
+    "excuseWhy": "Why is it excused?",
+    "createOwner": "Create owner account",
+    "createOwnerIntro": "For owners who can't sign up on their own. They get a temporary password and choose their own, and accept the terms, the first time they sign in.",
+    "createOwnerType": "Listing as",
+    "createOwnerIndividual": "A person",
+    "createOwnerCompany": "A business",
+    "createOwnerBusinessName": "Business name",
+    "createOwnerName": "Full name",
+    "createOwnerContactName": "Contact person's full name",
+    "createOwnerPhone": "Phone number",
+    "createOwnerEmail": "Email (optional)",
+    "createOwnerSubmit": "Create account",
+    "createOwnerPhoneTaken": "This phone number already has an account.",
+    "createOwnerEmailTaken": "This email is already used by another account.",
+    "createOwnerInvalidPhone": "Enter a valid Rwandan phone number.",
+    "createOwnerSeeExisting": "Open that account",
+    "createOwnerDoneTitle": "Owner account created",
+    "createOwnerDoneBody": "Give the owner this temporary password by phone or in person. They sign in with their phone number and this password, then choose their own.",
+    "createOwnerOpen": "Open account"
   },
   "adminForms": {
     "finance": "Finance",
@@ -2535,7 +2585,8 @@
     "invitedBy": "{name} invited you to ZuriDrive.",
     "haveInviteCode": "Have an invite code?",
     "inviteCode": "Invite code",
-    "inviteCodeHint": "From the friend who invited you. You can leave this empty."
+    "inviteCodeHint": "From the friend who invited you. You can leave this empty.",
+    "acceptTermsToContinue": "Please accept the terms of service and privacy policy to continue."
   },
   "confirmation": {
     "bookingRef": "Booking ref",
@@ -3674,5 +3725,43 @@
       "sampleRenter": "Renter's name",
       "samplePlace": "The pickup place they choose"
     }
+  },
+  "ownerTier": {
+    "top": "Top Owner",
+    "rising": "Rising Owner"
+  },
+  "ownerScore": {
+    "title": "Your owner score",
+    "intro": "Based on the last 90 days and updated every night. Only you can see this number.",
+    "notYet": "Your score will appear after tonight's update. It grows as you answer requests and complete trips.",
+    "outOf100": "out of 100",
+    "weight": "({percent}%)",
+    "noDataYet": "Not enough yet",
+    "part_speed": "Reply speed",
+    "part_responseRate": "Requests answered",
+    "part_acceptance": "Requests accepted",
+    "part_completion": "Trips that went ahead",
+    "part_reviews": "Reviews",
+    "part_photos": "Handover photos",
+    "valueMinutes": "About {minutes} min",
+    "valueHours": "About {hours, plural, =1 {# hour} other {# hours}}",
+    "valueStars": "{stars} ★ from {count, plural, =1 {# review} other {# reviews}}",
+    "value_responseRate": "{percent}% answered in time",
+    "value_acceptance": "{percent}% accepted",
+    "value_completion": "{percent}% went ahead",
+    "value_photos": "{percent}% of trips",
+    "penalty": "−{points} points for strikes or disputes you lost",
+    "tip_speed": "Answer requests faster. Owners who reply within 30 minutes get full marks here.",
+    "tip_responseRate": "Some requests ran out of time without an answer. Accept or decline every request, even when you can't take it.",
+    "tip_acceptance": "You decline many requests. Keep your calendar up to date so renters only ask for days you can give.",
+    "tip_completion": "Cancelling accepted trips costs the most. Only accept trips you are sure you can give.",
+    "tip_reviews": "Reviews have the biggest weight. A clean car, clear directions and a quick handover make the difference.",
+    "tip_photos": "Take pickup and return photos on every trip. They protect you and count towards your score.",
+    "tip_strikes": "Strikes and lost disputes are taking points off. They stop counting after 90 days with none.",
+    "tip_new": "Answer your first requests quickly and complete a few trips to build your score.",
+    "tip_great": "You're doing very well on every part. Keep it up.",
+    "badgesExplained": "Top Owner goes to the top 10% of owners with at least 3 completed trips; Rising Owner to newer owners scoring 75 or more. Badges are checked once a month and show on your listings. Top Owners also get a few days of featured listings and see new promotions first.",
+    "part_cleanRecord": "Clean record",
+    "value_cleanRecord": "No strikes or lost disputes"
   }
 }

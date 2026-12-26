@@ -70,6 +70,14 @@ const UpdateSchema = z.object({
     .max(L.autoCompleteHours.max),
   // Rental agreements (lib/agreement.ts). Optional so older forms still save.
   agreementsEnabled: z.boolean().optional(),
+  // Owner ranking (lib/owner-score.ts).
+  rankBySearchScore: z.boolean().optional(),
+  topOwnerFeaturedDays: z
+    .number()
+    .int()
+    .min(L.topOwnerFeaturedDays.min)
+    .max(L.topOwnerFeaturedDays.max)
+    .optional(),
 })
 
 const LABELS: Record<string, string> = {
@@ -83,6 +91,8 @@ const LABELS: Record<string, string> = {
   ownerConfirmWindowHours: 'Owner confirmation window',
   autoCompleteHours: 'Auto-complete window',
   agreementsEnabled: 'Rental agreements',
+  rankBySearchScore: 'Order search by owner score',
+  topOwnerFeaturedDays: 'Top Owner featured days',
 }
 
 export async function PATCH(req: NextRequest) {

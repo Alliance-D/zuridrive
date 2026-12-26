@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { withOwnerScore } from "@/lib/search-order";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { rateLimit, clientIp, rateLimitHeaders } from "@/lib/rate-limit";
@@ -25,6 +26,7 @@ export async function GET(request: NextRequest) {
     }
 
     const take = Math.min(Number(searchParams.get("limit") ?? 50), 100);
+    const settings = await getPlatformSettings();
 
     const cars = await prisma.car.findMany({
       where: {
@@ -40,11 +42,11 @@ export async function GET(request: NextRequest) {
       },
       // Featured cars first (when that's on); then the owner's plan priority
       // (1 = Premium, 2 = Pro, 3 = standard); then recency.
-      orderBy: [
-        ...((await getPlatformSettings()).featuredInSearch ? [{ isFeatured: "desc" as const }] : []),
-        { owner: { searchPriority: "asc" } },
-        { publishedAt: "desc" },
-      ],
+      orderBy: withOwnerScore(
+        settings.rankBySearchScore,
+        settings.featuredInSearch ? [{ isFeatured: "desc" }] : [],
+        [{ owner: { searchPriority: "asc" } }, { publishedAt: "desc" }],
+      ),
       take,
     });
 

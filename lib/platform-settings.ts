@@ -58,6 +58,10 @@ export interface PlatformSettings {
   referralCreditExpiryDays: number;
   /** Owners may ask renters to accept a rental agreement (lib/agreement.ts). */
   agreementsEnabled: boolean;
+  /** Search orders cars by owner score (lib/owner-score.ts) when on. */
+  rankBySearchScore: boolean;
+  /** Days a newly made Top Owner's cars are featured; 0 turns the perk off. */
+  topOwnerFeaturedDays: number;
 }
 
 const DEFAULTS: PlatformSettings = {
@@ -83,6 +87,8 @@ const DEFAULTS: PlatformSettings = {
   referralMaxPerMonth: 10,
   referralCreditExpiryDays: 90,
   agreementsEnabled: false,
+  rankBySearchScore: false,
+  topOwnerFeaturedDays: 3,
 };
 
 /**
@@ -122,6 +128,8 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       referralMaxPerMonth: row.referralMaxPerMonth,
       referralCreditExpiryDays: row.referralCreditExpiryDays,
       agreementsEnabled: row.agreementsEnabled,
+      rankBySearchScore: row.rankBySearchScore,
+      topOwnerFeaturedDays: row.topOwnerFeaturedDays,
     };
   } catch (error) {
     // Never let a settings read break the operation that needed it.
@@ -156,4 +164,5 @@ export const SETTING_LIMITS = {
   photoRetentionDays: { min: 1, max: 90 },
   ownerConfirmWindowHours: { min: 1, max: 72 },
   autoCompleteHours: { min: 1, max: 336 },
+  topOwnerFeaturedDays: { min: 0, max: 30 },
 } as const;

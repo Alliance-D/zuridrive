@@ -20,6 +20,7 @@ import {
   SubNav,
 } from "@/components/admin/ui";
 import ModerationActions from "@/components/admin/ModerationActions";
+import CreateOwnerButton from "@/components/admin/CreateOwnerButton";
 import type { Prisma, UserRole } from "@prisma/client";
 import { Search, BadgeCheck, Car, CalendarDays } from "lucide-react";
 
@@ -41,7 +42,7 @@ export default async function AdminUsersPage({
 }) {
   const t = await getTranslations({ locale: params.locale, namespace: "admin" });
   const label = await getEnumLabeller(params.locale);
-  await requireAdminModule("USER_MANAGER");
+  const session = await requireAdminModule("USER_MANAGER");
 
   const role = searchParams.role ?? "ALL";
   const status = searchParams.status ?? "ALL";
@@ -96,6 +97,7 @@ export default async function AdminUsersPage({
       <PageHeader
         title={t("users")}
         subtitle={t("usersSub")}
+        action={session.user.role === "SUPER_ADMIN" ? <CreateOwnerButton /> : undefined}
       />
 
       <SubNav

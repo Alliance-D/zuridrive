@@ -97,6 +97,11 @@ export default async function AdminUserDetailPage({
             orderBy: { createdAt: "desc" },
           },
           hasVerifiedBadge: true,
+          score: true,
+          scoreUpdatedAt: true,
+          tier: true,
+          avgResponseTimeMinutes: true,
+          freePlanChosenAt: true,
           cars: {
             select: {
               id: true,
@@ -223,12 +228,33 @@ export default async function AdminUserDetailPage({
               <Row label={t("plan")}>
                 {subscription
                   ? `${subscription.plan.name} — ${subscription.status}`
-                  : t("noPlan")}
+                  : owner.freePlanChosenAt
+                    ? t("freePlan")
+                    : t("noPlan")}
               </Row>
               {subscription?.expiresAt && (
                 <Row label={t("renews")}>{formatDate(subscription.expiresAt, params.locale)}</Row>
               )}
               <Row label={t("carsListed")}>{owner.cars.length}</Row>
+              <Row label={t("ownerScore")}>
+                {owner.score === null
+                  ? t("notScoredYet")
+                  : t("scoreOutOf100", { score: Math.round(owner.score) })}
+              </Row>
+              <Row label={t("ownerBadge")}>
+                {owner.tier === "TOP"
+                  ? t("tierTop")
+                  : owner.tier === "RISING"
+                    ? t("tierRising")
+                    : t("tierNone")}
+              </Row>
+              <Row label={t("responseTime")}>
+                {owner.avgResponseTimeMinutes === null
+                  ? "—"
+                  : owner.avgResponseTimeMinutes < 60
+                    ? t("minutesShort", { minutes: owner.avgResponseTimeMinutes })
+                    : t("hoursShort", { hours: Math.round(owner.avgResponseTimeMinutes / 60) })}
+              </Row>
             </dl>
           </Card>
         )}

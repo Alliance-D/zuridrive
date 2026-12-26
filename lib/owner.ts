@@ -41,6 +41,7 @@ export async function requireOwnerProfile() {
       onboardingStep: true,
       memberSince: true,
       avgResponseTimeMinutes: true,
+      freePlanChosenAt: true,
     },
   });
 

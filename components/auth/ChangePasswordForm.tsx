@@ -11,14 +11,25 @@ import { useRouter } from "@/i18n/navigation";
 import PasswordSection from "@/components/dashboard/PasswordSection";
 import { resolveLandingPath } from "@/lib/auth/landing";
 
-export default function ChangePasswordForm({ phone, role }: { phone: string; role: string }) {
+export default function ChangePasswordForm({
+  phone,
+  role,
+  landing,
+  requireTerms = false,
+}: {
+  phone: string;
+  role: string;
+  /** Where to go afterwards, when not the role's usual home. */
+  landing?: string;
+  requireTerms?: boolean;
+}) {
   const router = useRouter();
 
   async function signBackIn(password: string) {
     const result = await signIn("phone-password", { phone, password, redirect: false });
-    router.push(result?.error ? "/login" : resolveLandingPath(role));
+    router.push(result?.error ? "/login" : (landing ?? resolveLandingPath(role)));
     router.refresh();
   }
 
-  return <PasswordSection hasPassword onChanged={signBackIn} />;
+  return <PasswordSection hasPassword onChanged={signBackIn} requireTerms={requireTerms} />;
 }

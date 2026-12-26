@@ -23,6 +23,7 @@ import { sendSms } from '@/lib/sms'
 import { formatMoney } from '@/lib/currency'
 import { feeToCredit, notifyCreditIssued } from '@/lib/booking/fee'
 import { getPlatformSettings } from '@/lib/platform-settings'
+import { refreshOwnerResponseTimeQuietly } from '@/lib/owner-response-time'
 import { z } from 'zod'
 
 const ConfirmSchema = z.object({
@@ -101,13 +102,23 @@ export async function POST(
     const carName = `${booking.car.make} ${booking.car.model}`
 
     if (action === 'accept') {
-      await db.booking.update({
-        where: { id: booking.id },
+      // Claimed with the status in the condition, like a decline: if the
+      // request lapsed a moment ago, it stays lapsed rather than becoming a
+      // trip whose fee was already turned into credit.
+      const claimed = await db.booking.updateMany({
+        where: { id: booking.id, status: 'AWAITING_OWNER_CONFIRMATION' },
         data: {
           status: 'CONFIRMED',
           ownerConfirmedAt: new Date(),
         },
       })
+      if (claimed.count === 0) {
+        return NextResponse.json(
+          { error: 'This booking is no longer waiting for your confirmation.' },
+          { status: 400 },
+        )
+      }
+      await refreshOwnerResponseTimeQuietly(booking.car.ownerId)
 
       // SMS to client
       if (booking.client.phone) {
@@ -175,6 +186,7 @@ export async function POST(
       }
 
       await notifyCreditIssued(booking.client, outcome, booking.reference)
+      await refreshOwnerResponseTimeQuietly(booking.car.ownerId)
 
       return NextResponse.json({ success: true, status: 'CANCELLED' })
     }

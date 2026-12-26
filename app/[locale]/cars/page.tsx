@@ -6,6 +6,7 @@
 
 import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { withOwnerScore } from "@/lib/search-order";
 import { formatMoney } from '@/lib/currency';
 import { Suspense } from "react";
 import { getEnumLabeller } from "@/lib/enum-labels";
@@ -190,14 +191,18 @@ async function getCars(filters: FilterParams) {
     const page = filters.page ?? 1;
     const skip = (page - 1) * PAGE_SIZE;
 
+    const settings = await getPlatformSettings();
     const [cars, total] = await Promise.all([
       prisma.car.findMany({
         where,
         include: CAR_CARD_INCLUDE,
-        // Featured cars first, unless that's switched off in Featured cars.
-        orderBy: (await getPlatformSettings()).featuredInSearch
-          ? [{ isFeatured: "desc" }, { publishedAt: "desc" }]
-          : [{ publishedAt: "desc" }],
+        // Featured cars first, unless that's switched off in Featured cars;
+        // then by owner score when that's on (lib/search-order.ts).
+        orderBy: withOwnerScore(
+          settings.rankBySearchScore,
+          settings.featuredInSearch ? [{ isFeatured: "desc" }] : [],
+          [{ publishedAt: "desc" }],
+        ),
         take: PAGE_SIZE,
         skip,
       }),

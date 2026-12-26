@@ -106,11 +106,11 @@ jobs:
        (inputs.group == 'all' || inputs.group == 'nightly'))
     runs-on: ubuntu-latest
     steps:
-      - name: delete-photos, reconcile
+      - name: delete-photos, reconcile, owner-scores
         run: |
           set -u
           failed=0
-          for job in delete-photos reconcile; do
+          for job in delete-photos reconcile owner-scores; do
             code=$(curl -sS --max-time 120 -o /tmp/out -w "%{http_code}" \
               -H "Authorization: Bearer $CRON_SECRET" \
               "$SITE_URL/api/cron/$job") || code="000"

@@ -13,15 +13,19 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Lock, Loader2, Check, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export default function PasswordSection({
   hasPassword,
   onChanged,
+  requireTerms = false,
 }: {
   hasPassword: boolean;
   /** Called with the new password once it is saved. */
   onChanged?: (newPassword: string) => void;
+  /** An account an admin created has not accepted the terms yet. */
+  requireTerms?: boolean;
 }) {
   const needsCurrent = hasPassword;
   const t = useTranslations("dashboard");
@@ -34,6 +38,7 @@ export default function PasswordSection({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [terms, setTerms] = useState(false);
 
   async function submit() {
     setError(null);
@@ -48,6 +53,10 @@ export default function PasswordSection({
       setError(ta("passwordsDontMatch"));
       return;
     }
+    if (requireTerms && !terms) {
+      setError(ta("acceptTermsToContinue"));
+      return;
+    }
 
     setBusy(true);
     try {
@@ -57,6 +66,7 @@ export default function PasswordSection({
         body: JSON.stringify({
           newPassword: next,
           ...(needsCurrent ? { currentPassword: current } : {}),
+          ...(requireTerms ? { acceptTerms: terms } : {}),
         }),
       });
       const body = await res.json();
@@ -156,6 +166,31 @@ export default function PasswordSection({
             className={field}
           />
         </div>
+
+        {requireTerms && (
+          <label className="flex items-start gap-2 text-xs text-ink-soft">
+            <input
+              type="checkbox"
+              checked={terms}
+              onChange={(e) => setTerms(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+            />
+            <span>
+              {ta.rich("agreeToTerms", {
+                terms: (chunks) => (
+                  <Link href="/terms" target="_blank" className="font-semibold text-brand underline">
+                    {chunks}
+                  </Link>
+                ),
+                privacy: (chunks) => (
+                  <Link href="/privacy" target="_blank" className="font-semibold text-brand underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </span>
+          </label>
+        )}
 
         {error && (
           <p className="flex items-center gap-1.5 text-xs text-danger-error">

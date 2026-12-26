@@ -70,7 +70,9 @@ export default async function OwnerProfilePage({
           icon={Clock}
           value={
             profile.avgResponseTimeMinutes
-              ? `${profile.avgResponseTimeMinutes}m`
+              ? profile.avgResponseTimeMinutes < 60
+                ? `${profile.avgResponseTimeMinutes}m`
+                : `${Math.round(profile.avgResponseTimeMinutes / 60)}h`
               : "—"
           }
           label={t("avgResponse")}

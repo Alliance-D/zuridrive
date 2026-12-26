@@ -26,6 +26,8 @@ export interface SettingsValues {
   ownerConfirmWindowHours: number;
   autoCompleteHours: number;
   agreementsEnabled: boolean;
+  rankBySearchScore: boolean;
+  topOwnerFeaturedDays: number;
 }
 
 export default function SettingsForm({
@@ -50,6 +52,8 @@ export default function SettingsForm({
     ownerConfirmWindowHours: String(initial.ownerConfirmWindowHours),
     autoCompleteHours: String(initial.autoCompleteHours),
     agreementsEnabled: initial.agreementsEnabled,
+    rankBySearchScore: initial.rankBySearchScore,
+    topOwnerFeaturedDays: String(initial.topOwnerFeaturedDays),
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -81,6 +85,8 @@ export default function SettingsForm({
           ownerConfirmWindowHours: Number(form.ownerConfirmWindowHours),
           autoCompleteHours: Number(form.autoCompleteHours),
           agreementsEnabled: form.agreementsEnabled,
+          rankBySearchScore: form.rankBySearchScore,
+          topOwnerFeaturedDays: Number(form.topOwnerFeaturedDays),
         }),
       });
       const data = await res.json();
@@ -223,6 +229,55 @@ export default function SettingsForm({
           </span>
         </button>
         <p className="mt-2 text-xs text-warning-strong">{ta("agreementsLawyer")}</p>
+      </section>
+
+      {/* Owner ranking (lib/owner-score.ts) */}
+      <section className="border border-sand-dark rounded-[1.25rem] bg-white p-4">
+        <h2 className="mb-1 text-sm font-semibold text-ink">{ta("rankingTitle")}</h2>
+        <p className="mb-3 text-xs text-ink-soft">{ta("rankingNote")}</p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={form.rankBySearchScore}
+          onClick={() => set("rankBySearchScore", !form.rankBySearchScore)}
+          className="flex w-full items-start gap-3 rounded-xl border border-sand-dark p-3 text-left hover:border-brand"
+        >
+          <span
+            className={`mt-0.5 flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+              form.rankBySearchScore ? "bg-brand" : "bg-sand-dark"
+            }`}
+          >
+            <span
+              className={`h-4 w-4 rounded-full bg-white transition-transform ${
+                form.rankBySearchScore ? "translate-x-4" : ""
+              }`}
+            />
+          </span>
+          <span>
+            <span className="block text-sm font-medium text-ink">{ta("rankingToggle")}</span>
+            <span className="block text-xs text-ink-soft">
+              {form.rankBySearchScore ? ta("rankingOn") : ta("rankingOff")}
+            </span>
+          </span>
+        </button>
+        <div className="mt-4 max-w-xs">
+          <Field
+            label={ta("topOwnerFeaturedDays")}
+            hint={ta("topOwnerFeaturedDaysHint", {
+              min: limits.topOwnerFeaturedDays.min,
+              max: limits.topOwnerFeaturedDays.max,
+            })}
+          >
+            <input
+              className={input}
+              value={form.topOwnerFeaturedDays}
+              onChange={(e) =>
+                set("topOwnerFeaturedDays", e.target.value.replace(/[^\d]/g, ""))
+              }
+              inputMode="numeric"
+            />
+          </Field>
+        </div>
       </section>
 
       {/* Booking fee credit and owner strikes */}

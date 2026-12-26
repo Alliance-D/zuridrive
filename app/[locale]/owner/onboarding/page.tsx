@@ -49,6 +49,7 @@ export default async function OwnerOnboardingPage({
           momoNumber: true,
           bankAccountNumber: true,
           isOnboardingComplete: true,
+          freePlanChosenAt: true,
           _count: { select: { cars: true, subscriptions: true } },
         },
       },
@@ -76,7 +77,8 @@ export default async function OwnerOnboardingPage({
       n: 3,
       key: "stepPlan",
       href: routes.ownerSubscription,
-      done: (profile?._count.subscriptions ?? 0) > 0,
+      // A paid plan, or the Free plan chosen on the plans page.
+      done: (profile?._count.subscriptions ?? 0) > 0 || Boolean(profile?.freePlanChosenAt),
     },
     {
       n: 4,

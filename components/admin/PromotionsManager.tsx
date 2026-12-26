@@ -24,6 +24,8 @@ export interface PromotionRow {
   name: string;
   placement: Placement;
   audience: Audience;
+  /** Owner promotions: days Top Owners see it before other owners. */
+  topOwnersFirstDays: number;
   pages: Page[];
   titleEn: string;
   titleRw: string;
@@ -179,6 +181,7 @@ function PromotionEditor({
     name: initial?.name ?? "",
     placement: initial?.placement ?? ("BANNER" as Placement),
     audience: initial?.audience ?? ("EVERYONE" as Audience),
+    topOwnersFirstDays: String(initial?.topOwnersFirstDays ?? 0),
     pages: initial?.pages ?? ([] as Page[]),
     titleEn: initial?.titleEn ?? "",
     titleRw: initial?.titleRw ?? "",
@@ -236,6 +239,7 @@ function PromotionEditor({
           // Days are Kigali days: on from the start of the first, to the end of the last.
           startsAt: `${f.startDay}T00:00:00+02:00`,
           endsAt: f.endDay ? `${f.endDay}T23:59:59+02:00` : null,
+          topOwnersFirstDays: f.audience === "OWNERS" ? Number(f.topOwnersFirstDays || 0) : 0,
           startDay: undefined,
           endDay: undefined,
         }),
@@ -317,6 +321,19 @@ function PromotionEditor({
                   <option key={a} value={a}>{audienceLabel[a]}</option>
                 ))}
               </select>
+              {f.audience === "OWNERS" && (
+                <div className="mt-3">
+                  <label htmlFor="pr-top-first" className={label}>{t("prTopOwnersFirst")}</label>
+                  <input
+                    id="pr-top-first"
+                    className={field}
+                    inputMode="numeric"
+                    value={f.topOwnersFirstDays}
+                    onChange={(e) => set("topOwnersFirstDays", e.target.value.replace(/[^\d]/g, "").slice(0, 2))}
+                  />
+                  <p className="mt-1 text-xs text-ink-soft">{t("prTopOwnersFirstHint")}</p>
+                </div>
+              )}
             </div>
             {f.placement !== "HOME_CARD" && (
               <fieldset>

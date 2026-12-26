@@ -19,6 +19,7 @@ import { loadHomeContent, type HomeSection } from "@/lib/site-content";
 import { PagePromotions, loadPromotions } from "@/components/promotions/PagePromotions";
 import { PromoCards } from "@/components/promotions/PromoCards";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { withOwnerScore } from "@/lib/search-order";
 import { HOME_ROW_SIZE } from "@/lib/featured";
 import { Link } from "@/i18n/navigation";
 import { CAR_CARD_INCLUDE } from "@/lib/car-card";
@@ -102,11 +103,13 @@ async function getHomepageCars(excludeIds: string[]) {
         ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
       },
       include: CAR_CARD_INCLUDE,
-      orderBy: [
-        { isFeatured: "desc" },              // Admin-featured cars first
-        { owner: { searchPriority: "asc" } }, // Then by plan placement (1 = Premium)
-        { publishedAt: "desc" },             // Then newest
-      ],
+      // Featured first; then plan placement (1 = Premium) and newest, or the
+      // owner score when that's on (lib/search-order.ts).
+      orderBy: withOwnerScore(
+        (await getPlatformSettings()).rankBySearchScore,
+        [{ isFeatured: "desc" }],
+        [{ owner: { searchPriority: "asc" } }, { publishedAt: "desc" }],
+      ),
       take: 8,
     });
 

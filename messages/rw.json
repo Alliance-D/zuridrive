@@ -139,7 +139,8 @@
     "availWeekdays": "Ikodeshwa kuva kuwa mbere kugeza kuwa gatanu gusa",
     "availDays": "Ikodeshwa {days} gusa",
     "availNotice": "Bika nibura {count, plural, =1 {isaha #} other {amasaha #}} mbere",
-    "availMinDays": "Urugendo rugufi cyane: {count, plural, =1 {umunsi #} other {iminsi #}}"
+    "availMinDays": "Urugendo rugufi cyane: {count, plural, =1 {umunsi #} other {iminsi #}}",
+    "respondsInHours": "Asubiza mu masaha ~{hours}"
   },
   "booking": {
     "confirmPhoneBeforeSending": "Emeza nimero yawe ya telefone kugira ngo nyir'imodoka azakubone. Ubusabe bwawe buhita bwoherezwa.",
@@ -543,6 +544,7 @@
       "USER_DELETED": "Konti yasibwe",
       "USER_ROLE_CHANGED": "Uruhare rwahinduwe",
       "USER_PASSWORD_RESET": "Hatanzwe ijambo ry'ibanga ry'agateganyo",
+      "OWNER_ACCOUNT_CREATED": "Hafunguwe konti ya nyir'imodoka",
       "CAR_APPROVED": "Imodoka yemejwe",
       "CAR_FEATURED": "Imodoka yashyizwe imbere",
       "CAR_UNFEATURED": "Imodoka yakuwe imbere",
@@ -876,7 +878,7 @@
     "stepPayoutTitle": "Aho wishyurirwa",
     "stepPayoutBody": "Aho twohereza inyungu zawe. Nimero ya MoMo cyangwa konti ya banki.",
     "stepPlanTitle": "Hitamo gahunda",
-    "stepPlanBody": "Hitamo gahunda ihuye n'umubare w'imodoka zawe.",
+    "stepPlanBody": "Tangirira ku buntu, cyangwa uhitemo gahunda yishyurwa kugira ngo ushyireho imodoka nyinshi kandi zigaragare neza.",
     "stepCarTitle": "Andikisha imodoka yawe ya mbere",
     "stepCarBody": "Amafoto, ibiciro n'iminsi iboneka. Bifata nk'iminota itanu.",
     "review": "Reba",
@@ -956,7 +958,16 @@
     "calendar": "Kalendari",
     "calendarCardTitle": "Kalendari n'igihe iboneka",
     "calendarCardBody": "Hitamo iminsi ishobora gukodeshwaho kandi ufunge amatariki.",
-    "navInvite": "Tumira"
+    "navInvite": "Tumira",
+    "freePlanName": "Ubuntu",
+    "freePlanFee": "{percent}% by'amafaranga yo gusaba yishyurwa n'abakodesha",
+    "freePlanChoose": "Hitamo Ubuntu",
+    "freePlanCurrent": "Gahunda yawe ubu",
+    "freePlanAfterPaid": "Uzajya kuri gahunda y'Ubuntu ubwawe niba gahunda yawe yishyurwa irangiye.",
+    "freePlanPaidActive": "Usanzwe ufite gahunda yishyurwa. Uzajya kuri Ubuntu ubwawe nirangira.",
+    "freePlanFailed": "Ntibyakunze. Ongera ugerageze.",
+    "onFreePlan": "Uri kuri gahunda y'Ubuntu",
+    "onFreePlanBody": "Ushobora gushyiraho imodoka {count} zigaragara mu buryo busanzwe. Hindura igihe cyose ushaka imodoka nyinshi n'umwanya mwiza."
   },
   "admin": {
     "overview": "Incamake",
@@ -1545,7 +1556,27 @@
     "agreementsToggle": "Emerera ba nyir'imodoka gusaba abakodesha kwemera amasezerano y'ubukode",
     "agreementsOn": "Birakora. Ba nyir'imodoka bashobora kuyakoresha ku modoka zabo.",
     "agreementsOff": "Ntibikora. Nta nyir'imodoka ushobora kuyakoresha, kandi abakodesha ntibasabwa kuyemera.",
-    "agreementsLawyer": "Saba umunyamategeko gusuzuma inyandiko y'amasezerano mbere yo kubikoresha."
+    "agreementsLawyer": "Saba umunyamategeko gusuzuma inyandiko y'amasezerano mbere yo kubikoresha.",
+    "freePlan": "Ubuntu",
+    "ownerScore": "Amanota ya nyir'imodoka",
+    "notScoredYet": "Ntarabarwa",
+    "scoreOutOf100": "{score} / 100",
+    "ownerBadge": "Ikirango",
+    "tierTop": "Nyir'imodoka w'indashyikirwa",
+    "tierRising": "Nyir'imodoka uzamuka",
+    "tierNone": "Nta na kimwe",
+    "responseTime": "Igihe cyo gusubiza",
+    "minutesShort": "Iminota {minutes}",
+    "hoursShort": "Amasaha {hours}",
+    "rankingTitle": "Urutonde rwa ba nyir'imodoka",
+    "rankingNote": "Buri joro buri nyir'imodoka ahabwa amanota ashingiye ku muvuduko wo gusubiza, ubusabe yasubije n'ubwo yemeye, ingendo zarangiye, ibitekerezo n'amafoto y'ihererekanya mu minsi 90 ishize. Ibirango bisuzumwa buri kwezi.",
+    "rankingToggle": "Gutondeka ibisubizo by'ishakisha hakurikijwe amanota",
+    "rankingOn": "Birakora: nyuma y'imodoka zigaragazwa imbere, ishakisha ritondekwa hakurikijwe amanota, Premium yongerwaho amanota 10 na Pro 5.",
+    "rankingOff": "Ntibikora: ishakisha rigumana uko ritondekwa (izigaragazwa imbere, gahunda, hanyuma inshya). Ba nyir'imodoka bakomeza kubona amanota yabo.",
+    "topOwnerFeaturedDays": "Iminsi yo kugaragazwa imbere ku b'indashyikirwa bashya",
+    "topOwnerFeaturedDaysHint": "Iminsi imodoka za nyirazo zigaragazwa imbere iyo abaye uw'indashyikirwa. 0 bihagarika ({min}–{max}).",
+    "prTopOwnersFirst": "Ab'indashyikirwa mbere (iminsi)",
+    "prTopOwnersFirstHint": "Ba nyir'imodoka b'indashyikirwa babona iyi poromosiyo iyi minsi mbere y'abandi. 0 iyerekana bose kuva itangiye."
   },
   "common": {
     "cancel": "Reka",
@@ -1560,7 +1591,8 @@
     "all": "Byose",
     "dragFilesHere": "Kurura dosiye hano cyangwa ukande uzishakishe",
     "chooseFiles": "Hitamo dosiye",
-    "genericError": "Hari ikitagenze neza. Ongera ugerageze."
+    "genericError": "Hari ikitagenze neza. Ongera ugerageze.",
+    "close": "Funga"
   },
   "payout": {
     "inProgress": "Ufite ubwishyu buri mu nzira. Tuzakwoherereza ubutumwa igihe buzaba bwoherejwe.",
@@ -2310,7 +2342,25 @@
     "faultRENTER": "Umukodesha",
     "faultRENTEREffect": "Mbere y'uko nyir'imodoka yemera, umusanzu uhinduka inguzanyo. Nyuma yaho, ZuriDrive irawugumana.",
     "excuseStrike": "Babarira ikosa",
-    "excuseWhy": "Kuki ribabariwe?"
+    "excuseWhy": "Kuki ribabariwe?",
+    "createOwner": "Fungura konti ya nyir'imodoka",
+    "createOwnerIntro": "Ku ba nyir'imodoka badashobora kwiyandikisha ubwabo. Bahabwa ijambo ry'ibanga ry'agateganyo, bakihitiramo iryabo kandi bakemera amabwiriza ubwa mbere binjira.",
+    "createOwnerType": "Ashyiraho imodoka nka",
+    "createOwnerIndividual": "Umuntu ku giti cye",
+    "createOwnerCompany": "Ikigo",
+    "createOwnerBusinessName": "Izina ry'ikigo",
+    "createOwnerName": "Amazina yombi",
+    "createOwnerContactName": "Amazina yombi y'uhagarariye ikigo",
+    "createOwnerPhone": "Nimero ya telefoni",
+    "createOwnerEmail": "Imeyili (si ngombwa)",
+    "createOwnerSubmit": "Fungura konti",
+    "createOwnerPhoneTaken": "Iyi nimero ya telefoni isanzwe ifite konti.",
+    "createOwnerEmailTaken": "Iyi imeyili isanzwe ikoreshwa na konti indi.",
+    "createOwnerInvalidPhone": "Andika nimero ya telefoni yo mu Rwanda yemewe.",
+    "createOwnerSeeExisting": "Fungura iyo konti",
+    "createOwnerDoneTitle": "Konti ya nyir'imodoka yafunguwe",
+    "createOwnerDoneBody": "Ha nyir'imodoka iri jambo ry'ibanga ry'agateganyo kuri telefoni cyangwa imbonankubone. Yinjira akoresheje nimero ye ya telefoni n'iri jambo ry'ibanga, hanyuma akihitiramo irye.",
+    "createOwnerOpen": "Fungura konti"
   },
   "adminForms": {
     "finance": "Imari",
@@ -2535,7 +2585,8 @@
     "invitedBy": "{name} yagutumiye kuri ZuriDrive.",
     "haveInviteCode": "Ufite kode y'ubutumire?",
     "inviteCode": "Kode y'ubutumire",
-    "inviteCodeHint": "Uyihabwa n'inshuti yagutumiye. Ushobora kuyireka ubusa."
+    "inviteCodeHint": "Uyihabwa n'inshuti yagutumiye. Ushobora kuyireka ubusa.",
+    "acceptTermsToContinue": "Emera amabwiriza ya serivisi n'politiki y'ibanga kugira ngo ukomeze."
   },
   "confirmation": {
     "bookingRef": "Nimero y'ubukode",
@@ -3674,5 +3725,43 @@
       "sampleRenter": "Izina ry'ukodesha",
       "samplePlace": "Aho bazahitamo gufatira imodoka"
     }
+  },
+  "ownerTier": {
+    "top": "Nyir'imodoka w'indashyikirwa",
+    "rising": "Nyir'imodoka uzamuka"
+  },
+  "ownerScore": {
+    "title": "Amanota yawe nka nyir'imodoka",
+    "intro": "Ashingiye ku minsi 90 ishize kandi avugururwa buri joro. Ni wowe wenyine uyabona.",
+    "notYet": "Amanota yawe azagaragara nyuma y'ivugurura ry'iri joro. Azamuka uko usubiza ubusabe kandi ukarangiza ingendo.",
+    "outOf100": "kuri 100",
+    "weight": "({percent}%)",
+    "noDataYet": "Ntibirahagije",
+    "part_speed": "Umuvuduko wo gusubiza",
+    "part_responseRate": "Ubusabe wasubije",
+    "part_acceptance": "Ubusabe wemeye",
+    "part_completion": "Ingendo zabaye",
+    "part_reviews": "Ibitekerezo",
+    "part_photos": "Amafoto y'ihererekanya",
+    "valueMinutes": "Iminota ~{minutes}",
+    "valueHours": "Amasaha ~{hours}",
+    "valueStars": "{stars} ★ ku bitekerezo {count}",
+    "value_responseRate": "{percent}% wasubije ku gihe",
+    "value_acceptance": "{percent}% wemeye",
+    "value_completion": "{percent}% zabaye",
+    "value_photos": "{percent}% by'ingendo",
+    "penalty": "−{points} kubera amakosa cyangwa impaka watsinzwe",
+    "tip_speed": "Subiza ubusabe vuba. Abasubiza mu minota 30 babona amanota yose hano.",
+    "tip_responseRate": "Hari ubusabe bwarangiye igihe udasubije. Emera cyangwa wange buri busabe, n'iyo utabushobora.",
+    "tip_acceptance": "Wanga ubusabe bwinshi. Vugurura kalendari yawe kugira ngo abakodesha basabe iminsi ushobora gutanga gusa.",
+    "tip_completion": "Guhagarika urugendo wemeye ni byo bitwara amanota menshi. Emera gusa ingendo uzi neza ko uzatanga.",
+    "tip_reviews": "Ibitekerezo ni byo bifite uburemere bunini. Imodoka isukuye, amabwiriza asobanutse n'ihererekanya ryihuse bitanga itandukaniro.",
+    "tip_photos": "Fata amafoto igihe utanga n'igihe wakira imodoka kuri buri rugendo. Arakurinda kandi abarwa mu manota yawe.",
+    "tip_strikes": "Amakosa n'impaka watsinzwe birakugabanyiriza amanota. Bireka kubarwa nyuma y'iminsi 90 nta yandi.",
+    "tip_new": "Subiza vuba ubusabe bwawe bwa mbere kandi urangize ingendo nke kugira ngo wubake amanota yawe.",
+    "tip_great": "Uri gukora neza cyane kuri byose. Komereza aho.",
+    "badgesExplained": "Nyir'imodoka w'indashyikirwa ni 10% ba mbere bafite nibura ingendo 3 zarangiye; Nyir'imodoka uzamuka ni abashya bafite amanota 75 cyangwa arenga. Ibirango bisuzumwa rimwe mu kwezi kandi bigaragara ku modoka zawe. Ab'indashyikirwa banahabwa iminsi mike imodoka zabo zigaragazwa imbere kandi bakabona poromosiyo nshya mbere.",
+    "part_cleanRecord": "Nta makosa",
+    "value_cleanRecord": "Nta makosa cyangwa impaka watsinzwe"
   }
 }

@@ -24,6 +24,7 @@
 
 import { prisma } from "@/lib/db";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { PLAN_BOOST } from "@/lib/search-order";
 import type { Prisma, PrismaClient, SubscriptionPlan } from "@prisma/client";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -208,10 +209,19 @@ export async function syncOwnerPlanState(
 
   const hasVerifiedBadge = subscription?.plan.hasVerifiedBadge ?? false;
 
-  await db.carOwnerProfile.update({
+  const updated = await db.carOwnerProfile.update({
     where: { id: ownerProfileId },
     data: { searchPriority, hasVerifiedBadge },
+    select: { score: true },
   });
+  // Keep the search rank in step with the plan's boost (lib/owner-score.ts)
+  // rather than waiting for tonight's score job.
+  if (updated.score !== null) {
+    await db.carOwnerProfile.update({
+      where: { id: ownerProfileId },
+      data: { rankScore: updated.score + (PLAN_BOOST[searchPriority] ?? 0) },
+    });
+  }
 
   return { searchPriority, hasVerifiedBadge };
 }

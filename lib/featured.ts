@@ -5,7 +5,9 @@
 // and either
 //   • an admin picked it, and the pick hasn't passed its end date, or
 //   • its owner's active plan includes featuring (SubscriptionPlan.isFeatured)
-//     and "Add cars automatically" is on in the settings,
+//     and "Add cars automatically" is on in the settings, or
+//   • its owner was just made a Top Owner and the perk's days haven't passed
+//     (CarOwnerProfile.perkFeaturedUntil, set by lib/owner-score.ts),
 // and it is within the first `featuredMax` by featuredRank.
 //
 // isFeatured is derived, so the many queries that order by it stay simple
@@ -43,7 +45,11 @@ export async function syncFeatured(now: Date = new Date()): Promise<{ featured: 
     where: {
       status: "LIVE",
       isActive: true,
-      OR: [{ featuredByAdmin: true }, ...(settings.featuredFromPlans ? [planIncludesFeaturing] : [])],
+      OR: [
+        { featuredByAdmin: true },
+        ...(settings.featuredFromPlans ? [planIncludesFeaturing] : []),
+        { owner: { perkFeaturedUntil: { gt: now } } },
+      ],
     },
     select: { id: true, featuredRank: true, isFeatured: true, publishedAt: true },
   });

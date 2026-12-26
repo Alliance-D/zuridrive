@@ -82,6 +82,8 @@ export default async function AdminSettingsPage({
           ownerConfirmWindowHours: settings.ownerConfirmWindowHours,
           autoCompleteHours: settings.autoCompleteHours,
           agreementsEnabled: settings.agreementsEnabled,
+          rankBySearchScore: settings.rankBySearchScore,
+          topOwnerFeaturedDays: settings.topOwnerFeaturedDays,
         }}
         limits={SETTING_LIMITS as unknown as Record<string, { min: number; max: number }>}
       />

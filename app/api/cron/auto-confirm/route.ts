@@ -24,6 +24,7 @@ import { setRetentionOnCompletion } from '@/lib/photos/retention'
 import { feeToCredit, notifyCreditIssued } from '@/lib/booking/fee'
 import { getPlatformSettings } from '@/lib/platform-settings'
 import { hoursToMs } from '@/lib/booking/request-expiry'
+import { refreshOwnerResponseTimeQuietly } from '@/lib/owner-response-time'
 
 const CRON_SECRET = process.env.CRON_SECRET!
 
@@ -71,6 +72,7 @@ export async function GET(req: NextRequest) {
         data: {
           status: 'CANCELLED',
           cancelledAt: now,
+          requestExpiredAt: now,
           cancellationReason: `The owner did not answer within ${hours} hours.`,
         },
       })
@@ -81,6 +83,8 @@ export async function GET(req: NextRequest) {
       })
     })
     if (!outcome) continue
+    // A lapsed request counts as the slowest possible answer.
+    await refreshOwnerResponseTimeQuietly(booking.car.ownerId)
 
     const carName = `${booking.car.make} ${booking.car.model}`
 

@@ -11,6 +11,7 @@ import { getEnumLabeller } from "@/lib/enum-labels";
 import { Star, MapPin, Users, Fuel, Zap, Cog } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { ROUTES } from "@/lib/routes";
+import { OwnerTierBadge } from "@/components/owner/OwnerTierBadge";
 import type { Car, CarPhoto, PricingMatrix, CarOwnerProfile, User, Review } from "@prisma/client";
 
 // Shape of car data expected by the card
@@ -47,6 +48,7 @@ interface CarCardGridProps {
 
 export async function CarCard({ car, locale }: CarCardProps) {
   const t = await getTranslations({ locale, namespace: "cars" });
+  const tTier = await getTranslations({ locale, namespace: "ownerTier" });
   const label = await getEnumLabeller(locale);
   const coverPhoto = car.photos[0];
   const pricing = car.pricing;
@@ -104,6 +106,11 @@ export async function CarCard({ car, locale }: CarCardProps) {
             <Star size={11} fill="currentColor" aria-hidden /> {t("featured")}
           </span>
         )}
+        <OwnerTierBadge
+          tier={car.owner.tier}
+          labels={{ top: tTier("top"), rising: tTier("rising") }}
+          className="absolute right-3 top-3"
+        />
       </div>
 
       <div className="flex flex-col gap-2.5 px-4 pb-4 pt-3.5">

@@ -53,6 +53,9 @@ export default async function PromotionsPage({ params }: { params: { locale: str
       name: p.name,
       placement: p.placement,
       audience: p.audience,
+      topOwnersFirstDays: p.topOwnersFirstUntil
+        ? Math.max(0, Math.round((p.topOwnersFirstUntil.getTime() - p.startsAt.getTime()) / 86400000))
+        : 0,
       pages: p.pages as PromotionRow["pages"],
       titleEn: p.titleEn,
       titleRw: p.titleRw,

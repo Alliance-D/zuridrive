@@ -202,7 +202,12 @@ describe("temporary password", () => {
 
   it("is issued by a Super Admin once, signs the account out and must be changed", async () => {
     const admin = await makeAdmin("SUPER_ADMIN");
-    const user = await makeClient({ passwordHash: await hashPassword("forgotten-one-1") });
+    // Signed up normally, so the terms were accepted then and aren't asked again.
+    const user = await makeClient({
+      passwordHash: await hashPassword("forgotten-one-1"),
+      termsAcceptedAt: new Date(),
+      termsVersion: "2026-12-07",
+    });
     currentUser = { id: admin.id, role: "SUPER_ADMIN" };
 
     const res = await issue(user.id);

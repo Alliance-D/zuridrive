@@ -15,8 +15,9 @@ import { formatDate } from "@/lib/dates";
 import { getEnumLabeller } from "@/lib/enum-labels";
 import { routes } from "@/lib/routes";
 import PlanCheckout from "@/components/owner/PlanCheckout";
+import ChooseFreePlan from "@/components/owner/ChooseFreePlan";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { Check, Star, Sparkles, ShieldCheck, Clock } from "lucide-react";
+import { Check, Star, Sparkles, ShieldCheck, Clock, Car } from "lucide-react";
 
 export async function generateMetadata({
   params,
@@ -98,6 +99,16 @@ export default async function OwnerSubscriptionPage({
             })}
           </p>
         </div>
+      ) : profile.freePlanChosenAt ? (
+        <div className="rounded-2xl border border-sand-dark bg-white p-4">
+          <p className="text-sm font-semibold text-ink">{t("onFreePlan")}</p>
+          <p className="mt-1 text-xs text-ink-soft">
+            {t("onFreePlanBody", { count: freeTier })}
+            {carCount > freeTier
+              ? ` ${t("someNotVisible", { count: carCount, hidden: carCount - freeTier })}`
+              : ""}
+          </p>
+        </div>
       ) : (
         <div className="rounded-2xl bg-warning-bg p-4">
           <p className="text-sm font-semibold text-warning">
@@ -138,8 +149,39 @@ export default async function OwnerSubscriptionPage({
         </div>
       )}
 
-      {/* Plans */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      {/* Plans: Free (no subscription, the admin's free allowance), then the paid ones. */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div
+          className={`rounded-2xl bg-white p-4 shadow-sm ${
+            !current && profile.freePlanChosenAt ? "ring-2 ring-brand" : ""
+          }`}
+        >
+          <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-sand">
+            <Car className="h-4 w-4 text-brand" />
+          </div>
+          <h2 className="text-sm font-bold text-ink">{t("freePlanName")}</h2>
+          <p className="mt-0.5">
+            <span className="text-xl font-bold text-ink">{formatMoney(0)}</span>
+            <span className="text-xs text-ink-soft">{t("perMonth")}</span>
+          </p>
+          <ul className="mt-3 space-y-1.5">
+            {[
+              t("upToCars", { count: freeTier }),
+              t("standardPlacement"),
+              t("freePlanFee", { percent: settings.commissionRatePercent }),
+            ].map((f) => (
+              <li key={f} className="flex items-start gap-1.5 text-xs">
+                <Check className="mt-0.5 h-3 w-3 shrink-0 text-brand" />
+                <span className="text-ink-muted first-letter:uppercase">{f}</span>
+              </li>
+            ))}
+          </ul>
+          {current ? (
+            <p className="mt-4 text-center text-xs text-ink-soft">{t("freePlanAfterPaid")}</p>
+          ) : (
+            <ChooseFreePlan isCurrent={profile.freePlanChosenAt !== null} />
+          )}
+        </div>
         {plans.map((plan) => {
           const Icon = TIER_ICONS[plan.tier] ?? ShieldCheck;
           const isCurrent = current?.planId === plan.id;
